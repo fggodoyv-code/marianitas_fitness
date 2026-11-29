@@ -4,6 +4,7 @@ const nombre = formulario.elements.nombre;
 const lista = document.querySelector("#rutinas");
 const vacio = document.querySelector("#vacio");
 const estado = document.querySelector("#estado");
+const totalRutinas = document.querySelector("#total-rutinas");
 let rutinas = [];
 
 try {
@@ -23,6 +24,7 @@ function guardar(mensaje) {
 }
 
 function mostrarRutinas() {
+  totalRutinas.textContent = rutinas.length;
   lista.replaceChildren();
   vacio.hidden = rutinas.length > 0;
 

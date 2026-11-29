@@ -3,36 +3,39 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Organiza tus rutinas deportivas en un solo lugar.">
+  <meta name="description" content="Personal trainer y rutinas semanales personalizadas para deportistas.">
+  <meta name="theme-color" content="#fff6fa">
   <title>Marianitas Fitness</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&amp;display=swap">
   <link rel="stylesheet" href="estilos.css">
-  <script src="rutinas.js" defer></script>
+
 </head>
 <body>
-  <main class="contenedor">
-    <header>
-      <p class="marca">Marianitas Fitness</p>
-      <h1>Mis rutinas</h1>
-      <p>Organiza tus entrenamientos y marca los que ya completaste.</p>
-    </header>
-    <div class="paneles">
-      <section class="panel">
-        <h2>Nueva rutina</h2>
-        <form id="formulario">
-          <label for="nombre">Nombre</label>
-          <input id="nombre" name="nombre" placeholder="Ej. Movilidad" maxlength="80" required>
-          <label for="ejercicios">Ejercicios <span>(opcional)</span></label>
-          <textarea id="ejercicios" name="ejercicios" rows="4" maxlength="500" placeholder="Escribe los ejercicios que quieres incluir"></textarea>
-          <button type="submit">Agregar rutina</button>
-        </form>
-      </section>
-      <section class="panel">
-        <h2>Rutinas guardadas</h2>
-        <p id="vacio">Agrega tu primera rutina para verla aquí.</p>
-        <ul id="rutinas"></ul>
-      </section>
+  <header class="barra contenedor" id="inicio">
+    <a class="marca" href="#inicio">
+      <span class="sello" aria-hidden="true">
+        <span class="sello-texto">Marianitas<br>Fitness</span>
+        <span class="sello-subtitulo">Personal trainer</span>
+      </span>
+      <span>Marianitas Fitness</span>
+    </a>
+    <div class="cuenta">
+      <a class="sesion" href="administracion.html">Iniciar sesión</a>
     </div>
-    <p id="estado" role="status"></p>
+  </header>
+  <main class="contenedor">
+    <section class="portada" aria-labelledby="titulo">
+      <div class="presentacion">
+        <h1 id="titulo">Entrena <em>a tu ritmo.</em></h1>
+        <p>Personal trainer dedicado a sus deportistas. Rutinas personalizadas y semanales, pensadas para ti.</p>
+        <a class="accion" href="solicitud.html">Solicita la tuya aquí</a>
+      </div>
+      <div class="arte" aria-hidden="true">
+        <div class="orbita"></div>
+        <div class="forma"></div>
+        <div class="forma pequena"></div>
+      </div>
+    </section>
   </main>
 </body>
 </html>

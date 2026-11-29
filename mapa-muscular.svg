@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="304" viewBox="0 0 160 304">
+  <view id="vista-frente" viewBox="0 0 160 304"/>
+  <view id="vista-espalda" viewBox="160 0 160 304"/>
+  <defs>
+    <path id="mitad" d="M80 9C65 9 62 20 65 34L69 46 61 56 40 63Q23 65 19 86L16 105 8 144 4 157 10 166 18 160 24 148 36 111 42 99 47 122 49 137 43 158Q33 180 40 206L44 220 39 249 43 279 37 292Q36 299 48 298L59 294 62 274 69 245 70 219 77 181 80 176Z"/>
+    <g id="cuerpo" fill="#f7cddd" stroke="#9c4c70" stroke-width="1.2" stroke-linejoin="round">
+      <use href="#mitad"/>
+      <use href="#mitad" transform="translate(160 0) scale(-1 1)"/>
+      <path d="M69 46Q80 54 91 46M66 32Q80 42 94 32" fill="none" opacity=".55"/>
+    </g>
+    <g id="frente-mitad">
+      <path d="M62 57Q48 59 36 66 25 71 24 87L42 89Q44 77 62 57Z" fill="#d77aa5"/>
+      <path d="M44 80Q56 68 76 68L77 96Q58 104 43 93Z" fill="#e187af"/>
+      <path d="M27 91Q38 91 39 103L29 125 21 120Z" fill="#d16d9b"/>
+      <path d="M20 123Q27 124 29 129L18 152 11 153Z" fill="#e78cb5"/>
+      <path d="M48 99 64 107 59 134 63 149 50 144Z" fill="#e6a2bf"/>
+      <path d="M77 103 65 105 63 117 77 118ZM77 121 63 120 63 132 77 134ZM77 137 64 135 65 148 77 157Z" fill="#d16d9b"/>
+      <path d="M51 151Q59 155 69 168L64 193 58 214 48 209Q36 184 51 151Z" fill="#dc81aa"/>
+      <path d="M70 171 75 177 68 207 61 217 59 211Z" fill="#eaa9c5"/>
+      <path d="M47 222Q56 230 60 221L57 244 48 275 44 250Z" fill="#e29cbb"/>
+    </g>
+    <g id="espalda-mitad">
+      <path d="M69 48 79 56 78 101 65 83 51 68Z" fill="#d16d9b"/>
+      <path d="M48 65Q27 63 23 87L41 91 49 78Z" fill="#e187af"/>
+      <path d="M25 92Q33 91 39 101L29 124 20 119Z" fill="#d16d9b"/>
+      <path d="M19 123 29 128 17 152 11 153Z" fill="#e78cb5"/>
+      <path d="M47 91 62 85 74 111 69 137Q57 130 49 118Z" fill="#e187af"/>
+      <path d="M75 111 79 116 78 149 70 142Z" fill="#dc81aa"/>
+      <path d="M49 146Q63 139 76 155L76 174Q65 189 43 177Z" fill="#d16d9b"/>
+      <path d="M43 182Q59 192 73 181L64 210 55 221 46 210Z" fill="#e187af"/>
+      <path d="M45 222Q53 225 57 236L57 252 49 272 42 258Z" fill="#d16d9b"/>
+    </g>
+  </defs>
+  <symbol id="frente" viewBox="0 0 160 304">
+    <use href="#cuerpo"/>
+    <g stroke="#a9577e" stroke-width=".65" stroke-linejoin="round">
+      <use href="#frente-mitad"/>
+      <use href="#frente-mitad" transform="translate(160 0) scale(-1 1)"/>
+    </g>
+  </symbol>
+  <symbol id="espalda" viewBox="0 0 160 304">
+    <use href="#cuerpo"/>
+    <g stroke="#a9577e" stroke-width=".65" stroke-linejoin="round">
+      <use href="#espalda-mitad"/>
+      <use href="#espalda-mitad" transform="translate(160 0) scale(-1 1)"/>
+    </g>
+  </symbol>
+  <use href="#frente" width="160" height="304"/>
+  <use href="#espalda" x="160" width="160" height="304"/>
+</svg>

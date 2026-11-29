@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fff6fa">
+  <title>Administración | Marianitas Fitness</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&amp;display=swap">
+  <link rel="stylesheet" href="estilos.css">
+  <script src="archivos-ejercicios.js" defer></script>
+  <script src="ejercicios-base.js" defer></script>
+  <script src="administracion.js" defer></script>
+  <script src="registro-clientes.js" defer></script>
+  <script src="rutina-semanal.js" defer></script>
+  <script src="clientes.js" defer></script>
+</head>
+<body>
+  <header class="barra contenedor">
+    <a class="marca" href="index.html">Marianitas Fitness</a>
+    <a class="sesion cuenta" href="index.html">Volver al inicio</a>
+  </header>
+  <div class="contenedor gestion">
+    <aside class="lateral">
+      <nav aria-label="Menú de administración">
+        <a href="#resumen" aria-current="page">Resumen</a>
+        <a href="#clientes">Clientes</a>
+        <a href="#ejercicios">Ejercicios</a>
+      </nav>
+    </aside>
+    <main class="contenido-gestion">
+      <section id="resumen" data-vista aria-labelledby="titulo-resumen">
+        <header class="cabecera-admin">
+          <h1 id="titulo-resumen">Resumen</h1>
+        </header>
+        <dl class="indicadores">
+          <div class="panel"><dt>Clientes activos</dt><dd id="total-clientes-activos">0</dd></div>
+          <div class="panel"><dt>Rutinas creadas</dt><dd id="total-rutinas">0</dd></div>
+          <div class="panel"><dt>Ejercicios estándar</dt><dd id="total-ejercicios">0</dd></div>
+        </dl>
+      </section>
+      <section id="clientes" data-vista aria-labelledby="titulo-clientes" hidden>
+        <header class="cabecera-admin">
+          <h1 id="titulo-clientes">Clientes</h1>
+          <p>Aquí podrás consultar la información de cada cliente y su ficha de entrenamiento.</p>
+        </header>
+        <div class="panel bloque-gestion">
+          <div class="barra-fichas">
+            <h2 id="titulo-fichas">Fichas de clientes</h2>
+            <button id="nuevo-cliente" class="accion" type="button">Agregar cliente</button>
+          </div>
+          <p id="clientes-vacio">Agrega un cliente para crear su primera ficha.</p>
+          <div id="tabla-clientes" class="tabla-clientes" role="region" aria-labelledby="titulo-fichas" tabindex="0" hidden>
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Nombres</th>
+                  <th scope="col">Apellido paterno</th>
+                  <th scope="col">Apellido materno</th>
+                  <th scope="col">Edad</th>
+                  <th scope="col">Estatura (cm)</th>
+                  <th scope="col">Peso (kg)</th>
+                  <th scope="col">Entrenamientos por semana</th>
+                  <th scope="col">Tiempo por día</th>
+                  <th scope="col">Correo electrónico</th>
+                  <th scope="col">Teléfono</th>
+                  <th scope="col">Objetivos específicos</th>
+                  <th scope="col">Rutina</th>
+                  <th scope="col">Vista previa</th>
+                  <th scope="col">Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="filas-clientes"></tbody>
+            </table>
+          </div>
+          <p id="estado-clientes" role="status"></p>
+        </div>
+        <dialog id="ficha-cliente" class="dialogo-ficha" aria-labelledby="titulo-ficha">
+          <h2 id="titulo-ficha">Nueva ficha</h2>
+          <form id="formulario-cliente" class="formulario-gestion">
+            <div class="campos-cliente">
+              <label>Nombres <input name="nombres" maxlength="80" required autofocus></label>
+              <label>Apellido paterno <input name="paterno" maxlength="80"></label>
+              <label>Apellido materno <input name="materno" maxlength="80"></label>
+              <label>Fecha de nacimiento <input name="nacimiento" type="date"></label>
+              <label>Estatura (cm) <input name="estatura" type="number" min="0.1" step="any"></label>
+              <label>Peso (kg) <input name="peso" type="number" min="0.1" step="any"></label>
+              <label>Entrenamientos por semana <input name="sesiones" type="number" min="0" step="1"></label>
+              <label>Horas de entrenamiento por día <input name="horas" type="number" min="0" max="24" step="any"></label>
+              <label>Correo electrónico <input name="correo" type="email" maxlength="254"></label>
+              <label>Teléfono (opcional) <input name="telefono" type="tel" maxlength="40"></label>
+            </div>
+            <p id="error-ficha" role="status"></p>
+            <div class="acciones-dialogo">
+              <button type="submit" class="accion">Guardar ficha</button>
+              <button type="button" class="sesion" data-cerrar>Cancelar</button>
+            </div>
+          </form>
+        </dialog>
+        <dialog id="objetivos-cliente" aria-labelledby="titulo-objetivos">
+          <h2 id="titulo-objetivos">Objetivos específicos</h2>
+          <p id="nombre-objetivos"></p>
+          <form id="formulario-objetivos" class="formulario-gestion">
+            <label for="texto-objetivos">Objetivo principal del deportista</label>
+            <textarea id="texto-objetivos" name="objetivos" rows="6" maxlength="3000" autofocus></textarea>
+            <section id="detalle-solicitud" aria-labelledby="titulo-respuestas" hidden>
+              <h3 id="titulo-respuestas">Experiencia y preferencias</h3>
+              <dl id="respuestas-solicitud"></dl>
+            </section>
+            <p id="error-objetivos" role="status"></p>
+            <div class="acciones-dialogo">
+              <button type="submit" class="accion">Guardar objetivos</button>
+              <button type="button" class="sesion" data-cerrar>Cancelar</button>
+            </div>
+          </form>
+        </dialog>
+        <dialog id="rutina-cliente" class="dialogo-ficha" aria-labelledby="titulo-rutina-cliente">
+          <h2 id="titulo-rutina-cliente">Rutina semanal</h2>
+          <p id="nombre-rutina-cliente"></p>
+          <section class="planificacion-rutina" aria-labelledby="titulo-planificacion-rutina">
+            <div class="barra-fichas">
+              <h3 id="titulo-planificacion-rutina">Planificación general</h3>
+              <button id="nuevo-ejercicio-desde-rutina" class="sesion" type="button">+ Crear ejercicio estándar</button>
+            </div>
+            <div id="mapa-planificacion"></div>
+            <form id="selector-catalogo-rutina" class="formulario-gestion">
+              <label for="ejercicio-rutina">Ejercicio del catálogo</label>
+              <div id="combo-ejercicio-rutina" class="combo-ejercicio">
+                <div class="combo-campo">
+                  <input id="ejercicio-rutina" type="text" role="combobox" aria-autocomplete="list"
+                    aria-expanded="false" aria-controls="sugerencias-ejercicio-rutina"
+                    placeholder="Escribe o elige un ejercicio" autocomplete="off" required>
+                  <button id="mostrar-ejercicios-rutina" type="button" class="combo-desplegar"
+                    aria-label="Mostrar ejercicios del catálogo" aria-expanded="false" aria-controls="sugerencias-ejercicio-rutina"></button>
+                </div>
+                <div id="panel-ejercicios-rutina" class="combo-resultados" hidden>
+                  <ul id="sugerencias-ejercicio-rutina" role="listbox" aria-label="Ejercicios del catálogo"></ul>
+                  <p id="sin-sugerencias-rutina" hidden>No hay ejercicios que coincidan.</p>
+                </div>
+              </div>
+              <fieldset class="selector-zonas">
+                <legend>Días en que se realizará</legend>
+                <div class="opciones-zonas">
+                  <label><input type="checkbox" name="dias" value="lunes"> Lunes</label>
+                  <label><input type="checkbox" name="dias" value="martes"> Martes</label>
+                  <label><input type="checkbox" name="dias" value="miercoles"> Miércoles</label>
+                  <label><input type="checkbox" name="dias" value="jueves"> Jueves</label>
+                  <label><input type="checkbox" name="dias" value="viernes"> Viernes</label>
+                  <label><input type="checkbox" name="dias" value="sabado"> Sábado</label>
+                  <label><input type="checkbox" name="dias" value="domingo"> Domingo</label>
+                </div>
+              </fieldset>
+              <div class="campos-cliente">
+                <label>Series <input name="series" type="number" min="1" step="1"></label>
+                <label>Repeticiones <input name="repeticiones" type="number" min="1" step="1"></label>
+              </div>
+              <label for="peso-rutina">Peso</label>
+              <select id="peso-rutina" name="peso">
+                <option value="">Selecciona una opción</option>
+                <option>Liviano</option>
+                <option>Cómodo</option>
+                <option>Cómodo pesado</option>
+                <option>Pesado</option>
+              </select>
+              <fieldset class="selector-zonas">
+                <legend>Descanso entre series (opcional)</legend>
+                <div class="campos-cliente">
+                  <label>Minutos <input name="descansoMinutos" type="number" min="0" step="1"></label>
+                  <label>Segundos <input name="descansoSegundos" type="number" min="0" step="1"></label>
+                </div>
+              </fieldset>
+              <label for="indicacion-rutina">Indicación personalizada (opcional)</label>
+              <textarea id="indicacion-rutina" name="indicacion" rows="2" maxlength="500"></textarea>
+              <button id="agregar-ejercicio-rutina" class="sesion" type="submit">Agregar a los días marcados</button>
+              <p id="estado-planificacion-rutina" role="status"></p>
+            </form>
+            <p id="catalogo-rutina-vacio">Todavía no hay ejercicios en el catálogo.</p>
+          </section>
+          <form id="formulario-rutina-semanal" class="formulario-gestion">
+            <fieldset class="selector-dias">
+              <legend>Día de entrenamiento</legend>
+              <div class="dias-semana">
+                <label><input type="radio" name="dia" value="lunes" aria-label="Lunes" checked><span aria-hidden="true">L</span></label>
+                <label><input type="radio" name="dia" value="martes" aria-label="Martes"><span aria-hidden="true">M</span></label>
+                <label><input type="radio" name="dia" value="miercoles" aria-label="Miércoles"><span aria-hidden="true">M</span></label>
+                <label><input type="radio" name="dia" value="jueves" aria-label="Jueves"><span aria-hidden="true">J</span></label>
+                <label><input type="radio" name="dia" value="viernes" aria-label="Viernes"><span aria-hidden="true">V</span></label>
+                <label><input type="radio" name="dia" value="sabado" aria-label="Sábado"><span aria-hidden="true">S</span></label>
+                <label><input type="radio" name="dia" value="domingo" aria-label="Domingo"><span aria-hidden="true">D</span></label>
+              </div>
+            </fieldset>
+            <section aria-labelledby="titulo-dia-rutina">
+              <h3 id="titulo-dia-rutina">Lunes</h3>
+              <p id="dia-rutina-vacio">Este día todavía no tiene ejercicios.</p>
+              <ol id="ejercicios-del-dia"></ol>
+            </section>
+            <p id="error-rutina-cliente" role="status"></p>
+            <div class="acciones-dialogo">
+              <button type="submit" class="accion">Guardar rutina</button>
+              <button type="button" class="sesion" data-cerrar>Cancelar</button>
+            </div>
+          </form>
+        </dialog>
+      </section>
+      <section id="ejercicios" data-vista aria-labelledby="titulo-catalogo" hidden>
+        <header class="cabecera-admin">
+          <h1 id="titulo-catalogo">Ejercicios</h1>
+          <p>Crea un catálogo de ejercicios para reutilizarlos al armar rutinas. Se guarda en este navegador.</p>
+        </header>
+        <section class="panel bloque-gestion" aria-labelledby="titulo-lista-ejercicios">
+          <div class="barra-fichas">
+            <h2 id="titulo-lista-ejercicios">Ejercicios guardados</h2>
+            <button id="nuevo-ejercicio" class="accion" type="button">+ Crear ejercicio</button>
+          </div>
+          <section class="filtro-corporal" aria-labelledby="titulo-mapa-corporal">
+            <h3 id="titulo-mapa-corporal">Explora por zona del cuerpo</h3>
+            <div class="mapas-cuerpo">
+              <div>
+                <p>Frente</p>
+                <div class="mapa-cuerpo">
+                  <img src="mapa-muscular.svg#vista-frente" alt="">
+                  <button style="--x:76%;--y:24%" data-zona="Hombros" aria-pressed="false">Deltoides</button>
+                  <button style="--x:34%;--y:27%" data-zona="Pecho" aria-pressed="false">Pectorales</button>
+                  <button style="--x:20%;--y:36%" data-zona="Bíceps" aria-pressed="false">Bíceps</button>
+                  <button style="--x:82%;--y:43%" data-zona="Antebrazos" aria-pressed="false">Antebrazos</button>
+                  <button style="--x:49%;--y:39%" data-zona="Abdomen" aria-pressed="false">Abdominales</button>
+                  <button style="--x:22%;--y:47%" data-zona="Oblicuos" aria-pressed="false">Oblicuos</button>
+                  <button style="--x:39%;--y:63%" data-zona="Cuádriceps" aria-pressed="false">Cuádriceps</button>
+                </div>
+              </div>
+              <div>
+                <p>Vista posterior</p>
+                <div class="mapa-cuerpo">
+                  <img src="mapa-muscular.svg#vista-espalda" alt="">
+                  <button style="--x:50%;--y:21%" data-zona="Trapecio" aria-pressed="false">Trapecio</button>
+                  <button style="--x:22%;--y:31%" data-zona="Tríceps" aria-pressed="false">Tríceps</button>
+                  <button style="--x:65%;--y:34%" data-zona="Dorsales" aria-pressed="false">Dorsales</button>
+                  <button style="--x:45%;--y:45%" data-zona="Lumbares" aria-pressed="false">Lumbares</button>
+                  <button style="--x:58%;--y:54%" data-zona="Glúteos" aria-pressed="false">Glúteos</button>
+                  <button style="--x:43%;--y:66%" data-zona="Isquiotibiales" aria-pressed="false">Isquiotibiales</button>
+                  <button style="--x:58%;--y:82%" data-zona="Pantorrillas" aria-pressed="false">Pantorrillas</button>
+                </div>
+              </div>
+            </div>
+            <div class="acciones-dialogo filtros-zona" aria-label="Filtros generales">
+              <button data-zona="" aria-pressed="true">Todos</button>
+              <button data-zona="Tren superior" aria-pressed="false">Tren superior</button>
+              <button data-zona="Tren inferior" aria-pressed="false">Tren inferior</button>
+              <button data-zona="Brazos" aria-pressed="false">Brazos</button>
+              <button data-zona="Espalda" aria-pressed="false">Espalda</button>
+              <button data-zona="Piernas" aria-pressed="false">Piernas</button>
+              <button data-zona="Cuerpo completo" aria-pressed="false">Cuerpo completo</button>
+              <button data-zona="Cardio" aria-pressed="false">Cardio</button>
+            </div>
+            <p id="resultado-zona" class="resultado-zona" role="status"></p>
+          </section>
+          <div class="formulario-gestion bloque-gestion">
+            <label for="buscar-ejercicio-catalogo">Buscar ejercicio</label>
+            <input id="buscar-ejercicio-catalogo" type="search" placeholder="Ej. remo o mancuerna" autocomplete="off">
+            <p id="resultado-busqueda-catalogo" class="resultado-zona" role="status"></p>
+          </div>
+          <p id="ejercicios-vacio">Agrega tu primer ejercicio para verlo aquí.</p>
+          <div id="tabla-ejercicios" class="tabla-clientes" role="region" aria-labelledby="titulo-lista-ejercicios" tabindex="0" hidden>
+            <table>
+              <thead>
+                <tr><th scope="col">Ejercicio</th><th scope="col">Equipamiento</th><th scope="col">Zonas</th><th scope="col">Indicaciones</th><th scope="col">Foto o video</th><th scope="col">Acciones</th></tr>
+              </thead>
+              <tbody id="lista-ejercicios"></tbody>
+            </table>
+          </div>
+          <p id="estado-ejercicios" role="status"></p>
+        </section>
+      </section>
+      <dialog id="dialogo-ejercicio" class="dialogo-ficha" aria-labelledby="titulo-ejercicio">
+        <h2 id="titulo-ejercicio">Crear ejercicio</h2>
+        <form id="formulario-ejercicio" class="formulario-gestion">
+          <fieldset class="selector-zonas">
+            <legend>¿Qué vas a trabajar? Puedes marcar varias zonas.</legend>
+            <div class="opciones-zonas">
+              <label><input type="checkbox" name="zonas" value="Tren superior"> Tren superior</label>
+              <label><input type="checkbox" name="zonas" value="Tren inferior"> Tren inferior</label>
+              <label><input type="checkbox" name="zonas" value="Brazos"> Brazos</label>
+              <label><input type="checkbox" name="zonas" value="Hombros"> Hombros</label>
+              <label><input type="checkbox" name="zonas" value="Pecho"> Pecho</label>
+              <label><input type="checkbox" name="zonas" value="Espalda"> Espalda</label>
+              <label><input type="checkbox" name="zonas" value="Abdomen"> Abdomen</label>
+              <label><input type="checkbox" name="zonas" value="Glúteos"> Glúteos</label>
+              <label><input type="checkbox" name="zonas" value="Piernas"> Piernas</label>
+              <label><input type="checkbox" name="zonas" value="Bíceps"> Bíceps</label>
+              <label><input type="checkbox" name="zonas" value="Tríceps"> Tríceps</label>
+              <label><input type="checkbox" name="zonas" value="Antebrazos"> Antebrazos</label>
+              <label><input type="checkbox" name="zonas" value="Trapecio"> Trapecio</label>
+              <label><input type="checkbox" name="zonas" value="Dorsales"> Dorsales</label>
+              <label><input type="checkbox" name="zonas" value="Lumbares"> Lumbares</label>
+              <label><input type="checkbox" name="zonas" value="Oblicuos"> Oblicuos</label>
+              <label><input type="checkbox" name="zonas" value="Cuádriceps"> Cuádriceps</label>
+              <label><input type="checkbox" name="zonas" value="Isquiotibiales"> Isquiotibiales</label>
+              <label><input type="checkbox" name="zonas" value="Pantorrillas"> Pantorrillas</label>
+              <label><input type="checkbox" name="zonas" value="Cuerpo completo"> Cuerpo completo</label>
+              <label><input type="checkbox" name="zonas" value="Cardio"> Cardio</label>
+            </div>
+          </fieldset>
+          <label for="nombre-ejercicio">Nombre del ejercicio</label>
+          <input id="nombre-ejercicio" name="nombre" maxlength="80" required>
+          <label for="equipo-ejercicio">Equipamiento</label>
+          <select id="equipo-ejercicio" name="equipo">
+            <option value="">Sin especificar</option>
+            <option>Mancuerna</option>
+            <option>Máquina</option>
+            <option>Polea</option>
+            <option>Barra</option>
+            <option>Pelota</option>
+            <option>Disco de peso</option>
+            <option>Peso corporal</option>
+            <option>Otro</option>
+          </select>
+          <label for="notas-ejercicio">Indicaciones</label>
+          <textarea id="notas-ejercicio" name="notas" rows="4" maxlength="500" required></textarea>
+          <label for="archivo-ejercicio">Subir foto o video desde tu computador (opcional)</label>
+          <input id="archivo-ejercicio" name="archivo" type="file" accept="image/*,video/*">
+          <p id="archivo-actual-ejercicio" hidden></p>
+          <label for="material-ejercicio">Enlace a foto o video (opcional)</label>
+          <input id="material-ejercicio" name="material" type="url" maxlength="2048" placeholder="https://">
+          <p id="error-ejercicio" role="status"></p>
+          <div class="acciones-dialogo">
+            <button class="accion" type="submit">Guardar ejercicio</button>
+            <button id="cancelar-ejercicio" class="sesion" type="button">Cancelar</button>
+          </div>
+        </form>
+      </dialog>
+      <dialog id="vista-archivo-ejercicio" class="dialogo-ficha" aria-labelledby="titulo-archivo-ejercicio">
+        <h2 id="titulo-archivo-ejercicio">Foto o video</h2>
+        <div id="contenido-archivo-ejercicio"></div>
+        <form method="dialog"><button class="accion">Cerrar</button></form>
+      </dialog>
+    </main>
+  </div>
+</body>
+</html>

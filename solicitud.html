@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Solicita tu rutina | Marianitas Fitness</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&amp;display=swap">
+  <link rel="stylesheet" href="estilos.css">
+  <script src="registro-clientes.js" defer></script>
+  <script src="solicitud.js" defer></script>
+</head>
+<body>
+  <header class="barra contenedor">
+    <a class="marca" href="index.html">Marianitas Fitness</a>
+    <a class="sesion cuenta" href="index.html">Volver al inicio</a>
+  </header>
+  <main class="contenedor solicitud">
+    <header class="cabecera-admin">
+      <h1>Solicita tu rutina</h1>
+      <p>Cuéntame qué te motiva, qué disfrutas y cuánto tiempo tienes para entrenar. Tus respuestas me ayudarán a preparar una rutina adaptada a ti.</p>
+    </header>
+    <p class="panel bloque-gestion">Formulario de prueba. Usa datos ficticios. Las respuestas se guardan en este navegador.</p>
+    <form id="formulario-solicitud" class="formulario-gestion">
+      <section class="panel">
+        <h2>Sobre ti</h2>
+        <div class="formulario-gestion">
+          <label>Nombre <input name="nombres" autocomplete="given-name" maxlength="80" required></label>
+          <label>Apellido paterno <input name="paterno" maxlength="80"></label>
+          <label>Apellido materno <input name="materno" maxlength="80"></label>
+          <label>Fecha de nacimiento (DD/MM/AAAA)
+            <input name="nacimiento" type="text" autocomplete="bday" placeholder="DD/MM/AAAA" maxlength="10">
+          </label>
+          <label>Peso (kg)
+            <input name="peso" type="text" inputmode="decimal" pattern="[0-9]+([.,][0-9]+)?" title="Ingresa un peso como 70 o 70.3" placeholder="Ej. 70.3">
+          </label>
+          <label>Estatura (cm)
+            <input name="estatura" type="text" inputmode="numeric" pattern="[0-9]+" title="Ingresa la estatura en centímetros enteros" placeholder="Ej. 170">
+          </label>
+          <label>Correo electrónico <input name="correo" type="email" autocomplete="email" maxlength="254" required></label>
+          <label for="telefono-solicitud">Teléfono (opcional)</label>
+          <div class="telefono-solicitud">
+            <span id="prefijo-telefono">+56</span>
+            <input id="telefono-solicitud" name="telefono" type="tel" autocomplete="tel-national" maxlength="40" pattern="[0-9 ]+" aria-describedby="prefijo-telefono" placeholder="Ej. 9 1234 5678">
+          </div>
+          <label>¿Cuál es tu objetivo principal? Cuéntame qué te motiva a empezar.
+            <textarea name="objetivos" rows="3" maxlength="3000" required></textarea>
+          </label>
+        </div>
+      </section>
+      <section class="panel">
+        <h2>Experiencia y preferencias</h2>
+        <div class="formulario-gestion">
+          <label>¿Has practicado algún deporte o entrenado antes?
+            <select name="experiencia"><option value="">Selecciona una opción</option><option>Sí</option><option>No</option></select>
+          </label>
+          <label id="campo-historial" hidden>¿Qué practicabas y durante cuánto tiempo?
+            <textarea name="historial" rows="2" maxlength="1500" disabled></textarea>
+          </label>
+          <label>¿Hay alguna condición médica, lesión o dolor que deba tener en cuenta?
+            <select name="condicionMedica"><option value="">Selecciona una opción</option><option>Sí</option><option>No</option></select>
+          </label>
+          <label hidden>Especifica la condición, lesión o dolor
+            <textarea name="limitaciones" rows="2" maxlength="1500" disabled></textarea>
+          </label>
+          <label>¿Tienes alguna preferencia o restricción alimentaria que deba considerar?
+            <select name="alimentacion"><option value="">Selecciona una opción</option><option>Sí</option><option>No</option></select>
+          </label>
+          <fieldset id="campo-detalle-alimentacion" class="preferencias-alimentarias" hidden disabled>
+            <legend>¿Cuál o cuáles? Puedes marcar varias opciones.</legend>
+            <div class="opciones-alimentarias">
+              <label><input type="checkbox" name="preferenciasAlimentarias" value="Vegetariana"> Vegetariana</label>
+              <label><input type="checkbox" name="preferenciasAlimentarias" value="Vegana"> Vegana</label>
+              <label><input type="checkbox" name="preferenciasAlimentarias" value="Pescetariana"> Pescetariana</label>
+              <label><input type="checkbox" name="preferenciasAlimentarias" value="Flexitariana"> Flexitariana</label>
+              <label><input type="checkbox" name="preferenciasAlimentarias" value="Intolerancia a la lactosa"> Intolerancia a la lactosa</label>
+              <label><input type="checkbox" name="preferenciasAlimentarias" value="Enfermedad celíaca"> Enfermedad celíaca</label>
+              <label><input type="checkbox" name="preferenciasAlimentarias" value="Evita el gluten"> Evita el gluten</label>
+              <label><input type="checkbox" name="preferenciasAlimentarias" value="Alergia a los lácteos"> Alergia a los lácteos</label>
+              <label><input type="checkbox" name="preferenciasAlimentarias" value="Alergia al huevo"> Alergia al huevo</label>
+              <label><input type="checkbox" name="preferenciasAlimentarias" value="Alergia al maní o a frutos secos"> Alergia al maní o a frutos secos</label>
+              <label><input type="checkbox" name="preferenciasAlimentarias" value="Alergia a pescados o mariscos"> Alergia a pescados o mariscos</label>
+              <label><input type="checkbox" name="preferenciasAlimentarias" value="Evita la soya"> Evita la soya</label>
+              <label><input type="checkbox" name="preferenciasAlimentarias" value="Halal"> Halal</label>
+              <label><input type="checkbox" name="preferenciasAlimentarias" value="Kosher"> Kosher</label>
+              <label><input id="alimentacion-otros" type="checkbox" name="preferenciasAlimentarias" value="Otros"> Otros</label>
+            </div>
+            <label hidden>Especifica la preferencia o restricción
+              <textarea name="otraAlimentacion" rows="2" maxlength="1500" disabled></textarea>
+            </label>
+          </fieldset>
+          <label>¿Qué actividades o ejercicios disfrutas?
+            <textarea name="gustos" rows="2" maxlength="1500"></textarea>
+          </label>
+          <label>¿Qué actividades no te gustan, te incomodan o prefieres evitar?
+            <textarea name="evitar" rows="2" maxlength="1500"></textarea>
+          </label>
+        </div>
+      </section>
+      <section class="panel">
+        <h2>Disponibilidad</h2>
+        <div class="formulario-gestion">
+          <label>¿Cuántas veces a la semana podrías entrenar?
+            <select name="frecuencia">
+              <option value="">Selecciona una opción</option>
+              <option value="2">2 veces a la semana</option><option value="3">3 veces a la semana</option><option value="4 a 5">4 a 5 veces a la semana</option>
+              <option value="6 o más">6 veces o más a la semana</option>
+            </select>
+          </label>
+          <label>¿Cuánto tiempo podrías dedicarle por día?
+            <select name="duracion">
+              <option value="">Selecciona una opción</option>
+              <option value="30–45 min">30–45 min</option><option value="1 h">1 hora</option><option value="1 h 30 min–2 h">1 h 30 min–2 horas</option>
+              <option value="2 h o más">2 horas o más</option>
+            </select>
+          </label>
+        </div>
+      </section>
+      <button class="accion" type="submit">Enviar solicitud de rutina</button>
+    </form>
+    <p id="estado-solicitud" role="status" tabindex="-1"></p>
+  </main>
+</body>
+</html>

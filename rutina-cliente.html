@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fff6fa">
+  <title>Tu rutina semanal | Marianitas Fitness</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&amp;display=swap">
+  <link rel="stylesheet" href="estilos.css">
+  <script src="registro-clientes.js" defer></script>
+  <script src="archivos-ejercicios.js" defer></script>
+  <script src="vista-rutina.js" defer></script>
+</head>
+<body>
+  <header class="barra contenedor">
+    <a class="marca" href="index.html">Marianitas Fitness</a>
+  </header>
+  <main class="contenedor vista-rutina">
+    <header class="cabecera-admin">
+      <h1>Tu rutina semanal</h1>
+      <p id="nombre-deportista"></p>
+    </header>
+    <p id="aviso-vista-rutina" class="aviso-vista-rutina" role="status"></p>
+    <section id="semana-deportista" aria-labelledby="titulo-dia-deportista" hidden>
+      <fieldset class="selector-dias dias-deportista">
+        <legend>Elige un día</legend>
+        <div id="dias-deportista" class="dias-semana"></div>
+      </fieldset>
+      <div class="encabezado-dia">
+        <h2 id="titulo-dia-deportista"></h2>
+        <p id="cantidad-ejercicios-dia" role="status"></p>
+      </div>
+      <p id="dia-deportista-vacio" class="panel" hidden>Este día no tiene ejercicios programados.</p>
+      <ol id="lista-rutina-deportista" class="lista-rutina-deportista"></ol>
+    </section>
+  </main>
+</body>
+</html>

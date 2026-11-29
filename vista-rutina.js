@@ -1,0 +1,161 @@
+const diasDeportista = [
+  ["lunes", "Lunes"], ["martes", "Martes"], ["miercoles", "Miércoles"], ["jueves", "Jueves"],
+  ["viernes", "Viernes"], ["sabado", "Sábado"], ["domingo", "Domingo"],
+];
+const semanaEjemplo = {
+  lunes: [
+    { nombre: "Remo en polea", equipo: "Polea", series: "3", repeticiones: "10", peso: "Cómodo", descansoSegundos: "45",
+      notas: "Lleva el agarre hacia el torso y vuelve con control.", indicacion: "Haz una pausa breve al acercar el agarre." },
+    { nombre: "Sentadilla a silla", equipo: "Peso corporal", series: "2", repeticiones: "8", descansoMinutos: "1",
+      notas: "Toca la silla suavemente y vuelve a ponerte de pie." },
+  ],
+};
+const listaRutinaDeportista = document.querySelector("#lista-rutina-deportista");
+const avisoVistaRutina = document.querySelector("#aviso-vista-rutina");
+const selectorDiasDeportista = document.querySelector("#dias-deportista");
+let rutinaDeportista;
+
+function textoRutina(etiqueta, texto, clase) {
+  const nodo = document.createElement(etiqueta);
+  nodo.textContent = texto;
+  if (clase) nodo.className = clase;
+  return nodo;
+}
+
+function adjuntarMedioRutina(tarjeta, ejercicio) {
+  let enlace;
+  if (ejercicio.material) {
+    try {
+      const url = new URL(ejercicio.material);
+      if (url.protocol === "https:" || url.protocol === "http:") enlace = url.href;
+    } catch {
+      enlace = undefined;
+    }
+  }
+  if (enlace) {
+    const abrir = textoRutina("a", "Abrir material explicativo", "sesion enlace-material-rutina");
+    abrir.href = enlace;
+    abrir.target = "_blank";
+    abrir.rel = "noopener noreferrer";
+    tarjeta.append(abrir);
+  }
+  if (!ejercicio.archivo?.id) return;
+
+  const detalle = document.createElement("details");
+  detalle.className = "material-rutina";
+  detalle.append(textoRutina("summary", ejercicio.archivo.tipo?.startsWith("video/") ? "Ver video" : "Ver foto"));
+  const contenido = document.createElement("div");
+  detalle.append(contenido);
+  tarjeta.append(detalle);
+  detalle.addEventListener("toggle", async () => {
+    if (!detalle.open || contenido.hasChildNodes()) return;
+    contenido.textContent = "Cargando material…";
+    try {
+      const archivo = await operarArchivoEjercicio("readonly", (almacen) => almacen.get(ejercicio.archivo.id));
+      if (!contenido.isConnected) return;
+      if (!archivo) throw new Error("Archivo no encontrado");
+      const esVideo = archivo.type.startsWith("video/");
+      const medio = document.createElement(esVideo ? "video" : "img");
+      if (esVideo) {
+        medio.controls = true;
+        medio.playsInline = true;
+        medio.preload = "metadata";
+      } else {
+        medio.alt = `Foto explicativa de ${ejercicio.nombre}`;
+      }
+      const fuente = URL.createObjectURL(archivo);
+      medio.addEventListener("error", () => {
+        URL.revokeObjectURL(fuente);
+        contenido.textContent = "Este navegador no pudo reproducir el material.";
+      }, { once: true });
+      medio.src = fuente;
+      contenido.replaceChildren(medio);
+    } catch {
+      contenido.textContent = "El archivo no está disponible en este navegador.";
+    }
+  });
+}
+
+function crearTarjetaRutina(ejercicio) {
+  const tarjeta = document.createElement("li");
+  tarjeta.className = "panel tarjeta-ejercicio-rutina";
+  const cabecera = document.createElement("div");
+  cabecera.className = "cabecera-tarjeta-rutina";
+  cabecera.append(textoRutina("h3", ejercicio.nombre));
+  if (ejercicio.equipo) cabecera.append(textoRutina("span", ejercicio.equipo));
+  tarjeta.append(cabecera);
+
+  const descanso = [
+    ejercicio.descansoMinutos && `${ejercicio.descansoMinutos} min`,
+    ejercicio.descansoSegundos && `${ejercicio.descansoSegundos} s`,
+  ].filter(Boolean).join(" ");
+  const metricas = [
+    ["Series", ejercicio.series], ["Repeticiones", ejercicio.repeticiones],
+    ["Peso", ejercicio.peso], ["Descanso", descanso],
+  ].filter(([, valor]) => valor);
+  if (metricas.length) {
+    const datos = document.createElement("dl");
+    datos.className = "metricas-rutina";
+    for (const [etiqueta, valor] of metricas) {
+      const metrica = document.createElement("div");
+      metrica.append(textoRutina("dt", etiqueta), textoRutina("dd", valor));
+      datos.append(metrica);
+    }
+    tarjeta.append(datos);
+  }
+  if (ejercicio.notas) tarjeta.append(textoRutina("h4", "Cómo hacerlo"), textoRutina("p", ejercicio.notas, "indicacion-rutina"));
+  if (ejercicio.indicacion) {
+    const indicacion = document.createElement("div");
+    indicacion.className = "nota-personal-rutina";
+    indicacion.append(textoRutina("h4", "Indicación para ti"), textoRutina("p", ejercicio.indicacion, "indicacion-rutina"));
+    tarjeta.append(indicacion);
+  }
+  adjuntarMedioRutina(tarjeta, ejercicio);
+  return tarjeta;
+}
+
+function mostrarDiaDeportista(clave, nombre) {
+  for (const medio of listaRutinaDeportista.querySelectorAll('img[src^="blob:"], video[src^="blob:"]')) {
+    URL.revokeObjectURL(medio.src);
+  }
+  const ejercicios = rutinaDeportista[clave] ?? [];
+  document.querySelector("#titulo-dia-deportista").textContent = nombre;
+  document.querySelector("#cantidad-ejercicios-dia").textContent = `${ejercicios.length} ${ejercicios.length === 1 ? "ejercicio" : "ejercicios"}`;
+  document.querySelector("#dia-deportista-vacio").hidden = ejercicios.length > 0;
+  listaRutinaDeportista.replaceChildren(...ejercicios.map(crearTarjetaRutina));
+}
+
+function mostrarRutinaDeportista() {
+  const identificador = new URLSearchParams(location.search).get("rutina");
+  const cliente = identificador ? leerClientes().find((ficha) => ficha.idRutina === identificador) : null;
+  if (identificador && !cliente?.rutinaSemanal) {
+    avisoVistaRutina.textContent = "Esta rutina no está disponible en este navegador.";
+    return;
+  }
+  rutinaDeportista = cliente?.rutinaSemanal ?? semanaEjemplo;
+  document.querySelector("#nombre-deportista").textContent = cliente
+    ? [cliente.nombres, cliente.paterno, cliente.materno].filter(Boolean).join(" ")
+    : "Marianitas Fitness";
+  avisoVistaRutina.textContent = cliente ? "Vista previa local de la rutina guardada." : "Rutina de ejemplo";
+  const [primerDia, primerNombre] = diasDeportista.find(([dia]) => rutinaDeportista[dia]?.length) ?? diasDeportista[0];
+  for (const [dia, nombre] of diasDeportista) {
+    const etiqueta = document.createElement("label");
+    const opcion = document.createElement("input");
+    opcion.type = "radio";
+    opcion.name = "dia-deportista";
+    opcion.value = dia;
+    opcion.checked = dia === primerDia;
+    opcion.setAttribute("aria-label", nombre);
+    opcion.addEventListener("change", () => mostrarDiaDeportista(dia, nombre));
+    etiqueta.append(opcion, textoRutina("span", nombre.slice(0, 3)));
+    selectorDiasDeportista.append(etiqueta);
+  }
+  document.querySelector("#semana-deportista").hidden = false;
+  mostrarDiaDeportista(primerDia, primerNombre);
+}
+
+try {
+  mostrarRutinaDeportista();
+} catch {
+  avisoVistaRutina.textContent = "No se pudo cargar la rutina.";
+}
