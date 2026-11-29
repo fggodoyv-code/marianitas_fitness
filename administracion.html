@@ -12,6 +12,7 @@
   <script src="administracion.js" defer></script>
   <script src="registro-clientes.js" defer></script>
   <script src="rutina-semanal.js" defer></script>
+  <script src="correo-rutina.js" defer></script>
   <script src="clientes.js" defer></script>
 </head>
 <body>
@@ -331,6 +332,30 @@
         <h2 id="titulo-archivo-ejercicio">Foto o video</h2>
         <div id="contenido-archivo-ejercicio"></div>
         <form method="dialog"><button class="accion">Cerrar</button></form>
+      </dialog>
+      <dialog id="correo-rutina" aria-labelledby="titulo-correo-rutina">
+        <h2 id="titulo-correo-rutina">Compartir rutina</h2>
+        <p id="nombre-correo-rutina"></p>
+        <p>Descarga la rutina y adjunta el archivo al correo o al chat de WhatsApp.</p>
+        <form id="formulario-correo-rutina" class="formulario-gestion">
+          <label for="canal-compartir-rutina">Compartir por</label>
+          <select id="canal-compartir-rutina">
+            <option value="correo">Correo electrónico</option>
+            <option value="whatsapp">WhatsApp</option>
+          </select>
+          <label id="campo-correo-compartir" for="destino-rutina">Correo de destino
+            <input id="destino-rutina" name="destino" type="email" autocomplete="email" maxlength="254" required>
+          </label>
+          <label id="campo-telefono-compartir" for="telefono-compartir-rutina" hidden>Número de WhatsApp
+            <input id="telefono-compartir-rutina" type="tel" autocomplete="tel" placeholder="+56 9 1234 5678" maxlength="40" disabled required>
+          </label>
+          <p id="estado-correo-rutina" role="status"></p>
+          <div class="acciones-dialogo">
+            <button id="descargar-rutina" type="button" class="sesion">Descargar rutina</button>
+            <button id="abrir-compartir-rutina" type="submit" class="accion">Abrir correo</button>
+            <button id="cerrar-correo-rutina" type="button" class="sesion">Cerrar</button>
+          </div>
+        </form>
       </dialog>
     </main>
   </div>
