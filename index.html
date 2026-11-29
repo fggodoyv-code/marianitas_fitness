@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Organiza tus rutinas deportivas en un solo lugar.">
+  <title>Marianitas Fitness</title>
+  <link rel="stylesheet" href="estilos.css">
+  <script src="rutinas.js" defer></script>
+</head>
+<body>
+  <main class="contenedor">
+    <header>
+      <p class="marca">Marianitas Fitness</p>
+      <h1>Mis rutinas</h1>
+      <p>Organiza tus entrenamientos y marca los que ya completaste.</p>
+    </header>
+    <div class="paneles">
+      <section class="panel">
+        <h2>Nueva rutina</h2>
+        <form id="formulario">
+          <label for="nombre">Nombre</label>
+          <input id="nombre" name="nombre" placeholder="Ej. Movilidad" maxlength="80" required>
+          <label for="ejercicios">Ejercicios <span>(opcional)</span></label>
+          <textarea id="ejercicios" name="ejercicios" rows="4" maxlength="500" placeholder="Escribe los ejercicios que quieres incluir"></textarea>
+          <button type="submit">Agregar rutina</button>
+        </form>
+      </section>
+      <section class="panel">
+        <h2>Rutinas guardadas</h2>
+        <p id="vacio">Agrega tu primera rutina para verla aquí.</p>
+        <ul id="rutinas"></ul>
+      </section>
+    </div>
+    <p id="estado" role="status"></p>
+  </main>
+</body>
+</html>
