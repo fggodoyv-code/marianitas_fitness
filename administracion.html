@@ -7,11 +7,13 @@
   <title>Administración | Marianitas Fitness</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&amp;display=swap">
   <link rel="stylesheet" href="estilos.css">
+  <script src="https://accounts.google.com/gsi/client" async></script>
   <script src="archivos-ejercicios.js" defer></script>
   <script src="ejercicios-base.js" defer></script>
   <script src="administracion.js" defer></script>
   <script src="registro-clientes.js" defer></script>
   <script src="rutina-semanal.js" defer></script>
+  <script src="envio-gmail.js" defer></script>
   <script src="correo-rutina.js" defer></script>
   <script src="clientes.js" defer></script>
 </head>
@@ -336,11 +338,11 @@
       <dialog id="correo-rutina" aria-labelledby="titulo-correo-rutina">
         <h2 id="titulo-correo-rutina">Compartir rutina</h2>
         <p id="nombre-correo-rutina"></p>
-        <p>Descarga la rutina y adjunta el archivo al correo o al chat de WhatsApp.</p>
         <form id="formulario-correo-rutina" class="formulario-gestion">
           <label for="canal-compartir-rutina">Compartir por</label>
           <select id="canal-compartir-rutina">
-            <option value="correo">Correo electrónico</option>
+            <option value="gmail">Enviar con Gmail de Marianitas Fitness</option>
+            <option value="correo">Abrir borrador de correo</option>
             <option value="whatsapp">WhatsApp</option>
           </select>
           <label id="campo-correo-compartir" for="destino-rutina">Correo de destino
@@ -349,10 +351,22 @@
           <label id="campo-telefono-compartir" for="telefono-compartir-rutina" hidden>Número de WhatsApp
             <input id="telefono-compartir-rutina" type="tel" autocomplete="tel" placeholder="+56 9 1234 5678" maxlength="40" disabled required>
           </label>
+          <label for="formato-compartir-rutina">Formato</label>
+          <select id="formato-compartir-rutina">
+            <option value="enlace">Enlace de acceso</option>
+            <option value="adjunto">Archivo adjunto</option>
+          </select>
+          <div id="campo-enlace-compartir" class="formulario-gestion">
+            <label for="enlace-compartir-rutina">Enlace de esta rutina</label>
+            <input id="enlace-compartir-rutina" type="url" placeholder="https://" maxlength="2048"
+              aria-describedby="ayuda-enlace-compartir" required>
+            <p id="ayuda-enlace-compartir">Pega el enlace publicado que el cliente puede abrir desde su dispositivo.</p>
+          </div>
+          <p id="ayuda-adjunto-compartir" hidden>Descarga la rutina y adjunta el archivo al correo o al chat.</p>
           <p id="estado-correo-rutina" role="status"></p>
           <div class="acciones-dialogo">
-            <button id="descargar-rutina" type="button" class="sesion">Descargar rutina</button>
-            <button id="abrir-compartir-rutina" type="submit" class="accion">Abrir correo</button>
+            <button id="descargar-rutina" type="button" class="sesion" hidden>Descargar rutina</button>
+            <button id="abrir-compartir-rutina" type="submit" class="accion">Enviar con Gmail</button>
             <button id="cerrar-correo-rutina" type="button" class="sesion">Cerrar</button>
           </div>
         </form>

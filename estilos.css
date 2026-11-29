@@ -476,6 +476,8 @@ dialog::backdrop { background: #30122188; }
 .material-rutina img, .material-rutina video { display: block; width: auto; max-width: 100%; max-height: 28rem; margin-top: .55rem; }
 #estado-correo-rutina:empty { display: none; }
 #correo-rutina h2 { margin-top: 0; }
+#campo-enlace-compartir[hidden], #descargar-rutina[hidden] { display: none; }
+#ayuda-enlace-compartir, #ayuda-adjunto-compartir { color: var(--texto-suave); }
 #error-ejercicio:empty { display: none; }
 
 @media (min-width: 45rem) {
