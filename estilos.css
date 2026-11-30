@@ -232,6 +232,7 @@ dialog::backdrop { background: #30122188; }
 #tabla-clientes th, #tabla-clientes td { padding-inline: .45rem; }
 #tabla-clientes th { min-width: 0; line-height: 1.25; }
 #tabla-clientes td { overflow-wrap: anywhere; }
+#tabla-clientes .columna-correo { min-width: 9.5rem; max-width: 17rem; }
 #tabla-clientes .columna-telefono { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .enlace-ficha {
   padding: .25rem;
@@ -480,6 +481,10 @@ dialog::backdrop { background: #30122188; }
 .material-rutina img, .material-rutina video { display: block; width: auto; max-width: 100%; max-height: 28rem; margin-top: .55rem; }
 #estado-correo-rutina:empty, #estado-mensajes-rutina:empty { display: none; }
 #correo-rutina h2, #mensajes-rutina h2 { margin-top: 0; }
+#correo-rutina { width: min(30rem, calc(100% - 2rem)); max-width: none; }
+#mensajes-rutina { width: min(38rem, calc(100% - 2rem)); max-width: none; }
+.campo-mensaje:not([hidden]) { display: grid; gap: .35rem; min-width: 0; }
+.campo-mensaje input, .campo-mensaje textarea { min-width: 0; }
 #error-ejercicio:empty { display: none; }
 
 @media (min-width: 45rem) {

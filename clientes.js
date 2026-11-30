@@ -111,6 +111,7 @@ function mostrarClientes() {
       if (campo === "horas") valor = valor ? `${valor} h` : cliente.solicitud?.duracion;
       const celda = fila.insertCell();
       if (campo === "telefono") celda.className = "columna-telefono";
+      if (campo === "correo") celda.className = "columna-correo";
       celda.textContent = valor === "" || valor == null ? "—" : valor;
     }
     const textoObjetivos = cliente.objetivos ? "Ver o editar" : "Escribir";

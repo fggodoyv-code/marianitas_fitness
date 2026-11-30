@@ -6,16 +6,16 @@
   <meta name="theme-color" content="#fff6fa">
   <title>Administración | Marianitas Fitness</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&amp;display=swap">
-  <link rel="stylesheet" href="estilos.css">
+  <link rel="stylesheet" href="estilos.css?v=mis-marianitas-2">
   <script src="https://accounts.google.com/gsi/client" async></script>
-  <script src="archivos-ejercicios.js" defer></script>
-  <script src="ejercicios-base.js" defer></script>
-  <script src="administracion.js" defer></script>
-  <script src="registro-clientes.js" defer></script>
-  <script src="rutina-semanal.js" defer></script>
-  <script src="envio-gmail.js" defer></script>
-  <script src="correo-rutina.js" defer></script>
-  <script src="clientes.js" defer></script>
+  <script src="archivos-ejercicios.js?v=mis-marianitas-2" defer></script>
+  <script src="ejercicios-base.js?v=mis-marianitas-2" defer></script>
+  <script src="administracion.js?v=mis-marianitas-2" defer></script>
+  <script src="registro-clientes.js?v=mis-marianitas-2" defer></script>
+  <script src="rutina-semanal.js?v=mis-marianitas-2" defer></script>
+  <script src="envio-gmail.js?v=mis-marianitas-2" defer></script>
+  <script src="correo-rutina.js?v=mis-marianitas-2" defer></script>
+  <script src="clientes.js?v=mis-marianitas-2" defer></script>
 </head>
 <body>
   <header class="barra contenedor">
@@ -67,7 +67,7 @@
                   <th scope="col">Peso (kg)</th>
                   <th scope="col">Entrenamientos por semana</th>
                   <th scope="col">Tiempo por día</th>
-                  <th scope="col">Correo electrónico</th>
+                  <th scope="col" class="columna-correo">Correo electrónico</th>
                   <th scope="col" class="columna-telefono">Teléfono</th>
                   <th scope="col">Objetivos específicos</th>
                   <th scope="col">Rutina</th>
@@ -350,10 +350,10 @@
             <option value="gmail">Enviar Gmail</option>
             <option value="whatsapp">WhatsApp</option>
           </select>
-          <label id="campo-correo-compartir" for="destino-rutina">Correo de destino
+          <label id="campo-correo-compartir" class="campo-mensaje" for="destino-rutina">Correo electrónico de destino
             <input id="destino-rutina" name="destino" type="email" autocomplete="email" maxlength="254" required>
           </label>
-          <label id="campo-telefono-compartir" for="telefono-compartir-rutina" hidden>Número de WhatsApp
+          <label id="campo-telefono-compartir" class="campo-mensaje" for="telefono-compartir-rutina" hidden>Número de WhatsApp
             <input id="telefono-compartir-rutina" type="tel" autocomplete="tel" placeholder="+56 9 1234 5678" maxlength="40" disabled required>
           </label>
           <p id="estado-correo-rutina" role="status"></p>
@@ -367,9 +367,9 @@
         <h2 id="titulo-mensajes-rutina">Mensajes tipo</h2>
         <p>Usa <code>{nombre}</code> para el cliente, <code>{enlace}</code> para la rutina publicada y <code>{adjunto}</code> para el texto sobre el archivo.</p>
         <form id="formulario-mensajes-rutina" class="formulario-gestion">
-          <label>Asunto de Gmail <input name="asunto" maxlength="120" required></label>
-          <label>Mensaje de Gmail <textarea name="gmail" rows="6" maxlength="3000" required></textarea></label>
-          <label>Mensaje de WhatsApp <textarea name="whatsapp" rows="6" maxlength="3000" required></textarea></label>
+          <label class="campo-mensaje">Asunto de Gmail <input name="asunto" maxlength="120" required></label>
+          <label class="campo-mensaje">Mensaje de Gmail <textarea name="gmail" rows="5" maxlength="3000" required></textarea></label>
+          <label class="campo-mensaje">Mensaje de WhatsApp <textarea name="whatsapp" rows="5" maxlength="3000" required></textarea></label>
           <p id="estado-mensajes-rutina" role="status"></p>
           <div class="acciones-dialogo">
             <button type="submit" class="accion">Guardar mensajes</button>
