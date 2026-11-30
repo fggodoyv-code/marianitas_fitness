@@ -151,8 +151,7 @@ function mostrarClientes() {
       abrirCorreoRutina(nombre, valorFicha(cliente, "correo"), cliente.telefono, cliente.rutinaSemanal, cliente.enlaceRutina);
     });
     correo.className = "icono-ficha";
-    correo.disabled = !Object.values(cliente.rutinaSemanal ?? {}).some((ejercicios) => ejercicios?.length);
-    correo.title = correo.disabled ? "Guarda una rutina con ejercicios para enviarla" : "Compartir por correo o WhatsApp";
+    correo.title = "Compartir por correo o WhatsApp";
     acciones.append(editar, borrar, correo);
     fila.insertCell().append(acciones);
   });

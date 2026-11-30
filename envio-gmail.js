@@ -3,6 +3,11 @@ const idClienteGmailRutina = "997680503458-8pa8ng9bjcrc6bjp1kj1jepr2mab23g3.apps
 const permisoGmailRutina = "https://www.googleapis.com/auth/gmail.send";
 
 function autorizarGmailRutina() {
+  const { protocol, hostname, origin } = window.location;
+  const desarrolloLocal = protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(hostname);
+  if (protocol !== "https:" && !desarrolloLocal) {
+    return Promise.reject(new Error("Para autorizar Gmail, abre el panel publicado en GitHub Pages desde tu navegador. Google no acepta el panel abierto como archivo local."));
+  }
   return new Promise((resolver, rechazar) => {
     const oauth = window.google?.accounts?.oauth2;
     if (!oauth) {
@@ -17,6 +22,8 @@ function autorizarGmailRutina() {
       callback: (respuesta) => {
         if (respuesta.access_token && oauth.hasGrantedAllScopes(respuesta, permisoGmailRutina)) {
           resolver(respuesta.access_token);
+        } else if (["origin_mismatch", "invalid_request", "redirect_uri_mismatch"].includes(respuesta.error)) {
+          rechazar(new Error(`Google rechazó la autorización. Revisa que ${origin} figure en Orígenes autorizados de JavaScript del cliente OAuth.`));
         } else {
           rechazar(new Error("Google no concedió el permiso de envío. Autoriza la cuenta de Marianitas Fitness."));
         }

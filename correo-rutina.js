@@ -61,7 +61,10 @@ function actualizarCanalRutina() {
   document.querySelector("#campo-correo-compartir").hidden = destinoCorreoRutina.disabled = porWhatsApp;
   document.querySelector("#campo-telefono-compartir").hidden = telefonoCompartirRutina.disabled = !porWhatsApp;
   botonAbrirEnvioRutina.textContent = porWhatsApp ? "Enviar WhatsApp" : "Enviar Gmail";
-  estadoCorreoRutina.textContent = "";
+  botonAbrirEnvioRutina.disabled = !Object.values(rutinaParaCorreo.semana ?? {}).some((ejercicios) => ejercicios?.length);
+  estadoCorreoRutina.textContent = botonAbrirEnvioRutina.disabled
+    ? "Guarda al menos un ejercicio en la rutina de este cliente antes de enviarla."
+    : "";
 }
 
 function abrirCorreoRutina(nombre, correo, telefono, semana, enlaceRutina) {
