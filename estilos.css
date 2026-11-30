@@ -228,7 +228,11 @@ dialog::backdrop { background: #30122188; }
   vertical-align: middle;
 }
 .tabla-clientes th { background: #fff0f6; min-width: 5.5rem; }
-.tabla-clientes th:nth-child(7), .tabla-clientes th:nth-child(11) { min-width: 8.5rem; }
+.gestion:has(#clientes:not([hidden])) { width: min(96rem, calc(100% - 2rem)); }
+#tabla-clientes th, #tabla-clientes td { padding-inline: .45rem; }
+#tabla-clientes th { min-width: 0; line-height: 1.25; }
+#tabla-clientes td { overflow-wrap: anywhere; }
+#tabla-clientes .columna-telefono { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .enlace-ficha {
   padding: .25rem;
   border: 0;
@@ -474,10 +478,8 @@ dialog::backdrop { background: #30122188; }
 .material-rutina { margin-top: .75rem; padding: .6rem .75rem; border: 1px solid #f4d1e0; border-radius: .65rem; }
 .material-rutina summary { cursor: pointer; color: var(--rosa); }
 .material-rutina img, .material-rutina video { display: block; width: auto; max-width: 100%; max-height: 28rem; margin-top: .55rem; }
-#estado-correo-rutina:empty { display: none; }
-#correo-rutina h2 { margin-top: 0; }
-#campo-enlace-compartir[hidden], #descargar-rutina[hidden] { display: none; }
-#ayuda-enlace-compartir, #ayuda-adjunto-compartir { color: var(--texto-suave); }
+#estado-correo-rutina:empty, #estado-mensajes-rutina:empty { display: none; }
+#correo-rutina h2, #mensajes-rutina h2 { margin-top: 0; }
 #error-ejercicio:empty { display: none; }
 
 @media (min-width: 45rem) {

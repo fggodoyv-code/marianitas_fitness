@@ -109,7 +109,9 @@ function mostrarClientes() {
       if (campo === "nacimiento") valor = edadCliente(cliente, hoy);
       if (campo === "sesiones") valor = valor || cliente.solicitud?.frecuencia;
       if (campo === "horas") valor = valor ? `${valor} h` : cliente.solicitud?.duracion;
-      fila.insertCell().textContent = valor === "" || valor == null ? "—" : valor;
+      const celda = fila.insertCell();
+      if (campo === "telefono") celda.className = "columna-telefono";
+      celda.textContent = valor === "" || valor == null ? "—" : valor;
     }
     const textoObjetivos = cliente.objetivos ? "Ver o editar" : "Escribir";
     fila.insertCell().append(botonCliente(textoObjetivos, `Objetivos específicos de ${nombre}`, () => {
@@ -146,7 +148,7 @@ function mostrarClientes() {
     const acciones = document.createElement("div");
     acciones.className = "acciones-ficha";
     const correo = botonCliente("✉", `Compartir rutina de ${nombre}`, () => {
-      abrirCorreoRutina(nombre, valorFicha(cliente, "correo"), cliente.telefono, cliente.rutinaSemanal);
+      abrirCorreoRutina(nombre, valorFicha(cliente, "correo"), cliente.telefono, cliente.rutinaSemanal, cliente.enlaceRutina);
     });
     correo.className = "icono-ficha";
     correo.disabled = !Object.values(cliente.rutinaSemanal ?? {}).some((ejercicios) => ejercicios?.length);
@@ -166,6 +168,7 @@ function abrirFicha(indice = null) {
   for (const campo of camposCliente) {
     formularioCliente.elements.namedItem(campo).value = valorFicha(cliente, campo) ?? "";
   }
+  formularioCliente.elements.enlaceRutina.value = cliente?.enlaceRutina ?? "";
   fichaCliente.showModal();
 }
 
@@ -227,6 +230,13 @@ formularioCliente.addEventListener("submit", (evento) => {
     return;
   }
   if (datos.nacimiento || clienteEnEdicion?.nacimiento) datos.edad = "";
+  const enlaceIngresado = datos.enlaceRutina.trim();
+  datos.enlaceRutina = enlacePublicadoRutina(enlaceIngresado);
+  if (enlaceIngresado && !datos.enlaceRutina) {
+    errorFicha.textContent = "Ingresa un enlace HTTPS publicado. La vista previa local solo abre en este navegador.";
+    formularioCliente.elements.enlaceRutina.focus();
+    return;
+  }
   guardarCliente(datos, fichaCliente, errorFicha, "Ficha guardada.", camposCliente.length + 3);
 });
 

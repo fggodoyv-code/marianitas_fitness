@@ -39,13 +39,27 @@ function codificarParteGmail(bytes) {
   return codificarBase64Gmail(bytes).match(/.{1,76}/g)?.join("\r\n") ?? "";
 }
 
-async function enviarGmailRutina(token, destino, mensaje, adjunto) {
+function codificarAsuntoGmail(asunto, utf8) {
+  const bloques = [];
+  let bloque = "";
+  for (const caracter of asunto) {
+    if (utf8.encode(bloque + caracter).length > 36) {
+      bloques.push(bloque);
+      bloque = "";
+    }
+    bloque += caracter;
+  }
+  bloques.push(bloque);
+  return bloques.map((texto) => `=?UTF-8?B?${codificarBase64Gmail(utf8.encode(texto))}?=`).join("\r\n ");
+}
+
+async function enviarGmailRutina(token, destino, asunto, mensaje, adjunto) {
   if (!/^[^\s@,<>]+@[^\s@,<>]+$/.test(destino)) throw new Error("Ingresa un correo de destino válido.");
   const utf8 = new TextEncoder();
   const encabezado = [
     `From: Marianitas Fitness <${remitenteGmailRutina}>`,
     `To: ${destino}`,
-    "Subject: Tu rutina semanal | Marianitas Fitness",
+    "Subject: " + codificarAsuntoGmail(asunto || "Tu rutina semanal | Marianitas Fitness", utf8),
     "MIME-Version: 1.0",
   ];
   const texto = [

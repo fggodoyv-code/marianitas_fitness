@@ -26,7 +26,7 @@
     <aside class="lateral">
       <nav aria-label="Menú de administración">
         <a href="#resumen" aria-current="page">Resumen</a>
-        <a href="#clientes">Clientes</a>
+        <a href="#clientes">Mis Marianitas</a>
         <a href="#ejercicios">Ejercicios</a>
       </nav>
     </aside>
@@ -43,13 +43,16 @@
       </section>
       <section id="clientes" data-vista aria-labelledby="titulo-clientes" hidden>
         <header class="cabecera-admin">
-          <h1 id="titulo-clientes">Clientes</h1>
+          <h1 id="titulo-clientes">Mis Marianitas</h1>
           <p>Aquí podrás consultar la información de cada cliente y su ficha de entrenamiento.</p>
         </header>
         <div class="panel bloque-gestion">
           <div class="barra-fichas">
             <h2 id="titulo-fichas">Fichas de clientes</h2>
-            <button id="nuevo-cliente" class="accion" type="button">Agregar cliente</button>
+            <div class="acciones-dialogo">
+              <button id="editar-mensajes-rutina" class="sesion" type="button">Mensajes tipo</button>
+              <button id="nuevo-cliente" class="accion" type="button">Agregar cliente</button>
+            </div>
           </div>
           <p id="clientes-vacio">Agrega un cliente para crear su primera ficha.</p>
           <div id="tabla-clientes" class="tabla-clientes" role="region" aria-labelledby="titulo-fichas" tabindex="0" hidden>
@@ -65,7 +68,7 @@
                   <th scope="col">Entrenamientos por semana</th>
                   <th scope="col">Tiempo por día</th>
                   <th scope="col">Correo electrónico</th>
-                  <th scope="col">Teléfono</th>
+                  <th scope="col" class="columna-telefono">Teléfono</th>
                   <th scope="col">Objetivos específicos</th>
                   <th scope="col">Rutina</th>
                   <th scope="col">Vista previa</th>
@@ -92,6 +95,9 @@
               <label>Correo electrónico <input name="correo" type="email" maxlength="254"></label>
               <label>Teléfono (opcional) <input name="telefono" type="tel" maxlength="40"></label>
             </div>
+            <label>Enlace publicado de la rutina (opcional)
+              <input name="enlaceRutina" type="url" placeholder="https://" maxlength="2048">
+            </label>
             <p id="error-ficha" role="status"></p>
             <div class="acciones-dialogo">
               <button type="submit" class="accion">Guardar ficha</button>
@@ -341,8 +347,7 @@
         <form id="formulario-correo-rutina" class="formulario-gestion">
           <label for="canal-compartir-rutina">Compartir por</label>
           <select id="canal-compartir-rutina">
-            <option value="gmail">Enviar con Gmail de Marianitas Fitness</option>
-            <option value="correo">Abrir borrador de correo</option>
+            <option value="gmail">Enviar Gmail</option>
             <option value="whatsapp">WhatsApp</option>
           </select>
           <label id="campo-correo-compartir" for="destino-rutina">Correo de destino
@@ -351,23 +356,24 @@
           <label id="campo-telefono-compartir" for="telefono-compartir-rutina" hidden>Número de WhatsApp
             <input id="telefono-compartir-rutina" type="tel" autocomplete="tel" placeholder="+56 9 1234 5678" maxlength="40" disabled required>
           </label>
-          <label for="formato-compartir-rutina">Formato</label>
-          <select id="formato-compartir-rutina">
-            <option value="enlace">Enlace de acceso</option>
-            <option value="adjunto">Archivo adjunto</option>
-          </select>
-          <div id="campo-enlace-compartir" class="formulario-gestion">
-            <label for="enlace-compartir-rutina">Enlace de esta rutina</label>
-            <input id="enlace-compartir-rutina" type="url" placeholder="https://" maxlength="2048"
-              aria-describedby="ayuda-enlace-compartir" required>
-            <p id="ayuda-enlace-compartir">Pega el enlace publicado que el cliente puede abrir desde su dispositivo.</p>
-          </div>
-          <p id="ayuda-adjunto-compartir" hidden>Descarga la rutina y adjunta el archivo al correo o al chat.</p>
           <p id="estado-correo-rutina" role="status"></p>
           <div class="acciones-dialogo">
-            <button id="descargar-rutina" type="button" class="sesion" hidden>Descargar rutina</button>
-            <button id="abrir-compartir-rutina" type="submit" class="accion">Enviar con Gmail</button>
+            <button id="abrir-compartir-rutina" type="submit" class="accion">Enviar Gmail</button>
             <button id="cerrar-correo-rutina" type="button" class="sesion">Cerrar</button>
+          </div>
+        </form>
+      </dialog>
+      <dialog id="mensajes-rutina" class="dialogo-ficha" aria-labelledby="titulo-mensajes-rutina">
+        <h2 id="titulo-mensajes-rutina">Mensajes tipo</h2>
+        <p>Usa <code>{nombre}</code> para el cliente, <code>{enlace}</code> para la rutina publicada y <code>{adjunto}</code> para el texto sobre el archivo.</p>
+        <form id="formulario-mensajes-rutina" class="formulario-gestion">
+          <label>Asunto de Gmail <input name="asunto" maxlength="120" required></label>
+          <label>Mensaje de Gmail <textarea name="gmail" rows="6" maxlength="3000" required></textarea></label>
+          <label>Mensaje de WhatsApp <textarea name="whatsapp" rows="6" maxlength="3000" required></textarea></label>
+          <p id="estado-mensajes-rutina" role="status"></p>
+          <div class="acciones-dialogo">
+            <button type="submit" class="accion">Guardar mensajes</button>
+            <button id="cerrar-mensajes-rutina" type="button" class="sesion">Cerrar</button>
           </div>
         </form>
       </dialog>

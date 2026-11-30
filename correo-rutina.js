@@ -1,54 +1,82 @@
 const dialogoCorreoRutina = document.querySelector("#correo-rutina");
 const destinoCorreoRutina = document.querySelector("#destino-rutina");
 const estadoCorreoRutina = document.querySelector("#estado-correo-rutina");
-const descargarRutina = document.querySelector("#descargar-rutina");
 const canalCompartirRutina = document.querySelector("#canal-compartir-rutina");
 const telefonoCompartirRutina = document.querySelector("#telefono-compartir-rutina");
-const formatoCompartirRutina = document.querySelector("#formato-compartir-rutina");
-const enlaceCompartirRutina = document.querySelector("#enlace-compartir-rutina");
 const botonAbrirEnvioRutina = document.querySelector("#abrir-compartir-rutina");
 const cerrarCorreoRutina = document.querySelector("#cerrar-correo-rutina");
+const dialogoMensajesRutina = document.querySelector("#mensajes-rutina");
+const formularioMensajesRutina = document.querySelector("#formulario-mensajes-rutina");
+const estadoMensajesRutina = document.querySelector("#estado-mensajes-rutina");
+const claveMensajesRutina = "marianitas_fitness.mensajes-rutina";
+const mensajesRutinaIniciales = {
+  asunto: "Tu rutina semanal | Marianitas Fitness",
+  gmail: "Hola, {nombre}.\n\nTe comparto tu rutina semanal.\n{enlace}\n{adjunto}\n\nMarianitas Fitness",
+  whatsapp: "Hola, {nombre}. Te comparto tu rutina semanal.\n{enlace}\n{adjunto}\n\nMarianitas Fitness",
+};
 let rutinaParaCorreo;
 let enviandoGmailRutina = false;
+
+function leerMensajesRutina() {
+  try {
+    const guardados = JSON.parse(localStorage.getItem(claveMensajesRutina) ?? "{}");
+    return { ...mensajesRutinaIniciales, ...guardados };
+  } catch {
+    return mensajesRutinaIniciales;
+  }
+}
+
+function completarMensajeRutina(plantilla, variables) {
+  return plantilla.replace(/\{(nombre|enlace|adjunto)\}/g, (_, clave) => variables[clave] ?? "")
+    .replace(/\n{3,}/g, "\n\n").trim();
+}
+
+document.querySelector("#editar-mensajes-rutina").addEventListener("click", () => {
+  const mensajes = leerMensajesRutina();
+  for (const campo of Object.keys(mensajesRutinaIniciales)) {
+    formularioMensajesRutina.elements[campo].value = mensajes[campo];
+  }
+  estadoMensajesRutina.textContent = "";
+  dialogoMensajesRutina.showModal();
+});
+document.querySelector("#cerrar-mensajes-rutina").addEventListener("click", () => dialogoMensajesRutina.close());
+formularioMensajesRutina.addEventListener("submit", (evento) => {
+  evento.preventDefault();
+  const mensajes = Object.fromEntries([...new FormData(formularioMensajesRutina)]
+    .map(([campo, valor]) => [campo, valor.trim()]));
+  if (Object.keys(mensajesRutinaIniciales).some((campo) => !mensajes[campo])) {
+    estadoMensajesRutina.textContent = "Completa el asunto y los dos mensajes.";
+    return;
+  }
+  try {
+    localStorage.setItem(claveMensajesRutina, JSON.stringify(mensajes));
+    estadoMensajesRutina.textContent = "Mensajes guardados.";
+  } catch {
+    estadoMensajesRutina.textContent = "No se pudieron guardar los mensajes en este navegador.";
+  }
+});
 
 function actualizarCanalRutina() {
   const porWhatsApp = canalCompartirRutina.value === "whatsapp";
   document.querySelector("#campo-correo-compartir").hidden = destinoCorreoRutina.disabled = porWhatsApp;
   document.querySelector("#campo-telefono-compartir").hidden = telefonoCompartirRutina.disabled = !porWhatsApp;
-  botonAbrirEnvioRutina.textContent = {
-    gmail: "Enviar con Gmail",
-    correo: "Abrir correo",
-    whatsapp: "Abrir WhatsApp",
-  }[canalCompartirRutina.value];
+  botonAbrirEnvioRutina.textContent = porWhatsApp ? "Enviar WhatsApp" : "Enviar Gmail";
   estadoCorreoRutina.textContent = "";
 }
 
-function abrirCorreoRutina(nombre, correo, telefono, semana) {
-  rutinaParaCorreo = { nombre, semana };
+function abrirCorreoRutina(nombre, correo, telefono, semana, enlaceRutina) {
+  rutinaParaCorreo = { nombre, semana, enlace: enlacePublicadoRutina(enlaceRutina) };
   document.querySelector("#nombre-correo-rutina").textContent = nombre;
   destinoCorreoRutina.value = correo ?? "";
   telefonoCompartirRutina.value = telefono ?? "";
   telefonoCompartirRutina.setCustomValidity("");
-  enlaceCompartirRutina.value = "";
-  enlaceCompartirRutina.setCustomValidity("");
-  formatoCompartirRutina.value = "enlace";
   canalCompartirRutina.value = correo || !telefono ? "gmail" : "whatsapp";
   actualizarCanalRutina();
-  actualizarFormatoRutina();
   dialogoCorreoRutina.showModal();
 }
 
 canalCompartirRutina.addEventListener("change", actualizarCanalRutina);
 telefonoCompartirRutina.addEventListener("input", () => telefonoCompartirRutina.setCustomValidity(""));
-formatoCompartirRutina.addEventListener("change", actualizarFormatoRutina);
-enlaceCompartirRutina.addEventListener("input", () => enlaceCompartirRutina.setCustomValidity(""));
-
-function actualizarFormatoRutina() {
-  const adjunto = formatoCompartirRutina.value === "adjunto";
-  document.querySelector("#campo-enlace-compartir").hidden = enlaceCompartirRutina.disabled = adjunto;
-  document.querySelector("#ayuda-adjunto-compartir").hidden = descargarRutina.hidden = !adjunto;
-  estadoCorreoRutina.textContent = "";
-}
 
 function enlacePublicadoRutina(texto) {
   try {
@@ -191,9 +219,9 @@ async function prepararAdjuntoRutina({ nombre, semana }) {
   return { archivo, faltantes };
 }
 
-descargarRutina.addEventListener("click", async () => {
+async function prepararDescargaWhatsApp() {
   const rutina = rutinaParaCorreo;
-  descargarRutina.disabled = true;
+  botonAbrirEnvioRutina.disabled = canalCompartirRutina.disabled = true;
   estadoCorreoRutina.textContent = "Preparando la rutina…";
   try {
     const { archivo, faltantes } = await prepararAdjuntoRutina(rutina);
@@ -206,29 +234,29 @@ descargarRutina.addEventListener("click", async () => {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     estadoCorreoRutina.textContent = faltantes
       ? "Rutina descargada. Algunos archivos no estaban disponibles."
-      : "Rutina descargada. Adjunta el archivo al correo o chat.";
+      : "Rutina descargada. Adjunta el archivo en el chat de WhatsApp.";
   } catch {
     estadoCorreoRutina.textContent = "No se pudo preparar la rutina.";
   } finally {
-    descargarRutina.disabled = false;
+    botonAbrirEnvioRutina.disabled = canalCompartirRutina.disabled = false;
   }
-});
+}
 
 cerrarCorreoRutina.addEventListener("click", () => dialogoCorreoRutina.close());
 dialogoCorreoRutina.addEventListener("cancel", (evento) => {
   if (enviandoGmailRutina) evento.preventDefault();
 });
 
-async function procesarEnvioGmailRutina(destino, mensaje, porEnlace) {
+async function procesarEnvioGmailRutina(destino, asunto, mensaje) {
   enviandoGmailRutina = true;
-  botonAbrirEnvioRutina.disabled = cerrarCorreoRutina.disabled = canalCompartirRutina.disabled = formatoCompartirRutina.disabled = true;
+  botonAbrirEnvioRutina.disabled = cerrarCorreoRutina.disabled = canalCompartirRutina.disabled = true;
   estadoCorreoRutina.textContent = "Autoriza la cuenta oficial en la ventana de Google.";
   try {
     const token = await autorizarGmailRutina();
     estadoCorreoRutina.textContent = "Enviando por Gmail…";
-    const adjunto = porEnlace ? null : await prepararAdjuntoRutina(rutinaParaCorreo);
-    await enviarGmailRutina(token, destino, mensaje, adjunto?.archivo);
-    estadoCorreoRutina.textContent = adjunto?.faltantes
+    const adjunto = await prepararAdjuntoRutina(rutinaParaCorreo);
+    await enviarGmailRutina(token, destino, asunto, mensaje, adjunto.archivo);
+    estadoCorreoRutina.textContent = adjunto.faltantes
       ? `Correo enviado a ${destino}. Algunos archivos no estaban disponibles al preparar la rutina.`
       : `Correo enviado a ${destino}.`;
   } catch (error) {
@@ -237,26 +265,26 @@ async function procesarEnvioGmailRutina(destino, mensaje, porEnlace) {
       : error.message;
   } finally {
     enviandoGmailRutina = false;
-    botonAbrirEnvioRutina.disabled = cerrarCorreoRutina.disabled = canalCompartirRutina.disabled = formatoCompartirRutina.disabled = false;
+    botonAbrirEnvioRutina.disabled = cerrarCorreoRutina.disabled = canalCompartirRutina.disabled = false;
   }
 }
 
 document.querySelector("#formulario-correo-rutina").addEventListener("submit", (evento) => {
   evento.preventDefault();
-  if (enviandoGmailRutina) return;
-  const porEnlace = formatoCompartirRutina.value === "enlace";
-  const enlace = porEnlace ? enlacePublicadoRutina(enlaceCompartirRutina.value.trim()) : "";
-  if (porEnlace && !enlace) {
-    enlaceCompartirRutina.setCustomValidity("Ingresa el enlace HTTPS publicado de esta rutina. La vista previa del panel solo funciona en tu navegador.");
-    enlaceCompartirRutina.reportValidity();
-    return;
-  }
-  const acceso = porEnlace
-    ? `Aquí puedes abrir tu rutina semanal y ver los ejercicios con sus indicaciones:\n${enlace}`
-    : "Te envío tu rutina semanal en el archivo adjunto. Descárgalo y ábrelo en el navegador para ver los ejercicios y sus indicaciones.";
-  const mensaje = `Hola, ${rutinaParaCorreo.nombre}.\n\n${acceso}\n\nMarianitas Fitness`;
+  if (botonAbrirEnvioRutina.disabled) return;
+  const { enlace } = rutinaParaCorreo;
+  const mensajes = leerMensajesRutina();
+  const variables = {
+    nombre: rutinaParaCorreo.nombre,
+    enlace,
+    adjunto: "La rutina va adjunta. Descárgala y ábrela en el navegador.",
+  };
+  const plantilla = mensajes[canalCompartirRutina.value];
+  let mensaje = completarMensajeRutina(plantilla, variables);
+  if (enlace && !mensaje.includes(enlace)) mensaje += "\n\n" + enlace;
   if (canalCompartirRutina.value === "gmail") {
-    procesarEnvioGmailRutina(destinoCorreoRutina.value.trim(), mensaje, porEnlace);
+    const asunto = completarMensajeRutina(mensajes.asunto, { nombre: variables.nombre });
+    procesarEnvioGmailRutina(destinoCorreoRutina.value.trim(), asunto, mensaje);
     return;
   }
   if (canalCompartirRutina.value === "whatsapp") {
@@ -267,9 +295,7 @@ document.querySelector("#formulario-correo-rutina").addEventListener("submit", (
       return;
     }
     window.open(`https://wa.me/${numero}?text=${encodeURIComponent(mensaje)}`, "_blank", "noopener,noreferrer");
+    prepararDescargaWhatsApp();
     return;
   }
-  const correo = encodeURIComponent(destinoCorreoRutina.value.trim()).replace("%40", "@");
-  const asunto = encodeURIComponent("Tu rutina semanal | Marianitas Fitness");
-  location.href = `mailto:${correo}?subject=${asunto}&body=${encodeURIComponent(mensaje)}`;
 });
