@@ -1,21 +1,3 @@
-const vistas = [...document.querySelectorAll("[data-vista]")];
-const enlaces = document.querySelectorAll(".lateral nav a");
-
-function mostrarVista() {
-  const destino = vistas.find((vista) => "#" + vista.id === location.hash) ?? vistas[0];
-  for (const vista of vistas) vista.hidden = vista !== destino;
-  for (const enlace of enlaces) {
-    if (enlace.hash === "#" + destino.id) {
-      enlace.setAttribute("aria-current", "page");
-    } else {
-      enlace.removeAttribute("aria-current");
-    }
-  }
-}
-
-window.addEventListener("hashchange", mostrarVista);
-mostrarVista();
-
 const claveEjercicios = "marianitas_fitness.ejercicios";
 const claveCatalogoEquipamiento = "marianitas_fitness.catalogo-equipamiento-v1";
 const claveCatalogoAbdominales = "marianitas_fitness.catalogo-abdominales-v1";
@@ -33,36 +15,6 @@ const resultadoZona = document.querySelector("#resultado-zona");
 const buscarEjercicioCatalogo = document.querySelector("#buscar-ejercicio-catalogo");
 const resultadoBusquedaCatalogo = document.querySelector("#resultado-busqueda-catalogo");
 let zonaSeleccionada = "";
-const zonasIncluidas = {
-  "Tren superior": ["Brazos", "Hombros", "Pecho", "Espalda", "Bíceps", "Tríceps", "Antebrazos", "Trapecio", "Dorsales", "Lumbares"],
-  "Tren inferior": ["Piernas", "Glúteos", "Cuádriceps", "Isquiotibiales", "Pantorrillas"],
-  Brazos: ["Bíceps", "Tríceps", "Antebrazos"],
-  Espalda: ["Trapecio", "Dorsales", "Lumbares"],
-  Piernas: ["Cuádriceps", "Isquiotibiales", "Pantorrillas"],
-  Abdomen: ["Oblicuos"],
-};
-
-function ejercicioCoincideConZona(ejercicio, zona) {
-  return !zona || ejercicio.zonas?.some((etiqueta) =>
-    etiqueta === zona || zonasIncluidas[zona]?.includes(etiqueta)
-  );
-}
-
-function conectarFiltroCorporal(mapa, alCambiar) {
-  const botones = [...mapa.querySelectorAll("[data-zona]")];
-  let seleccion = "";
-  const seleccionar = (zona) => {
-    seleccion = zona;
-    for (const boton of botones) {
-      boton.setAttribute("aria-pressed", String(boton.dataset.zona === seleccion));
-    }
-    alCambiar(seleccion);
-  };
-  for (const boton of botones) {
-    boton.addEventListener("click", () => seleccionar(boton.dataset.zona === seleccion ? "" : boton.dataset.zona));
-  }
-  return seleccionar;
-}
 let ejerciciosGuardados = [];
 let alGuardarEjercicio;
 let ejercicioEnEdicion;
@@ -73,18 +25,8 @@ function leerEjercicios() {
   return registros;
 }
 
-function enlaceMaterial(valor) {
-  try {
-    const url = new URL(valor);
-    if (["https:", "http:"].includes(url.protocol)) return url.href;
-  } catch {
-    return "";
-  }
-  return "";
-}
-
 function mostrarEjercicios() {
-  document.querySelector("#total-ejercicios").textContent = ejerciciosGuardados.length;
+  actualizarResumenEjercicios(ejerciciosGuardados);
   listaEjercicios.replaceChildren();
   ejerciciosVacio.hidden = ejerciciosGuardados.length > 0;
   const busqueda = normalizarNombreEjercicio(buscarEjercicioCatalogo.value);
@@ -149,10 +91,6 @@ conectarFiltroCorporal(resultadoZona.closest(".filtro-corporal"), (zona) => {
   mostrarEjercicios();
 });
 buscarEjercicioCatalogo.addEventListener("input", mostrarEjercicios);
-
-function normalizarNombreEjercicio(nombre) {
-  return nombre.trim().normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("es").replace(/\s+/g, " ");
-}
 
 function incorporarCatalogo(clave, ejercicios) {
   if (localStorage.getItem(clave)) return;

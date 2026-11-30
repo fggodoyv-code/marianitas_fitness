@@ -5,18 +5,25 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#fff6fa">
   <title>Administración | Marianitas Fitness</title>
-  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&amp;display=swap">
-  <link rel="stylesheet" href="estilos.css?v=iconos-marianitas-1">
+  <link rel="stylesheet" href="assets/css/estilos.css">
   <script src="https://accounts.google.com/gsi/client" async></script>
-  <script src="archivos-ejercicios.js?v=mis-marianitas-3" defer></script>
-  <script src="ejercicios-base.js?v=mis-marianitas-3" defer></script>
-  <script src="administracion.js?v=mis-marianitas-3" defer></script>
-  <script src="registro-clientes.js?v=mis-marianitas-3" defer></script>
-  <script src="rutina-semanal.js?v=mis-marianitas-3" defer></script>
-  <script src="envio-gmail.js?v=mis-marianitas-3" defer></script>
-  <script src="correo-rutina.js?v=mis-marianitas-3" defer></script>
-  <script src="clientes.js?v=mis-marianitas-3" defer></script>
+  <script src="app/comun/archivos-ejercicios.js" defer></script>
+  <script src="app/comun/enlace-material.js" defer></script>
+  <script src="app/comun/registro-clientes.js" defer></script>
+  <script src="app/integraciones/supabase.js" defer></script>
+  <script src="app/integraciones/gmail.js" defer></script>
+  <script src="app/admin/menu.js" defer></script>
+  <script src="app/admin/resumen.js" defer></script>
+  <script src="app/admin/ejercicios/base.js" defer></script>
+  <script src="app/admin/ejercicios/filtro-corporal.js" defer></script>
+  <script src="app/admin/ejercicios/vista-archivo.js" defer></script>
+  <script src="app/admin/ejercicios/catalogo.js" defer></script>
+  <script src="app/admin/clientes/publicacion.js" defer></script>
+  <script src="app/admin/clientes/rutina-semanal.js" defer></script>
+  <script src="app/admin/clientes/mensajes.js" defer></script>
+  <script src="app/admin/clientes/fichas.js" defer></script>
 </head>
 <body>
   <header class="barra contenedor">
@@ -52,6 +59,7 @@
             <h2 id="titulo-fichas">Fichas de clientes</h2>
             <div class="acciones-dialogo">
               <button id="editar-mensajes-rutina" class="sesion" type="button">Mensajes tipo</button>
+              <button id="conectar-rutinas" class="sesion" type="button">Conectar almacenamiento</button>
               <button id="nuevo-cliente" class="accion" type="button">Agregar cliente</button>
             </div>
           </div>
@@ -227,7 +235,7 @@
               <div>
                 <p>Frente</p>
                 <div class="mapa-cuerpo">
-                  <img src="mapa-muscular.svg#vista-frente" alt="">
+                  <img src="assets/img/mapa-muscular.svg#vista-frente" alt="">
                   <button style="--x:76%;--y:24%" data-zona="Hombros" aria-pressed="false">Deltoides</button>
                   <button style="--x:34%;--y:27%" data-zona="Pecho" aria-pressed="false">Pectorales</button>
                   <button style="--x:20%;--y:36%" data-zona="Bíceps" aria-pressed="false">Bíceps</button>
@@ -240,7 +248,7 @@
               <div>
                 <p>Vista posterior</p>
                 <div class="mapa-cuerpo">
-                  <img src="mapa-muscular.svg#vista-espalda" alt="">
+                  <img src="assets/img/mapa-muscular.svg#vista-espalda" alt="">
                   <button style="--x:50%;--y:21%" data-zona="Trapecio" aria-pressed="false">Trapecio</button>
                   <button style="--x:22%;--y:31%" data-zona="Tríceps" aria-pressed="false">Tríceps</button>
                   <button style="--x:65%;--y:34%" data-zona="Dorsales" aria-pressed="false">Dorsales</button>
@@ -334,6 +342,22 @@
           <div class="acciones-dialogo">
             <button class="accion" type="submit">Guardar ejercicio</button>
             <button id="cancelar-ejercicio" class="sesion" type="button">Cancelar</button>
+          </div>
+        </form>
+      </dialog>
+      <dialog id="acceso-admin-rutinas" class="dialogo-ficha" aria-labelledby="titulo-acceso-admin-rutinas">
+        <h2 id="titulo-acceso-admin-rutinas">Acceso de administrador</h2>
+        <form id="formulario-acceso-admin-rutinas" class="formulario-gestion">
+          <label class="campo-mensaje">Correo
+            <input name="correo" type="email" value="marianitasfitness@gmail.com" autocomplete="username" required>
+          </label>
+          <label class="campo-mensaje">Contraseña de Supabase
+            <input name="contrasena" type="password" autocomplete="current-password" required>
+          </label>
+          <p id="estado-acceso-admin-rutinas" role="status"></p>
+          <div class="acciones-dialogo">
+            <button class="accion" type="submit">Conectar</button>
+            <button id="cerrar-acceso-admin-rutinas" class="sesion" type="button">Cerrar</button>
           </div>
         </form>
       </dialog>

@@ -5,12 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#fff6fa">
   <title>Tu rutina semanal | Marianitas Fitness</title>
-  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&amp;display=swap">
-  <link rel="stylesheet" href="estilos.css">
-  <script src="registro-clientes.js" defer></script>
-  <script src="archivos-ejercicios.js" defer></script>
-  <script src="vista-rutina.js" defer></script>
+  <link rel="stylesheet" href="assets/css/estilos.css">
+  <script src="app/comun/registro-clientes.js" defer></script>
+  <script src="app/comun/archivos-ejercicios.js" defer></script>
+  <script src="app/comun/enlace-material.js" defer></script>
+  <script src="app/integraciones/supabase.js" defer></script>
+  <script src="app/cliente/vista-rutina.js" defer></script>
 </head>
 <body>
   <header class="barra contenedor">
@@ -22,6 +24,22 @@
       <p id="nombre-deportista"></p>
     </header>
     <p id="aviso-vista-rutina" class="aviso-vista-rutina" role="status"></p>
+    <section id="acceso-deportista" class="panel bloque-gestion" aria-labelledby="titulo-acceso-deportista" hidden>
+      <h2 id="titulo-acceso-deportista">Accede a tu rutina</h2>
+      <form id="pedir-codigo-rutina" class="formulario-gestion">
+        <label class="campo-mensaje">Correo con el que te registraste
+          <input name="correo" type="email" autocomplete="email" maxlength="254" required>
+        </label>
+        <button type="submit" class="accion">Enviar código</button>
+      </form>
+      <form id="validar-codigo-rutina" class="formulario-gestion bloque-gestion" hidden>
+        <label class="campo-mensaje">Código recibido
+          <input name="codigo" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" maxlength="10" required>
+        </label>
+        <button type="submit" class="accion">Ver mi rutina</button>
+      </form>
+    </section>
+    <button id="salir-rutina-online" class="sesion" type="button" hidden>Cerrar sesión</button>
     <section id="semana-deportista" aria-labelledby="titulo-dia-deportista" hidden>
       <fieldset class="selector-dias dias-deportista">
         <legend>Elige un día</legend>

@@ -47,26 +47,86 @@ function botonCliente(texto, etiqueta, alPulsar) {
   return boton;
 }
 
-function borrarCliente(cliente, indice) {
+async function borrarCliente(cliente, indice) {
   const nombre = nombreCompleto(cliente);
   if (!window.confirm(`¿Borrar la ficha de ${nombre} y sus respuestas guardadas?`)) return;
   try {
-    const registros = leerClientes();
+    let registros = leerClientes();
     if (JSON.stringify(registros[indice]) !== JSON.stringify(cliente)) {
       cargarClientes();
       estadoClientes.textContent = "La tabla cambió. Revisa la ficha antes de intentar borrarla otra vez.";
       return;
     }
+    if (cliente.numeroRutina) {
+      await retirarSemanaRutina(cliente);
+      registros = leerClientes();
+      if (JSON.stringify(registros[indice]) !== JSON.stringify(cliente)) {
+        cargarClientes();
+        estadoClientes.textContent = "Se retiró la rutina en línea. La ficha cambió y sigue guardada localmente.";
+        return;
+      }
+    }
     registros.splice(indice, 1);
     escribirClientes(registros);
     clientes = registros;
-  } catch {
-    estadoClientes.textContent = "No se pudo borrar la ficha en este navegador.";
+  } catch (error) {
+    estadoClientes.textContent = cliente.numeroRutina ? error.message : "No se pudo borrar la ficha en este navegador.";
     return;
   }
   mostrarClientes();
   estadoClientes.textContent = "Cliente borrado.";
   document.querySelector("#nuevo-cliente").focus();
+}
+
+const publicacionesClientes = new Set();
+async function publicarClienteEnLinea(cliente, indice) {
+  const correo = valorFicha(cliente, "correo")?.trim().toLowerCase();
+  if (!correo || !correo.includes("@")) {
+    estadoClientes.textContent = "Agrega un correo válido a la ficha para publicar su rutina.";
+    return;
+  }
+  const registros = leerClientes();
+  if (JSON.stringify(registros[indice]) !== JSON.stringify(cliente)) {
+    cargarClientes();
+    estadoClientes.textContent = "La ficha cambió. Vuelve a publicar desde la tabla.";
+    return;
+  }
+  if (!cliente.idRutina) {
+    cliente = { ...cliente, idRutina: crypto.randomUUID() };
+    registros[indice] = cliente;
+    escribirClientes(registros);
+    clientes = registros;
+    mostrarClientes();
+  }
+  if (publicacionesClientes.has(cliente.idRutina)) return;
+  publicacionesClientes.add(cliente.idRutina);
+  estadoClientes.textContent = "Publicando rutina privada…";
+  try {
+    const numero = await publicarSemanaRutina({ ...cliente, correo });
+    const actuales = leerClientes();
+    const vigente = actuales.find((ficha) => ficha.idRutina === cliente.idRutina);
+    if (!vigente) {
+      await retirarSemanaRutina(cliente);
+      return;
+    }
+    vigente.numeroRutina = numero;
+    if (JSON.stringify(vigente.rutinaSemanal) === JSON.stringify(cliente.rutinaSemanal) &&
+      valorFicha(vigente, "correo")?.trim().toLowerCase() === correo) {
+      vigente.enlaceRutina = enlaceRutinaEnLinea(numero);
+    } else {
+      vigente.enlaceRutina = "";
+    }
+    escribirClientes(actuales);
+    clientes = actuales;
+    mostrarClientes();
+    estadoClientes.textContent = vigente.enlaceRutina
+      ? `Rutina publicada con el número ${numero}.`
+      : "La ficha cambió mientras se publicaba. Pulsa Publicar rutina para aplicar la última versión.";
+  } catch (error) {
+    estadoClientes.textContent = error.message;
+  } finally {
+    publicacionesClientes.delete(cliente.idRutina);
+  }
 }
 
 function verRutinaComoCliente(cliente, indice) {
@@ -91,10 +151,7 @@ function verRutinaComoCliente(cliente, indice) {
 }
 
 function mostrarClientes() {
-  document.querySelector("#total-clientes-activos").textContent = clientes.length;
-  document.querySelector("#total-rutinas").textContent = clientes.filter(({ rutinaSemanal }) =>
-    Object.values(rutinaSemanal ?? {}).some((ejercicios) => Array.isArray(ejercicios) && ejercicios.length > 0)
-  ).length;
+  actualizarResumenClientes(clientes);
   const hoy = fechaActual();
   filasClientes.replaceChildren();
   tablaClientes.hidden = clientes.length === 0;
@@ -129,9 +186,19 @@ function mostrarClientes() {
       indiceCliente = indice;
       clienteEnEdicion = cliente;
       abrirRutinaSemanal(nombre, cliente.rutinaSemanal, (rutinaSemanal, dialogo, error) => {
-        guardarCliente({ rutinaSemanal }, dialogo, error, "Rutina semanal guardada.", camposCliente.length + 1);
+        const cambios = cliente.numeroRutina ? { rutinaSemanal, enlaceRutina: "" } : { rutinaSemanal };
+        const guardada = guardarCliente(cambios, dialogo, error, "Rutina semanal guardada.", camposCliente.length + 1);
+        if (guardada && administradorRutinas && (guardada.numeroRutina || Object.values(rutinaSemanal).some((dia) => dia.length))) {
+          publicarClienteEnLinea(guardada, indice);
+        }
       });
     }));
+    if (cliente.rutinaSemanal && (cliente.numeroRutina || Object.values(cliente.rutinaSemanal).some((dia) => dia?.length))) {
+      celdaRutina.append(botonCliente("Publicar rutina", `Publicar rutina privada de ${nombre}`, () => {
+        if (administradorRutinas) publicarClienteEnLinea(cliente, indice);
+        else abrirAccesoAdminRutinas(() => publicarClienteEnLinea(cliente, indice));
+      }));
+    }
     const celdaVistaPrevia = fila.insertCell();
     if (cliente.rutinaSemanal) {
       celdaVistaPrevia.append(botonCliente("Vista del cliente", `Ver rutina guardada de ${nombre} como cliente`, () => {
@@ -208,6 +275,7 @@ function guardarCliente(datos, dialogo, error, mensaje, columna) {
   mostrarClientes();
   estadoClientes.textContent = mensaje;
   filasClientes.rows[indice].cells[columna].querySelector("button").focus();
+  return clientes[indice];
 }
 
 document.querySelector("#nuevo-cliente").addEventListener("click", () => abrirFicha());
@@ -215,7 +283,7 @@ for (const boton of document.querySelectorAll("#clientes [data-cerrar]")) {
   boton.addEventListener("click", () => boton.closest("dialog").close());
 }
 
-formularioCliente.addEventListener("submit", (evento) => {
+formularioCliente.addEventListener("submit", async (evento) => {
   evento.preventDefault();
   const datos = Object.fromEntries(new FormData(formularioCliente));
   for (const campo of camposCliente) datos[campo] = datos[campo].trim();
@@ -236,6 +304,23 @@ formularioCliente.addEventListener("submit", (evento) => {
     errorFicha.textContent = "Ingresa un enlace HTTPS publicado. La vista previa local solo abre en este navegador.";
     formularioCliente.elements.enlaceRutina.focus();
     return;
+  }
+  if (clienteEnEdicion?.numeroRutina &&
+      datos.correo.toLowerCase() !== valorFicha(clienteEnEdicion, "correo")?.toLowerCase()) {
+    if (!datos.correo) {
+      errorFicha.textContent = "Una rutina publicada necesita un correo de acceso.";
+      return;
+    }
+    const boton = formularioCliente.querySelector('button[type="submit"]');
+    boton.disabled = true;
+    try {
+      await cambiarAccesoRutina(clienteEnEdicion, datos.correo.toLowerCase());
+    } catch (error) {
+      errorFicha.textContent = error.message;
+      return;
+    } finally {
+      boton.disabled = false;
+    }
   }
   guardarCliente(datos, fichaCliente, errorFicha, "Ficha guardada.", camposCliente.length + 3);
 });

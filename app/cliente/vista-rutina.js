@@ -14,6 +14,7 @@ const listaRutinaDeportista = document.querySelector("#lista-rutina-deportista")
 const avisoVistaRutina = document.querySelector("#aviso-vista-rutina");
 const selectorDiasDeportista = document.querySelector("#dias-deportista");
 let rutinaDeportista;
+let servicioRutinaDeportista;
 
 function textoRutina(etiqueta, texto, clase) {
   const nodo = document.createElement(etiqueta);
@@ -23,15 +24,7 @@ function textoRutina(etiqueta, texto, clase) {
 }
 
 function adjuntarMedioRutina(tarjeta, ejercicio) {
-  let enlace;
-  if (ejercicio.material) {
-    try {
-      const url = new URL(ejercicio.material);
-      if (url.protocol === "https:" || url.protocol === "http:") enlace = url.href;
-    } catch {
-      enlace = undefined;
-    }
-  }
+  const enlace = enlaceMaterial(ejercicio.material);
   if (enlace) {
     const abrir = textoRutina("a", "Abrir material explicativo", "sesion enlace-material-rutina");
     abrir.href = enlace;
@@ -39,7 +32,7 @@ function adjuntarMedioRutina(tarjeta, ejercicio) {
     abrir.rel = "noopener noreferrer";
     tarjeta.append(abrir);
   }
-  if (!ejercicio.archivo?.id) return;
+  if (!ejercicio.archivo?.id && !ejercicio.archivo?.ruta) return;
 
   const detalle = document.createElement("details");
   detalle.className = "material-rutina";
@@ -51,10 +44,22 @@ function adjuntarMedioRutina(tarjeta, ejercicio) {
     if (!detalle.open || contenido.hasChildNodes()) return;
     contenido.textContent = "Cargando material…";
     try {
-      const archivo = await operarArchivoEjercicio("readonly", (almacen) => almacen.get(ejercicio.archivo.id));
+      let fuente;
+      let tipo = ejercicio.archivo.tipo;
+      if (ejercicio.archivo.ruta) {
+        const firmado = await servicioRutinaDeportista.storage.from(carpetaRutinasPrivadas)
+          .createSignedUrl(ejercicio.archivo.ruta, 300);
+        if (firmado.error || !firmado.data?.signedUrl) throw new Error("Archivo no disponible");
+        fuente = firmado.data.signedUrl;
+      } else {
+        const archivo = await operarArchivoEjercicio("readonly", (almacen) => almacen.get(ejercicio.archivo.id));
+        if (!contenido.isConnected) return;
+        if (!archivo) throw new Error("Archivo no encontrado");
+        tipo = archivo.type;
+        fuente = URL.createObjectURL(archivo);
+      }
       if (!contenido.isConnected) return;
-      if (!archivo) throw new Error("Archivo no encontrado");
-      const esVideo = archivo.type.startsWith("video/");
+      const esVideo = tipo?.startsWith("video/");
       const medio = document.createElement(esVideo ? "video" : "img");
       if (esVideo) {
         medio.controls = true;
@@ -63,9 +68,8 @@ function adjuntarMedioRutina(tarjeta, ejercicio) {
       } else {
         medio.alt = `Foto explicativa de ${ejercicio.nombre}`;
       }
-      const fuente = URL.createObjectURL(archivo);
       medio.addEventListener("error", () => {
-        URL.revokeObjectURL(fuente);
+        if (fuente.startsWith("blob:")) URL.revokeObjectURL(fuente);
         contenido.textContent = "Este navegador no pudo reproducir el material.";
       }, { once: true });
       medio.src = fuente;
@@ -132,11 +136,17 @@ function mostrarRutinaDeportista() {
     avisoVistaRutina.textContent = "Esta rutina no está disponible en este navegador.";
     return;
   }
-  rutinaDeportista = cliente?.rutinaSemanal ?? semanaEjemplo;
-  document.querySelector("#nombre-deportista").textContent = cliente
+  const nombre = cliente
     ? [cliente.nombres, cliente.paterno, cliente.materno].filter(Boolean).join(" ")
     : "Marianitas Fitness";
   avisoVistaRutina.textContent = cliente ? "Vista previa local de la rutina guardada." : "Rutina de ejemplo";
+  pintarRutinaDeportista(nombre, cliente?.rutinaSemanal ?? semanaEjemplo);
+}
+
+function pintarRutinaDeportista(nombreCliente, semana) {
+  rutinaDeportista = semana;
+  document.querySelector("#nombre-deportista").textContent = nombreCliente;
+  selectorDiasDeportista.replaceChildren();
   const [primerDia, primerNombre] = diasDeportista.find(([dia]) => rutinaDeportista[dia]?.length) ?? diasDeportista[0];
   for (const [dia, nombre] of diasDeportista) {
     const etiqueta = document.createElement("label");
@@ -154,8 +164,91 @@ function mostrarRutinaDeportista() {
   mostrarDiaDeportista(primerDia, primerNombre);
 }
 
-try {
-  mostrarRutinaDeportista();
-} catch {
-  avisoVistaRutina.textContent = "No se pudo cargar la rutina.";
+async function abrirRutinaEnLinea(numero) {
+  const acceso = document.querySelector("#acceso-deportista");
+  const pedir = document.querySelector("#pedir-codigo-rutina");
+  const validar = document.querySelector("#validar-codigo-rutina");
+  const salir = document.querySelector("#salir-rutina-online");
+  const seccionSemana = document.querySelector("#semana-deportista");
+  let correoPendiente = "";
+  servicioRutinaDeportista = await obtenerSupabaseRutinas("cliente");
+  const auth = servicioRutinaDeportista.auth;
+
+  async function cargarConSesion() {
+    const sesion = await auth.getSession();
+    acceso.hidden = Boolean(sesion.data.session);
+    salir.hidden = !sesion.data.session;
+    if (!sesion.data.session) {
+      avisoVistaRutina.textContent = "Confirma tu correo para acceder a esta rutina.";
+      return;
+    }
+    const resultado = await servicioRutinaDeportista.from("rutinas_publicadas")
+      .select("nombre,semana").eq("numero", numero).maybeSingle();
+    if (resultado.error || !resultado.data) {
+      avisoVistaRutina.textContent = "Esta rutina no está disponible para el correo con el que iniciaste sesión.";
+      seccionSemana.hidden = true;
+      return;
+    }
+    avisoVistaRutina.textContent = "";
+    pintarRutinaDeportista(resultado.data.nombre, resultado.data.semana);
+  }
+
+  pedir.addEventListener("submit", async (evento) => {
+    evento.preventDefault();
+    const boton = pedir.querySelector('button[type="submit"]');
+    boton.disabled = true;
+    const correo = pedir.elements.correo.value.trim().toLowerCase();
+    try {
+      const resultado = await auth.signInWithOtp({ email: correo });
+      if (resultado.error) throw resultado.error;
+      correoPendiente = correo;
+      validar.reset();
+      validar.hidden = false;
+      avisoVistaRutina.textContent = "Revisa tu correo e ingresa el código que recibiste.";
+      validar.elements.codigo.focus();
+    } catch {
+      avisoVistaRutina.textContent = "No se pudo enviar el código. Revisa el correo o vuelve a intentar más tarde.";
+    } finally {
+      boton.disabled = false;
+    }
+  });
+  validar.addEventListener("submit", async (evento) => {
+    evento.preventDefault();
+    const boton = validar.querySelector('button[type="submit"]');
+    boton.disabled = true;
+    try {
+      const resultado = await auth.verifyOtp({
+        email: correoPendiente, token: validar.elements.codigo.value, type: "email",
+      });
+      if (resultado.error) throw resultado.error;
+      validar.hidden = true;
+      await cargarConSesion();
+    } catch {
+      avisoVistaRutina.textContent = "El código no se pudo verificar. Revísalo o pide uno nuevo.";
+    } finally {
+      boton.disabled = false;
+    }
+  });
+  salir.addEventListener("click", async () => {
+    await auth.signOut({ scope: "local" });
+    seccionSemana.hidden = true;
+    listaRutinaDeportista.replaceChildren();
+    document.querySelector("#nombre-deportista").textContent = "";
+    await cargarConSesion();
+  });
+  await cargarConSesion();
+}
+
+const numeroEnLinea = new URLSearchParams(location.search).get("numero");
+if (numeroEnLinea && /^[1-9][0-9]{0,9}$/.test(numeroEnLinea)) {
+  if (location.protocol === "https:") history.replaceState(null, "", enlaceRutinaEnLinea(numeroEnLinea));
+  abrirRutinaEnLinea(Number(numeroEnLinea)).catch(() => {
+    avisoVistaRutina.textContent = "No se pudo conectar con el servicio de rutinas.";
+  });
+} else {
+  try {
+    mostrarRutinaDeportista();
+  } catch {
+    avisoVistaRutina.textContent = "No se pudo cargar la rutina.";
+  }
 }

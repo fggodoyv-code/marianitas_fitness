@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Marianitas Fitness</title>
+  <script>
+    const rutaRutina = /^(\/(?:marianitas_fitness\/)?)([1-9][0-9]{0,9})\/?$/.exec(location.pathname);
+    if (rutaRutina) location.replace(rutaRutina[1] + "rutina-cliente.html?numero=" + rutaRutina[2]);
+  </script>
+</head>
+<body>
+  <main>
+    <h1>Marianitas Fitness</h1>
+    <p>Si la rutina no abre, revisa el enlace que recibiste.</p>
+  </main>
+</body>
+</html>
