@@ -209,6 +209,13 @@ dialog::backdrop { background: #30122188; }
   text-decoration: none;
 }
 .lateral a:hover, .lateral a[aria-current] { background: #fce4ef; color: var(--rosa); }
+.lateral .icono-menu {
+  flex: none;
+  width: 1.4rem;
+  margin-inline-end: .55rem;
+  text-align: center;
+  font: 1.05rem/1 "Segoe UI Emoji", "Apple Color Emoji", sans-serif;
+}
 .indicadores { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: .75rem; }
 .indicadores dd { margin: .35rem 0 0; font-size: 1.3rem; font-weight: 600; }
 .bloque-gestion { margin-top: 1rem; }
