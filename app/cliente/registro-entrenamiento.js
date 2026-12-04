@@ -22,11 +22,11 @@ function fechaRecienteDeEntrenamiento(dia, hoy = fechaActualEnChile()) {
   return fecha.toISOString().slice(0, 10);
 }
 
-function textoSerieRegistrada(registro) {
+function textoSerieRegistrada(registro, posicion) {
   const detalle = `${registro.repeticiones} rep · ${registro.peso_kg} kg`;
   return registro.numero_serie === 0
     ? `Registro anterior: ${registro.series} series × ${detalle}`
-    : `Serie ${registro.numero_serie}: ${detalle}`;
+    : `Serie ${posicion}: ${detalle}`;
 }
 
 function formularioRegistroEjercicio(contexto, fecha, clave, registros = []) {
@@ -58,6 +58,7 @@ function formularioRegistroEjercicio(contexto, fecha, clave, registros = []) {
   lista.className = "series-registradas";
   lista.setAttribute("aria-label", "Series guardadas");
   let siguienteSerie = (registros.at(-1)?.numero_serie ?? 0) + 1;
+  const filasGuardadas = [];
   let serieEnEdicion;
   const guardar = textoRutina("button", "Guardar serie", "accion");
   guardar.type = "submit";
@@ -88,18 +89,20 @@ function formularioRegistroEjercicio(contexto, fecha, clave, registros = []) {
 
   function agregarFila(registro) {
     const fila = document.createElement("li");
-    const detalle = textoRutina("span", textoSerieRegistrada(registro));
+    const detalle = textoRutina("span", "");
+    const serie = { registro, detalle };
+    filasGuardadas.push(serie);
     const editar = textoRutina("button", "Editar", "sesion");
     const borrar = textoRutina("button", "Borrar", "sesion");
     editar.type = borrar.type = "button";
     editar.addEventListener("click", () => {
       if (guardar.disabled) return;
-      serieEnEdicion = { registro, detalle };
+      serieEnEdicion = serie;
       formulario.elements.repeticiones.value = registro.repeticiones;
       formulario.elements.peso_kg.value = registro.peso_kg;
       guardar.textContent = "Guardar cambios";
       cancelar.hidden = false;
-      estado.textContent = registro.numero_serie ? `Editando serie ${registro.numero_serie}.` : "Editando registro anterior.";
+      estado.textContent = `Editando ${detalle.textContent}.`;
       formulario.elements.repeticiones.focus();
     });
     borrar.addEventListener("click", async () => {
@@ -111,6 +114,8 @@ function formularioRegistroEjercicio(contexto, fecha, clave, registros = []) {
         const resultado = await seleccionarSerie(tabla.delete(), registro.numero_serie);
         if (resultado.error) throw resultado.error;
         fila.remove();
+        filasGuardadas.splice(filasGuardadas.indexOf(serie), 1);
+        actualizarNumeracion();
         if (serieEnEdicion?.registro === registro) limpiarEdicion();
         estado.textContent = "Registro borrado.";
       } catch (error) {
@@ -125,7 +130,17 @@ function formularioRegistroEjercicio(contexto, fecha, clave, registros = []) {
     lista.append(fila);
   }
 
+  function actualizarNumeracion() {
+    let posicion = 0;
+    for (const { registro, detalle } of filasGuardadas) {
+      if (registro.numero_serie > 0) posicion += 1;
+      detalle.textContent = textoSerieRegistrada(registro, posicion);
+    }
+    return posicion;
+  }
+
   registros.forEach(agregarFila);
+  actualizarNumeracion();
   formulario.addEventListener("submit", async (evento) => {
     evento.preventDefault();
     if (guardar.disabled || !formulario.reportValidity()) return;
@@ -147,12 +162,12 @@ function formularioRegistroEjercicio(contexto, fecha, clave, registros = []) {
       if (resultado.error) throw resultado.error;
       if (serieEnEdicion) {
         Object.assign(serieEnEdicion.registro, valores);
-        serieEnEdicion.detalle.textContent = textoSerieRegistrada(serieEnEdicion.registro);
+        actualizarNumeracion();
         estado.textContent = "Registro actualizado.";
       } else {
         agregarFila(registro);
         siguienteSerie += 1;
-        estado.textContent = `Serie ${registro.numero_serie} guardada.`;
+        estado.textContent = `Serie ${actualizarNumeracion()} guardada.`;
       }
       limpiarEdicion();
     } catch (error) {
