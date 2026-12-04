@@ -52,7 +52,7 @@ cerrarSesionCliente.addEventListener("click", async () => {
     if (resultado.error) throw resultado.error;
     listaMisRutinas.hidden = true;
     listaMisRutinas.replaceChildren();
-    location.replace("acceso.html");
+    location.replace("index.html");
   } catch {
     estadoMisRutinas.textContent = "No se pudo cerrar la sesión. Vuelve a intentarlo.";
   } finally {

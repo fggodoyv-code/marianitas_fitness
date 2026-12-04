@@ -1,6 +1,10 @@
 const parametrosAcceso = new URLSearchParams(location.search);
 const modoAdmin = parametrosAcceso.has("admin");
 const modoRegistro = !modoAdmin && parametrosAcceso.has("crear");
+const numeroRutinaAcceso = parametrosAcceso.get("rutina") ?? "";
+const destinoCliente = /^[1-9][0-9]{0,9}$/.test(numeroRutinaAcceso)
+  ? "rutina-cliente.html?numero=" + numeroRutinaAcceso
+  : "mis-rutinas.html";
 const formularioAcceso = document.querySelector("#formulario-acceso");
 const formularioConfirmacion = document.querySelector("#formulario-confirmacion");
 const estadoAcceso = document.querySelector("#estado-acceso");
@@ -90,7 +94,7 @@ formularioAcceso.addEventListener("submit", async (evento) => {
         throw new Error("Esta cuenta no tiene acceso de administrador.");
       }
     }
-    location.assign(modoAdmin ? "administracion.html" : "mis-rutinas.html");
+    location.assign(modoAdmin ? "administracion.html" : destinoCliente);
   } catch (error) {
     estadoAcceso.textContent = error.message;
   } finally {
@@ -129,7 +133,7 @@ formularioConfirmacion.addEventListener("submit", async (evento) => {
     } catch {
       // La sesión confirmada puede continuar aunque no se pueda limpiar el correo local.
     }
-    location.assign("mis-rutinas.html");
+    location.assign(destinoCliente);
   } catch (error) {
     estadoAcceso.textContent = error.message;
   } finally {

@@ -165,76 +165,48 @@ function pintarRutinaDeportista(nombreCliente, semana) {
 }
 
 async function abrirRutinaEnLinea(numero) {
-  const acceso = document.querySelector("#acceso-deportista");
-  const pedir = document.querySelector("#pedir-codigo-rutina");
-  const validar = document.querySelector("#validar-codigo-rutina");
   const salir = document.querySelector("#salir-rutina-online");
+  const volver = document.querySelector("#volver-mis-rutinas");
   const seccionSemana = document.querySelector("#semana-deportista");
-  let correoPendiente = "";
   servicioRutinaDeportista = await obtenerSupabaseRutinas("cliente");
   const auth = servicioRutinaDeportista.auth;
 
   async function cargarConSesion() {
+    seccionSemana.hidden = true;
     const sesion = await auth.getSession();
-    acceso.hidden = Boolean(sesion.data.session);
-    salir.hidden = !sesion.data.session;
     if (!sesion.data.session) {
-      avisoVistaRutina.textContent = "Confirma tu correo para acceder a esta rutina.";
+      location.replace("acceso.html?rutina=" + numero);
       return;
     }
+    salir.hidden = false;
+    volver.hidden = false;
     const resultado = await servicioRutinaDeportista.from("rutinas_publicadas")
       .select("nombre,semana").eq("numero", numero).maybeSingle();
     if (resultado.error || !resultado.data) {
       avisoVistaRutina.textContent = "Esta rutina no está disponible para el correo con el que iniciaste sesión.";
-      seccionSemana.hidden = true;
       return;
     }
     avisoVistaRutina.textContent = "";
     pintarRutinaDeportista(resultado.data.nombre, resultado.data.semana);
   }
 
-  pedir.addEventListener("submit", async (evento) => {
-    evento.preventDefault();
-    const boton = pedir.querySelector('button[type="submit"]');
-    boton.disabled = true;
-    const correo = pedir.elements.correo.value.trim().toLowerCase();
-    try {
-      const resultado = await auth.signInWithOtp({ email: correo });
-      if (resultado.error) throw resultado.error;
-      correoPendiente = correo;
-      validar.reset();
-      validar.hidden = false;
-      avisoVistaRutina.textContent = "Revisa tu correo e ingresa el código que recibiste.";
-      validar.elements.codigo.focus();
-    } catch {
-      avisoVistaRutina.textContent = "No se pudo enviar el código. Revisa el correo o vuelve a intentar más tarde.";
-    } finally {
-      boton.disabled = false;
-    }
-  });
-  validar.addEventListener("submit", async (evento) => {
-    evento.preventDefault();
-    const boton = validar.querySelector('button[type="submit"]');
-    boton.disabled = true;
-    try {
-      const resultado = await auth.verifyOtp({
-        email: correoPendiente, token: validar.elements.codigo.value, type: "email",
-      });
-      if (resultado.error) throw resultado.error;
-      validar.hidden = true;
-      await cargarConSesion();
-    } catch {
-      avisoVistaRutina.textContent = "El código no se pudo verificar. Revísalo o pide uno nuevo.";
-    } finally {
-      boton.disabled = false;
-    }
-  });
   salir.addEventListener("click", async () => {
-    await auth.signOut({ scope: "local" });
-    seccionSemana.hidden = true;
-    listaRutinaDeportista.replaceChildren();
-    document.querySelector("#nombre-deportista").textContent = "";
-    await cargarConSesion();
+    salir.disabled = true;
+    try {
+      const resultado = await auth.signOut({ scope: "local" });
+      if (resultado.error) throw resultado.error;
+      seccionSemana.hidden = true;
+      location.replace("index.html");
+    } catch {
+      avisoVistaRutina.textContent = "No se pudo cerrar la sesión. Vuelve a intentarlo.";
+    } finally {
+      salir.disabled = false;
+    }
+  });
+  window.addEventListener("pageshow", (evento) => {
+    if (evento.persisted) cargarConSesion().catch(() => {
+      avisoVistaRutina.textContent = "No se pudo comprobar tu sesión.";
+    });
   });
   await cargarConSesion();
 }

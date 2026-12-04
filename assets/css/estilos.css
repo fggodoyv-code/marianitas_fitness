@@ -488,7 +488,7 @@ dialog::backdrop { background: #30122188; }
 .material-rutina img, .material-rutina video { display: block; width: auto; max-width: 100%; max-height: 28rem; margin-top: .55rem; }
 #estado-correo-rutina:empty, #estado-mensajes-rutina:empty { display: none; }
 #correo-rutina h2, #mensajes-rutina h2 { margin-top: 0; }
-#validar-codigo-rutina[hidden], #salir-rutina-online[hidden] { display: none; }
+#volver-mis-rutinas[hidden], #salir-rutina-online[hidden] { display: none; }
 #correo-rutina { width: min(30rem, calc(100% - 2rem)); max-width: none; }
 #mensajes-rutina { width: min(38rem, calc(100% - 2rem)); max-width: none; }
 .campo-mensaje:not([hidden]) { display: grid; gap: .35rem; min-width: 0; }
