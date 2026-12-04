@@ -7,11 +7,14 @@ const estadoAcceso = document.querySelector("#estado-acceso");
 const botonAcceso = formularioAcceso.querySelector("button");
 const rolAcceso = modoAdmin ? "administrador" : "cliente";
 const reenviarConfirmacion = document.querySelector("#reenviar-confirmacion");
+const claveCorreoSolicitud = "marianitas_fitness.correo-solicitud";
 let correoPorConfirmar;
+let correoSolicitud = "";
 
 if (!modoAdmin) {
   try {
-    formularioAcceso.elements.correo.value = sessionStorage.getItem("marianitas_fitness.correo-solicitud") ?? "";
+    correoSolicitud = sessionStorage.getItem(claveCorreoSolicitud) ?? "";
+    formularioAcceso.elements.correo.value = correoSolicitud;
   } catch {
     // El acceso sigue disponible si el navegador restringe el almacenamiento.
   }
@@ -33,14 +36,19 @@ if (modoAdmin) {
   volver.textContent = "Volver al ingreso de clientes";
   document.querySelector("#acceso-admin").hidden = true;
 } else if (modoRegistro) {
-  document.querySelector("#titulo-acceso").textContent = "Crear cuenta";
-  document.querySelector("#ayuda-acceso").textContent = "Usa el correo de tu ficha y elige una contraseña de al menos 12 caracteres.";
+  document.querySelector("#titulo-acceso").textContent = "Activar mi cuenta";
+  document.querySelector("#ayuda-acceso").textContent = "Elige una contraseña de al menos 12 caracteres para la cuenta de tu solicitud.";
+  formularioAcceso.elements.correo.readOnly = true;
   formularioAcceso.elements.clave.autocomplete = "new-password";
   formularioAcceso.elements.clave.minLength = 12;
-  botonAcceso.textContent = "Crear cuenta";
+  botonAcceso.textContent = "Activar mi cuenta";
   const volver = document.querySelector("#acceso-alterno");
   volver.href = "acceso.html";
   volver.textContent = "Ya tengo cuenta";
+  if (!correoSolicitud) {
+    formularioAcceso.hidden = true;
+    location.replace("solicitud.html");
+  }
 }
 
 formularioAcceso.addEventListener("submit", async (evento) => {
@@ -53,6 +61,7 @@ formularioAcceso.addEventListener("submit", async (evento) => {
   try {
     const servicio = await obtenerSupabaseRutinas(rolAcceso);
     if (modoRegistro) {
+      if (!correoSolicitud || email !== correoSolicitud) throw new Error("Vuelve a la solicitud para activar la cuenta con tu correo registrado.");
       const resultado = await servicio.auth.signUp({ email, password });
       if (resultado.error) throw new Error("No se pudo crear la cuenta. Revisa los datos o intenta iniciar sesión.");
       if (resultado.data.session) {
@@ -109,6 +118,11 @@ formularioConfirmacion.addEventListener("submit", async (evento) => {
       email: correoPorConfirmar, token: formularioConfirmacion.elements.codigo.value, type: "email",
     });
     if (resultado.error || !resultado.data.session) throw new Error("No se pudo confirmar el código. Revísalo e inténtalo de nuevo.");
+    try {
+      sessionStorage.removeItem(claveCorreoSolicitud);
+    } catch {
+      // La sesión confirmada puede continuar aunque no se pueda limpiar el correo local.
+    }
     location.assign("mis-rutinas.html");
   } catch (error) {
     estadoAcceso.textContent = error.message;
