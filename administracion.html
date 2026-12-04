@@ -7,7 +7,7 @@
   <title>Administración | Marianitas Fitness</title>
   <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&amp;display=swap">
-  <link rel="stylesheet" href="assets/css/estilos.css?v=menu-estable-1">
+  <link rel="stylesheet" href="assets/css/estilos.css?v=progreso-2">
   <script src="https://accounts.google.com/gsi/client" async></script>
   <script src="app/comun/archivos-ejercicios.js" defer></script>
   <script src="app/comun/enlace-material.js" defer></script>
@@ -15,9 +15,10 @@
   <script src="app/comun/datos-rutina.js?v=luz-rutina-1" defer></script>
   <script src="app/integraciones/supabase.js" defer></script>
   <script src="app/integraciones/gmail.js" defer></script>
-  <script src="app/admin/menu.js?v=menu-estable-1" defer></script>
+  <script src="app/admin/menu.js?v=progreso-1" defer></script>
   <script src="app/admin/clientes/seguimiento-rutinas.js?v=luz-rutina-1" defer></script>
   <script src="app/admin/resumen.js?v=menu-estable-1" defer></script>
+  <script src="app/admin/progreso.js?v=2" defer></script>
   <script src="app/admin/ejercicios/base.js" defer></script>
   <script src="app/admin/ejercicios/filtro-corporal.js" defer></script>
   <script src="app/admin/ejercicios/vista-archivo.js" defer></script>
@@ -27,7 +28,7 @@
   <script src="app/admin/clientes/mensajes.js?v=publicacion-2" defer></script>
   <script src="app/admin/clientes/fichas.js?v=semaforo-rutinas-1" defer></script>
   <script src="app/admin/clientes/gestion-rutinas.js?v=semaforo-rutinas-1" defer></script>
-  <script src="app/admin/acceso.js" defer></script>
+  <script src="app/admin/acceso.js?v=progreso-1" defer></script>
 </head>
 <body>
   <header class="barra contenedor">
@@ -42,6 +43,7 @@
         <a href="#resumen" aria-current="page"><span class="icono-menu" aria-hidden="true">📊</span>Resumen</a>
         <a href="#clientes"><span class="icono-menu" aria-hidden="true">👥</span>Mis Marianitas</a>
         <a href="#ejercicios"><span class="icono-menu" aria-hidden="true">🏋️</span>Ejercicios</a>
+        <a href="#progreso"><span class="icono-menu" aria-hidden="true">📈</span>Progreso</a>
       </nav>
     </aside>
     <main class="contenido-gestion">
@@ -434,6 +436,23 @@
           </div>
         </form>
       </dialog>
+      <section id="progreso" data-vista aria-labelledby="titulo-progreso" hidden>
+        <header class="cabecera-admin cabecera-compacta">
+          <span class="icono-cabecera-compacta" aria-hidden="true">📈</span>
+          <h1 id="titulo-progreso">Progreso</h1>
+        </header>
+        <div class="panel formulario-gestion">
+          <div class="campos-cliente">
+          <label>Cliente <select id="cliente-progreso"></select></label>
+          <label>Agrupar por <select id="periodo-progreso"><option value="semana">Semana</option><option value="dia">Día</option></select></label>
+          <label>Gráfico de <select id="metrica-progreso"><option value="series">Series</option><option value="repeticiones">Repeticiones</option><option value="volumen">Volumen (kg × rep)</option></select></label>
+          </div>
+          <button id="actualizar-progreso" class="accion" type="button">Actualizar registros</button>
+        </div>
+        <p id="estado-progreso" role="status">Pulsa Actualizar registros para consultar el historial.</p>
+        <div id="paneles-progreso" class="indicadores"></div>
+        <div id="grafico-progreso" class="panel grafico-progreso" hidden></div>
+      </section>
     </main>
   </div>
 </body>

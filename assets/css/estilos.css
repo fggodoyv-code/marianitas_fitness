@@ -220,6 +220,11 @@ dialog::backdrop { background: #30122188; }
 }
 .indicadores { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: .75rem; }
 .indicadores dd { margin: .35rem 0 0; font-size: 1.3rem; font-weight: 600; }
+.grafico-progreso { overflow-x: auto; }
+.grafico-progreso table { width: 100%; border-collapse: collapse; text-align: left; }
+.grafico-progreso th, .grafico-progreso td { padding: .55rem; border-bottom: 1px solid #f4d1e0; }
+.grafico-progreso td { width: 35%; font-variant-numeric: tabular-nums; }
+.barra-progreso { height: .6rem; border-radius: .45rem; background: var(--rosa); }
 .bloque-gestion { margin-top: 1rem; }
 .barra-fichas, .acciones-dialogo {
   display: flex;

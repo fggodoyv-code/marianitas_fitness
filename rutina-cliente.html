@@ -13,7 +13,7 @@
   <script src="app/comun/archivos-ejercicios.js" defer></script>
   <script src="app/comun/enlace-material.js" defer></script>
   <script src="app/integraciones/supabase.js" defer></script>
-  <script src="app/cliente/registro-entrenamiento.js?v=guardado-automatico-1" defer></script>
+  <script src="app/cliente/registro-entrenamiento.js?v=confirmar-serie-1" defer></script>
   <script src="app/cliente/vista-rutina.js?v=ejercicios-plegables-1" defer></script>
 </head>
 <body>
@@ -49,11 +49,19 @@
         <label class="campo-mensaje" for="fecha-registro-entrenamiento">Fecha del entrenamiento
           <input id="fecha-registro-entrenamiento" type="date">
         </label>
-        <p>Completa las series, repeticiones y peso de cada ejercicio.</p>
+        <p>Anota las repeticiones y el peso de cada serie y pulsa Guardar serie.</p>
         <p id="estado-registro-entrenamiento" role="status"></p>
       </div>
       <ol id="lista-rutina-deportista" class="lista-rutina-deportista"></ol>
     </section>
   </main>
+  <dialog id="confirmar-borrado-serie" class="dialogo-ficha" aria-labelledby="titulo-borrado-serie" aria-describedby="detalle-borrado-serie">
+    <h2 id="titulo-borrado-serie">¿Borrar esta serie?</h2>
+    <p id="detalle-borrado-serie"></p>
+    <form method="dialog" class="acciones-dialogo">
+      <button class="sesion" value="cancelar" autofocus>Conservar serie</button>
+      <button class="accion" value="borrar">Borrar serie</button>
+    </form>
+  </dialog>
 </body>
 </html>

@@ -11,6 +11,7 @@ function mostrarVista() {
       enlace.removeAttribute("aria-current");
     }
   }
+  if (destino.id === "progreso" && !document.querySelector("#panel-administrador").hidden) cargarProgreso();
 }
 
 function navegarVista(hash) {

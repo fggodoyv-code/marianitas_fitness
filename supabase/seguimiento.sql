@@ -41,4 +41,8 @@ create policy "Gestionar registros de entrenamiento propios" on public.registros
     )
   );
 
+drop policy if exists "Administradores consultan seguimiento" on public.registros_entrenamiento;
+create policy "Administradores consultan seguimiento" on public.registros_entrenamiento
+  for select to authenticated using ((select public.es_admin_marianitas()));
+
 commit;

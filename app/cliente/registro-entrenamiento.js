@@ -1,5 +1,18 @@
 const fechaEntrenamiento = document.querySelector("#fecha-registro-entrenamiento");
 const estadoEntrenamiento = document.querySelector("#estado-registro-entrenamiento");
+const dialogoBorradoSerie = document.querySelector("#confirmar-borrado-serie");
+
+async function confirmarBorradoSerie(detalle) {
+  if (dialogoBorradoSerie.open) return false;
+  document.querySelector("#detalle-borrado-serie").textContent = detalle;
+  dialogoBorradoSerie.returnValue = "";
+  const cierre = new Promise((resolver) => {
+    dialogoBorradoSerie.addEventListener("close", resolver, { once: true });
+  });
+  dialogoBorradoSerie.showModal();
+  await cierre;
+  return dialogoBorradoSerie.returnValue === "borrar";
+}
 
 function fechaRecienteDeEntrenamiento(dia, hoy = fechaActualEnChile()) {
   const fecha = new Date(hoy);
@@ -90,7 +103,7 @@ function formularioRegistroEjercicio(contexto, fecha, clave, registros = []) {
       formulario.elements.repeticiones.focus();
     });
     borrar.addEventListener("click", async () => {
-      if (guardar.disabled || !window.confirm(`¿Borrar este registro? ${detalle.textContent}`)) return;
+      if (guardar.disabled || !(await confirmarBorradoSerie(detalle.textContent))) return;
       campos.disabled = guardar.disabled = cancelar.disabled = true;
       estado.textContent = "Borrando…";
       try {
@@ -100,8 +113,10 @@ function formularioRegistroEjercicio(contexto, fecha, clave, registros = []) {
         fila.remove();
         if (serieEnEdicion?.registro === registro) limpiarEdicion();
         estado.textContent = "Registro borrado.";
-      } catch {
-        estado.textContent = "No se pudo borrar el registro. Vuelve a intentarlo.";
+      } catch (error) {
+        estado.textContent = error?.code === "42501"
+          ? "El borrado de series todavía no está habilitado en Supabase."
+          : "No se pudo borrar el registro. Vuelve a intentarlo.";
       } finally {
         campos.disabled = guardar.disabled = cancelar.disabled = false;
       }

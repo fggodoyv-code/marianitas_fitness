@@ -24,6 +24,7 @@ async function comprobarAdministrador() {
     panelAdministrador.hidden = false;
     cerrarSesionAdmin.hidden = false;
     estadoSesionAdmin.hidden = true;
+    if (location.hash === "#progreso") cargarProgreso();
   } catch {
     estadoSesionAdmin.textContent = "No se pudo verificar tu acceso. Recarga la página para volver a intentarlo.";
   }
