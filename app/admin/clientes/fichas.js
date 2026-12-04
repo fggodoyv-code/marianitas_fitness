@@ -67,6 +67,16 @@ async function borrarCliente(cliente, indice) {
         return;
       }
     }
+    if (cliente.idsSolicitudes?.length) {
+      const { error } = await administradorRutinas.from("solicitudes_rutina").delete().in("id", cliente.idsSolicitudes);
+      if (error) throw new Error("No se pudo borrar la solicitud en Supabase.");
+      registros = leerClientes();
+      if (JSON.stringify(registros[indice]) !== JSON.stringify(cliente)) {
+        cargarClientes();
+        estadoClientes.textContent = "La ficha cambió durante el borrado. Revísala antes de volver a intentarlo.";
+        return;
+      }
+    }
     registros.splice(indice, 1);
     escribirClientes(registros);
     clientes = registros;
@@ -258,3 +268,58 @@ window.addEventListener("storage", (evento) => {
   if (evento.key === claveClientes) cargarClientes();
 });
 cargarClientes();
+
+const botonSolicitudes = document.querySelector("#actualizar-solicitudes");
+
+async function cargarSolicitudes() {
+  if (!administradorRutinas || botonSolicitudes.disabled) return;
+  botonSolicitudes.disabled = true;
+  const solicitudes = [];
+  try {
+    const pagina = 200;
+    for (let inicio = 0; ; inicio += pagina) {
+      const { data, error } = await administradorRutinas.from("solicitudes_rutina")
+        .select("id,ficha").order("creada").order("id").range(inicio, inicio + pagina - 1);
+      if (error) throw error;
+      solicitudes.push(...data);
+      if (data.length < pagina) break;
+    }
+    const registros = leerClientes();
+    const recibidas = new Set(registros.flatMap((cliente) => cliente.idsSolicitudes ?? []));
+    let cantidad = 0;
+    for (const { id, ficha } of solicitudes) {
+      if (recibidas.has(id)) continue;
+      const datos = {};
+      for (const campo of [...camposCliente, "objetivos"]) {
+        if (typeof ficha[campo] === "string") datos[campo] = ficha[campo];
+      }
+      datos.solicitud = {};
+      for (const campo of [...Object.keys(etiquetasSolicitud), "frecuencia", "duracion"]) {
+        if (typeof ficha.solicitud?.[campo] === "string") datos.solicitud[campo] = ficha.solicitud[campo];
+      }
+      const correo = datos.correo.trim().toLowerCase();
+      const indice = registros.findIndex((cliente) => valorFicha(cliente, "correo")?.trim().toLowerCase() === correo);
+      const anterior = registros[indice];
+      for (const campo of [...camposCliente, "objetivos"]) {
+        if (anterior?.[campo]) datos[campo] = anterior[campo];
+      }
+      datos.solicitud = { ...datos.solicitud, ...anterior?.solicitud };
+      registros[indice < 0 ? registros.length : indice] = {
+        ...anterior, ...datos, correo, idsSolicitudes: [...(anterior?.idsSolicitudes ?? []), id],
+      };
+      cantidad += 1;
+    }
+    if (cantidad) {
+      escribirClientes(registros);
+      clientes = registros;
+      mostrarClientes();
+    }
+    estadoClientes.textContent = cantidad ? `Solicitudes recibidas: ${cantidad}.` : "No hay solicitudes nuevas.";
+  } catch {
+    estadoClientes.textContent = "No se pudieron cargar las solicitudes. Revisa la conexión y la configuración de Supabase.";
+  } finally {
+    botonSolicitudes.disabled = false;
+  }
+}
+
+botonSolicitudes.addEventListener("click", cargarSolicitudes);

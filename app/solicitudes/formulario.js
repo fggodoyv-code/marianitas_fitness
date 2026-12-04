@@ -3,6 +3,8 @@ const estadoSolicitud = document.querySelector("#estado-solicitud");
 const activarCuentaSolicitud = document.querySelector("#activar-cuenta-solicitud");
 const nacimientoSolicitud = formularioSolicitud.elements.nacimiento;
 const telefonoSolicitud = formularioSolicitud.elements.telefono;
+const enviarSolicitud = formularioSolicitud.querySelector('button[type="submit"]');
+let envioPendiente;
 
 telefonoSolicitud.addEventListener("input", () => {
   if (telefonoSolicitud.value.startsWith("+56")) {
@@ -57,8 +59,9 @@ actualizarHistorial();
 actualizarCondicion();
 actualizarAlimentacion();
 
-formularioSolicitud.addEventListener("submit", (evento) => {
+formularioSolicitud.addEventListener("submit", async (evento) => {
   evento.preventDefault();
+  if (enviarSolicitud.disabled) return;
   const datos = new FormData(formularioSolicitud);
   const respuestas = Object.fromEntries([...datos].map(([campo, valor]) => [campo, valor.trim()]));
   delete respuestas.preferenciasAlimentarias;
@@ -111,26 +114,35 @@ formularioSolicitud.addEventListener("submit", (evento) => {
     }
     solicitud.detalleAlimentacion = preferencias.map((valor) => valor === "Otros" ? `Otros: ${otra}` : valor).join("\n");
   }
-  try {
-    const clientes = leerClientes();
-    clientes.push({
+  const ficha = {
       nombres: normalizarNombre(nombres),
       paterno: normalizarNombre(paterno),
       materno: normalizarNombre(materno),
       nacimiento: fechaNacimiento,
       peso: pesoNormalizado,
       estatura,
-      correo,
+      correo: correo.toLowerCase(),
       telefono: telefono ? `+56 ${telefono.replace(/\s+/g, " ")}` : "",
       objetivos,
       solicitud,
-    });
-    escribirClientes(clientes);
+  };
+  enviarSolicitud.disabled = true;
+  activarCuentaSolicitud.hidden = true;
+  estadoSolicitud.textContent = "Enviando solicitud…";
+  try {
+    const contenido = JSON.stringify(ficha);
+    if (envioPendiente?.contenido !== contenido) envioPendiente = { id: crypto.randomUUID(), contenido };
+    const servicio = await obtenerSupabaseRutinas("cliente");
+    const { error } = await servicio.from("solicitudes_rutina").insert({ id: envioPendiente.id, ficha });
+    if (error && error.code !== "23505") throw error;
   } catch {
-    estadoSolicitud.textContent = "No se pudo guardar la solicitud. Tus respuestas siguen en el formulario.";
+    estadoSolicitud.textContent = "No se pudo enviar la solicitud. Tus respuestas siguen en el formulario. Inténtalo otra vez.";
     estadoSolicitud.focus();
     return;
+  } finally {
+    enviarSolicitud.disabled = false;
   }
+  envioPendiente = undefined;
   formularioSolicitud.reset();
   actualizarHistorial();
   actualizarCondicion();
@@ -138,8 +150,12 @@ formularioSolicitud.addEventListener("submit", (evento) => {
   estadoSolicitud.textContent = "Solicitud enviada con éxito.";
   try {
     sessionStorage.setItem("marianitas_fitness.correo-solicitud", correo.trim().toLowerCase());
+    sessionStorage.setItem("marianitas_fitness.perfil-solicitud", JSON.stringify({
+      correo: ficha.correo, telefono: ficha.telefono, nacimiento: ficha.nacimiento,
+    }));
   } catch {
-    // El cliente puede escribir su correo manualmente en la pantalla de acceso.
+    estadoSolicitud.textContent = "Solicitud enviada. Habilita el almacenamiento del navegador para activar tu cuenta.";
+    return;
   }
   activarCuentaSolicitud.hidden = false;
   estadoSolicitud.focus();

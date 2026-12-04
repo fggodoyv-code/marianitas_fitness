@@ -32,6 +32,16 @@ function solicitarConfirmacion(email, mensaje) {
   formularioConfirmacion.elements.codigo.focus();
 }
 
+function mensajeEnvioConfirmacion(error, mensajeAlternativo) {
+  if (error.code === "email_address_not_authorized") {
+    return "El envío de códigos a este correo aún no está habilitado. Contacta a Marianitas Fitness.";
+  }
+  if (error.code === "over_email_send_rate_limit" || error.status === 429) {
+    return "Se alcanzó el límite de envíos. Espera antes de solicitar otro código.";
+  }
+  return mensajeAlternativo;
+}
+
 if (modoAdmin) {
   document.querySelector("#titulo-acceso").textContent = "Ingreso admin";
   document.querySelector("#ayuda-acceso").textContent = "Acceso a la administración de Marianitas Fitness.";
@@ -73,7 +83,8 @@ formularioAcceso.addEventListener("submit", async (evento) => {
       if (!correoSolicitud || email !== correoSolicitud) throw new Error("Vuelve a la solicitud para activar la cuenta con tu correo registrado.");
       let ficha;
       try {
-        ficha = leerClientes().reverse().find((cliente) =>
+        const perfil = JSON.parse(sessionStorage.getItem("marianitas_fitness.perfil-solicitud") ?? "null");
+        ficha = perfil?.correo === email ? perfil : leerClientes().reverse().find((cliente) =>
           (cliente.correo ?? cliente.solicitud?.correo)?.trim().toLowerCase() === email
         );
       } catch {
@@ -83,7 +94,9 @@ formularioAcceso.addEventListener("submit", async (evento) => {
         email, password,
         options: { data: { telefono: ficha?.telefono, nacimiento: ficha?.nacimiento } },
       });
-      if (resultado.error) throw new Error("No se pudo crear la cuenta. Revisa los datos o intenta iniciar sesión.");
+      if (resultado.error) {
+        throw new Error(mensajeEnvioConfirmacion(resultado.error, "No se pudo crear la cuenta o enviar el código. Si ya creaste tu contraseña, intenta iniciar sesión."));
+      }
       if (resultado.data.session) {
         await servicio.auth.signOut({ scope: "local" });
         throw new Error("El registro requiere que esté activada la confirmación de correo en Supabase.");
@@ -93,7 +106,7 @@ formularioAcceso.addEventListener("submit", async (evento) => {
     }
     const resultado = await servicio.auth.signInWithPassword({ email, password });
     if (!modoAdmin && resultado.error?.code === "email_not_confirmed") {
-      solicitarConfirmacion(email, "Tu correo está pendiente de confirmación. Ingresa tu código o pide uno nuevo.");
+    solicitarConfirmacion(email, "Tu correo está pendiente de confirmación. Ingresa tu código o pide uno nuevo.");
       return;
     }
     if (resultado.error) throw new Error("No se pudo iniciar sesión. Revisa tu correo, contraseña y confirmación de correo.");
@@ -119,9 +132,9 @@ reenviarConfirmacion.addEventListener("click", async () => {
     const servicio = await obtenerSupabaseRutinas("cliente");
     const resultado = await servicio.auth.resend({ type: "signup", email: correoPorConfirmar });
     if (resultado.error) throw resultado.error;
-    estadoAcceso.textContent = "Revisa tu bandeja de entrada para ver si llegó el nuevo código.";
-  } catch {
-    estadoAcceso.textContent = "No se pudo solicitar otro código. Espera un momento antes de volver a intentarlo.";
+    estadoAcceso.textContent = "Revisa tu bandeja de entrada y la carpeta de correo no deseado.";
+  } catch (error) {
+    estadoAcceso.textContent = mensajeEnvioConfirmacion(error, "No se pudo solicitar otro código. Inténtalo más tarde.");
   } finally {
     reenviarConfirmacion.disabled = false;
   }
@@ -140,6 +153,7 @@ formularioConfirmacion.addEventListener("submit", async (evento) => {
     if (resultado.error || !resultado.data.session) throw new Error("No se pudo confirmar el código. Revísalo e inténtalo de nuevo.");
     try {
       sessionStorage.removeItem(claveCorreoSolicitud);
+      sessionStorage.removeItem("marianitas_fitness.perfil-solicitud");
     } catch {
       // La sesión confirmada puede continuar aunque no se pueda limpiar el correo local.
     }
