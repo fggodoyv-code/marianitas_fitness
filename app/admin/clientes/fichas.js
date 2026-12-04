@@ -57,8 +57,9 @@ async function borrarCliente(cliente, indice) {
       estadoClientes.textContent = "La tabla cambió. Revisa la ficha antes de intentar borrarla otra vez.";
       return;
     }
-    if (cliente.numeroRutina) {
-      await retirarSemanaRutina(cliente);
+    const publicadas = rutinasDeCliente(cliente).filter((rutina) => rutina.numeroRutina);
+    if (publicadas.length) {
+      await retirarSemanaRutina(publicadas);
       registros = leerClientes();
       if (JSON.stringify(registros[indice]) !== JSON.stringify(cliente)) {
         cargarClientes();
@@ -70,7 +71,7 @@ async function borrarCliente(cliente, indice) {
     escribirClientes(registros);
     clientes = registros;
   } catch (error) {
-    estadoClientes.textContent = cliente.numeroRutina ? error.message : "No se pudo borrar la ficha en este navegador.";
+    estadoClientes.textContent = error.message || "No se pudo borrar la ficha en este navegador.";
     return;
   }
   mostrarClientes();
@@ -78,81 +79,30 @@ async function borrarCliente(cliente, indice) {
   document.querySelector("#nuevo-cliente").focus();
 }
 
-const publicacionesClientes = new Set();
-async function publicarClienteEnLinea(cliente, indice) {
-  const correo = valorFicha(cliente, "correo")?.trim().toLowerCase();
-  if (!correo || !correo.includes("@")) {
-    estadoClientes.textContent = "Agrega un correo válido a la ficha para publicar su rutina.";
+function mostrarSeguimientoCliente(celda, rutinas, hoy) {
+  const fechas = rutinas.filter(hayEjerciciosEnRutina)
+    .map((rutina) => calcularFinRutina(rutina.inicio, rutina.semanas))
+    .filter(Boolean)
+    .sort((a, b) => a - b);
+  if (!fechas.length) {
+    celda.textContent = "—";
     return;
   }
-  const registros = leerClientes();
-  if (JSON.stringify(registros[indice]) !== JSON.stringify(cliente)) {
-    cargarClientes();
-    estadoClientes.textContent = "La ficha cambió. Vuelve a publicar desde la tabla.";
-    return;
-  }
-  if (!cliente.idRutina) {
-    cliente = { ...cliente, idRutina: crypto.randomUUID() };
-    registros[indice] = cliente;
-    escribirClientes(registros);
-    clientes = registros;
-    mostrarClientes();
-  }
-  if (publicacionesClientes.has(cliente.idRutina)) return;
-  publicacionesClientes.add(cliente.idRutina);
-  estadoClientes.textContent = "Publicando rutina privada…";
-  try {
-    const numero = await publicarSemanaRutina({ ...cliente, correo });
-    const actuales = leerClientes();
-    const vigente = actuales.find((ficha) => ficha.idRutina === cliente.idRutina);
-    if (!vigente) {
-      await retirarSemanaRutina(cliente);
-      return;
-    }
-    vigente.numeroRutina = numero;
-    if (JSON.stringify(vigente.rutinaSemanal) === JSON.stringify(cliente.rutinaSemanal) &&
-      valorFicha(vigente, "correo")?.trim().toLowerCase() === correo) {
-      vigente.enlaceRutina = enlaceRutinaEnLinea(numero);
-    } else {
-      vigente.enlaceRutina = "";
-    }
-    escribirClientes(actuales);
-    clientes = actuales;
-    mostrarClientes();
-    estadoClientes.textContent = vigente.enlaceRutina
-      ? `Rutina publicada con el número ${numero}.`
-      : "La ficha cambió mientras se publicaba. Pulsa Publicar rutina para aplicar la última versión.";
-  } catch (error) {
-    estadoClientes.textContent = error.message;
-  } finally {
-    publicacionesClientes.delete(cliente.idRutina);
-  }
-}
-
-function verRutinaComoCliente(cliente, indice) {
-  try {
-    const registros = leerClientes();
-    const actual = registros[indice];
-    if (JSON.stringify(actual) !== JSON.stringify(cliente)) {
-      cargarClientes();
-      estadoClientes.textContent = "La ficha cambió. Vuelve a abrir la vista previa desde la tabla.";
-      return;
-    }
-    if (!actual.idRutina) {
-      actual.idRutina = crypto.randomUUID();
-      escribirClientes(registros);
-    }
-    const url = new URL("rutina-cliente.html", location.href);
-    url.searchParams.set("rutina", actual.idRutina);
-    location.assign(url.href);
-  } catch {
-    estadoClientes.textContent = "No se pudo abrir la vista previa de la rutina.";
-  }
+  const fin = fechas.find((fecha) => fecha >= hoy) ?? fechas.at(-1);
+  const dias = (fin - hoy) / 86_400_000;
+  const color = dias >= 14 ? "verde" : dias >= 2 ? "amarillo" : "rojo";
+  const luz = document.createElement("span");
+  luz.className = `luz-seguimiento luz-seguimiento-${color}`;
+  luz.title = dias < 0 ? "Rutina terminada" : dias === 0 ? "Termina hoy" : dias === 1 ? "Termina mañana" : `Quedan ${dias} días`;
+  luz.setAttribute("role", "img");
+  luz.setAttribute("aria-label", luz.title);
+  celda.append(luz);
 }
 
 function mostrarClientes() {
   actualizarResumenClientes(clientes);
   const hoy = fechaActual();
+  const hoyEnChile = fechaActualEnChile();
   filasClientes.replaceChildren();
   tablaClientes.hidden = clientes.length === 0;
   clientesVacio.hidden = clientes.length > 0;
@@ -181,32 +131,16 @@ function mostrarClientes() {
       mostrarRespuestasSolicitud(cliente.solicitud);
       objetivosCliente.showModal();
     }));
-    const celdaRutina = fila.insertCell();
-    celdaRutina.append(botonCliente("Abrir rutina", `Rutina de ${nombre}`, () => {
-      indiceCliente = indice;
-      clienteEnEdicion = cliente;
-      abrirRutinaSemanal(nombre, cliente.rutinaSemanal, (rutinaSemanal, dialogo, error) => {
-        const cambios = cliente.numeroRutina ? { rutinaSemanal, enlaceRutina: "" } : { rutinaSemanal };
-        const guardada = guardarCliente(cambios, dialogo, error, "Rutina semanal guardada.", camposCliente.length + 1);
-        if (guardada && administradorRutinas && (guardada.numeroRutina || Object.values(rutinaSemanal).some((dia) => dia.length))) {
-          publicarClienteEnLinea(guardada, indice);
-        }
-      });
-    }));
-    if (cliente.rutinaSemanal && (cliente.numeroRutina || Object.values(cliente.rutinaSemanal).some((dia) => dia?.length))) {
-      celdaRutina.append(botonCliente("Publicar rutina", `Publicar rutina privada de ${nombre}`, () => {
-        if (administradorRutinas) publicarClienteEnLinea(cliente, indice);
-        else abrirAccesoAdminRutinas(() => publicarClienteEnLinea(cliente, indice));
-      }));
-    }
-    const celdaVistaPrevia = fila.insertCell();
-    if (cliente.rutinaSemanal) {
-      celdaVistaPrevia.append(botonCliente("Vista del cliente", `Ver rutina guardada de ${nombre} como cliente`, () => {
-        verRutinaComoCliente(cliente, indice);
-      }));
+    const rutinas = rutinasDeCliente(cliente);
+    const abrirRutinas = () => abrirGestionRutinas(cliente, indice);
+    fila.insertCell().append(botonCliente("Gestionar rutinas", `Rutinas de ${nombre}`, abrirRutinas));
+    const vistaPrevia = fila.insertCell();
+    if (rutinas.some(hayEjerciciosEnRutina)) {
+      vistaPrevia.append(botonCliente("Ver rutinas", `Ver rutinas de ${nombre}`, abrirRutinas));
     } else {
-      celdaVistaPrevia.textContent = "—";
+      vistaPrevia.textContent = "—";
     }
+    mostrarSeguimientoCliente(fila.insertCell(), rutinas, hoyEnChile);
     const editar = botonCliente("✎", `Editar información de ${nombre}`, () => abrirFicha(indice));
     editar.className = "icono-ficha";
     editar.title = "Editar información";
@@ -216,7 +150,7 @@ function mostrarClientes() {
     const acciones = document.createElement("div");
     acciones.className = "acciones-ficha";
     const correo = botonCliente("✉", `Compartir rutina de ${nombre}`, () => {
-      abrirCorreoRutina(nombre, valorFicha(cliente, "correo"), cliente.telefono, cliente.rutinaSemanal, cliente.enlaceRutina);
+      abrirRutinas();
     });
     correo.className = "icono-ficha";
     correo.title = "Compartir por correo o WhatsApp";
@@ -235,7 +169,6 @@ function abrirFicha(indice = null) {
   for (const campo of camposCliente) {
     formularioCliente.elements.namedItem(campo).value = valorFicha(cliente, campo) ?? "";
   }
-  formularioCliente.elements.enlaceRutina.value = cliente?.enlaceRutina ?? "";
   fichaCliente.showModal();
 }
 
@@ -274,7 +207,7 @@ function guardarCliente(datos, dialogo, error, mensaje, columna) {
   dialogo.close();
   mostrarClientes();
   estadoClientes.textContent = mensaje;
-  filasClientes.rows[indice].cells[columna].querySelector("button").focus();
+  if (columna !== undefined) filasClientes.rows[indice].cells[columna].querySelector("button").focus();
   return clientes[indice];
 }
 
@@ -298,14 +231,8 @@ formularioCliente.addEventListener("submit", async (evento) => {
     return;
   }
   if (datos.nacimiento || clienteEnEdicion?.nacimiento) datos.edad = "";
-  const enlaceIngresado = datos.enlaceRutina.trim();
-  datos.enlaceRutina = enlacePublicadoRutina(enlaceIngresado);
-  if (enlaceIngresado && !datos.enlaceRutina) {
-    errorFicha.textContent = "Ingresa un enlace HTTPS publicado. La vista previa local solo abre en este navegador.";
-    formularioCliente.elements.enlaceRutina.focus();
-    return;
-  }
-  if (clienteEnEdicion?.numeroRutina &&
+  const publicadas = clienteEnEdicion ? rutinasDeCliente(clienteEnEdicion).filter((rutina) => rutina.numeroRutina) : [];
+  if (publicadas.length &&
       datos.correo.toLowerCase() !== valorFicha(clienteEnEdicion, "correo")?.toLowerCase()) {
     if (!datos.correo) {
       errorFicha.textContent = "Una rutina publicada necesita un correo de acceso.";
@@ -314,7 +241,7 @@ formularioCliente.addEventListener("submit", async (evento) => {
     const boton = formularioCliente.querySelector('button[type="submit"]');
     boton.disabled = true;
     try {
-      await cambiarAccesoRutina(clienteEnEdicion, datos.correo.toLowerCase());
+      await cambiarAccesoRutina(publicadas, datos.correo.toLowerCase());
     } catch (error) {
       errorFicha.textContent = error.message;
       return;
@@ -322,7 +249,7 @@ formularioCliente.addEventListener("submit", async (evento) => {
       boton.disabled = false;
     }
   }
-  guardarCliente(datos, fichaCliente, errorFicha, "Ficha guardada.", camposCliente.length + 3);
+  guardarCliente(datos, fichaCliente, errorFicha, "Ficha guardada.", camposCliente.length + 4);
 });
 
 formularioObjetivos.addEventListener("submit", (evento) => {

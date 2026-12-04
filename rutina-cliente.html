@@ -7,25 +7,29 @@
   <title>Tu rutina semanal | Marianitas Fitness</title>
   <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&amp;display=swap">
-  <link rel="stylesheet" href="assets/css/estilos.css?v=acceso-2">
-  <script src="app/comun/registro-clientes.js" defer></script>
+  <link rel="stylesheet" href="assets/css/estilos.css?v=perfil-1">
+  <script src="app/comun/registro-clientes.js?v=rutinas-2" defer></script>
+  <script src="app/comun/datos-rutina.js?v=dias-rutina-1" defer></script>
   <script src="app/comun/archivos-ejercicios.js" defer></script>
   <script src="app/comun/enlace-material.js" defer></script>
   <script src="app/integraciones/supabase.js" defer></script>
-  <script src="app/cliente/vista-rutina.js?v=acceso-2" defer></script>
+  <script src="app/cliente/vista-rutina.js?v=dias-rutina-1" defer></script>
 </head>
 <body>
   <header class="barra contenedor">
-    <a class="marca" href="index.html">Marianitas Fitness</a>
-    <a id="volver-mis-rutinas" class="sesion cuenta" href="mis-rutinas.html" hidden>Volver a Mis rutinas</a>
+    <a class="marca" href="index.html"><img class="logo-marca-cliente" src="assets/img/favicon.svg" alt="">Marianitas Fitness</a>
+    <button id="salir-rutina-online" class="sesion cuenta" type="button" hidden>Cerrar sesión</button>
   </header>
   <main class="contenedor vista-rutina">
     <header class="cabecera-admin">
-      <h1>Tu rutina semanal</h1>
+      <h1 id="titulo-rutina-deportista">Tu rutina semanal</h1>
       <p id="nombre-deportista"></p>
+      <p id="duracion-rutina-deportista"></p>
+      <p id="inicio-rutina-deportista"></p>
+      <p id="fin-rutina-deportista"></p>
     </header>
     <p id="aviso-vista-rutina" class="aviso-vista-rutina" role="status"></p>
-    <button id="salir-rutina-online" class="sesion" type="button" hidden>Cerrar sesión</button>
+    <a id="volver-mis-rutinas" class="sesion" href="mis-rutinas.html" hidden>Volver a Mis rutinas</a>
     <section id="semana-deportista" aria-labelledby="titulo-dia-deportista" hidden>
       <fieldset class="selector-dias dias-deportista">
         <legend>Elige un día</legend>

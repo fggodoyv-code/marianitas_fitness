@@ -7,23 +7,25 @@
   <title>Administración | Marianitas Fitness</title>
   <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&amp;display=swap">
-  <link rel="stylesheet" href="assets/css/estilos.css?v=acceso-1">
+  <link rel="stylesheet" href="assets/css/estilos.css?v=seguimiento-2">
   <script src="https://accounts.google.com/gsi/client" async></script>
   <script src="app/comun/archivos-ejercicios.js" defer></script>
   <script src="app/comun/enlace-material.js" defer></script>
-  <script src="app/comun/registro-clientes.js" defer></script>
+  <script src="app/comun/registro-clientes.js?v=rutinas-2" defer></script>
+  <script src="app/comun/datos-rutina.js?v=seguimiento-1" defer></script>
   <script src="app/integraciones/supabase.js" defer></script>
   <script src="app/integraciones/gmail.js" defer></script>
   <script src="app/admin/menu.js" defer></script>
-  <script src="app/admin/resumen.js" defer></script>
+  <script src="app/admin/resumen.js?v=rutinas-2" defer></script>
   <script src="app/admin/ejercicios/base.js" defer></script>
   <script src="app/admin/ejercicios/filtro-corporal.js" defer></script>
   <script src="app/admin/ejercicios/vista-archivo.js" defer></script>
   <script src="app/admin/ejercicios/catalogo.js" defer></script>
-  <script src="app/admin/clientes/publicacion.js" defer></script>
+  <script src="app/admin/clientes/publicacion.js?v=fecha-inicio-1" defer></script>
   <script src="app/admin/clientes/rutina-semanal.js" defer></script>
-  <script src="app/admin/clientes/mensajes.js" defer></script>
-  <script src="app/admin/clientes/fichas.js" defer></script>
+  <script src="app/admin/clientes/mensajes.js?v=publicacion-2" defer></script>
+  <script src="app/admin/clientes/fichas.js?v=seguimiento-2" defer></script>
+  <script src="app/admin/clientes/gestion-rutinas.js?v=fecha-fin-1" defer></script>
   <script src="app/admin/acceso.js" defer></script>
 </head>
 <body>
@@ -84,6 +86,7 @@
                   <th scope="col">Objetivos específicos</th>
                   <th scope="col">Rutina</th>
                   <th scope="col">Vista previa</th>
+                  <th scope="col">Seguimiento</th>
                   <th scope="col">Acciones</th>
                 </tr>
               </thead>
@@ -107,9 +110,6 @@
               <label>Correo electrónico <input name="correo" type="email" maxlength="254"></label>
               <label>Teléfono (opcional) <input name="telefono" type="tel" maxlength="40"></label>
             </div>
-            <label>Enlace publicado de la rutina (opcional)
-              <input name="enlaceRutina" type="url" placeholder="https://" maxlength="2048">
-            </label>
             <p id="error-ficha" role="status"></p>
             <div class="acciones-dialogo">
               <button type="submit" class="accion">Guardar ficha</button>
@@ -134,9 +134,23 @@
             </div>
           </form>
         </dialog>
+        <dialog id="gestion-rutinas" class="dialogo-ficha" aria-labelledby="titulo-gestion-rutinas">
+          <h2 id="titulo-gestion-rutinas">Gestión de rutinas</h2>
+          <p id="nombre-gestion-rutinas"></p>
+          <ul id="lista-gestion-rutinas"></ul>
+          <p id="estado-gestion-rutinas" role="status"></p>
+          <button id="nueva-rutina-cliente" class="accion" type="button">+ Nueva rutina</button>
+          <form method="dialog"><button class="sesion" type="submit">Cerrar</button></form>
+        </dialog>
         <dialog id="rutina-cliente" class="dialogo-ficha" aria-labelledby="titulo-rutina-cliente">
           <h2 id="titulo-rutina-cliente">Rutina semanal</h2>
           <p id="nombre-rutina-cliente"></p>
+          <div class="formulario-gestion campos-cliente">
+            <label>Nombre de la rutina <input id="nombre-plan-rutina" maxlength="80"></label>
+            <label>Duración en semanas <input id="semanas-plan-rutina" type="number" min="1" step="1"></label>
+            <label>Fecha de inicio <input id="inicio-plan-rutina" type="date"></label>
+          </div>
+          <p id="fin-plan-rutina" role="status"></p>
           <section class="planificacion-rutina" aria-labelledby="titulo-planificacion-rutina">
             <div class="barra-fichas">
               <h3 id="titulo-planificacion-rutina">Planificación general</h3>

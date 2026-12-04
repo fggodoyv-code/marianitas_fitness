@@ -1,8 +1,6 @@
 function actualizarResumenClientes(clientes) {
   document.querySelector("#total-clientes-activos").textContent = clientes.length;
-  document.querySelector("#total-rutinas").textContent = clientes.filter(({ rutinaSemanal }) =>
-    Object.values(rutinaSemanal ?? {}).some((ejercicios) => Array.isArray(ejercicios) && ejercicios.length > 0)
-  ).length;
+  document.querySelector("#total-rutinas").textContent = clientes.flatMap(rutinasDeCliente).filter(hayEjerciciosEnRutina).length;
 }
 
 function actualizarResumenEjercicios(ejercicios) {

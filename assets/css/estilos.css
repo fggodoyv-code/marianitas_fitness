@@ -240,6 +240,17 @@ dialog::backdrop { background: #30122188; }
 #tabla-clientes th { min-width: 0; line-height: 1.25; }
 #tabla-clientes td { overflow-wrap: anywhere; }
 #tabla-clientes .columna-correo { min-width: 9.5rem; max-width: 17rem; }
+.luz-seguimiento {
+  display: block;
+  width: .85rem;
+  height: .85rem;
+  margin-inline: auto;
+  border: 1px solid #30122140;
+  border-radius: 50%;
+}
+.luz-seguimiento-verde { background: #22804b; }
+.luz-seguimiento-amarillo { background: #e3ad20; }
+.luz-seguimiento-rojo { background: #d32e4f; }
 #tabla-clientes .columna-telefono { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .enlace-ficha {
   padding: .25rem;
@@ -497,6 +508,74 @@ dialog::backdrop { background: #30122188; }
 .acceso-enlaces { margin-top: 1rem; font-size: .9rem; }
 .acceso-enlaces a { color: var(--rosa); }
 .lista-mis-rutinas { display: grid; gap: .75rem; padding: 0; list-style: none; }
+.logo-marca-cliente { flex: none; width: clamp(2.75rem, 7vw, 4.35rem); height: auto; }
+.panel-deportista { max-width: 64rem; }
+.cabecera-deportista {
+  display: flex;
+  align-items: center;
+  gap: .8rem;
+  padding: .85rem clamp(1rem, 3vw, 1.4rem);
+  border-radius: 1rem;
+}
+.cabecera-deportista h1 { font-size: clamp(1.65rem, 4vw, 2.35rem); }
+.icono-cabecera-deportista {
+  display: grid;
+  place-items: center;
+  width: 2.65rem;
+  aspect-ratio: 1;
+  flex: none;
+  background: #fff9fc;
+  border: 1px solid #f4d1e0;
+  border-radius: .75rem;
+  font: 1.15rem/1 "Segoe UI Emoji", "Apple Color Emoji", sans-serif;
+}
+.estado-deportista { color: var(--texto-suave); }
+.estado-deportista:empty { display: none; }
+.panel-deportista .lista-mis-rutinas {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+  gap: .85rem;
+  margin-top: .9rem;
+}
+.tarjeta-mis-rutinas {
+  display: grid;
+  grid-template-rows: auto auto auto 1fr auto;
+  gap: .65rem;
+  padding: 1rem;
+  border-top: 3px solid #e792b8;
+  box-shadow: 0 .4rem 1.2rem #a518580d;
+}
+.tarjeta-mis-rutinas h2, .tarjeta-mis-rutinas p { margin: 0; overflow-wrap: anywhere; }
+.tarjeta-mis-rutinas h2 { font-size: 1.3rem; line-height: 1.2; }
+.tarjeta-mis-rutinas .accion { justify-self: start; }
+.datos-tarjeta-rutina { display: grid; gap: .2rem; padding: .55rem .7rem; border-radius: .65rem; background: #fff0f6; }
+.fecha-tarjeta-rutina { color: var(--texto-suave); font-size: .9rem; }
+.dias-plan-cliente { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .25rem; list-style: none; margin: 0; padding: 0; }
+.dias-plan-cliente li {
+  display: grid;
+  place-items: center;
+  min-height: 2.15rem;
+  border: 1px solid #f1d8e4;
+  border-radius: .55rem;
+  color: var(--texto-suave);
+}
+.dias-plan-cliente .dia-entrenamiento { background: #f9dcea; color: var(--rosa); font-weight: 700; }
+.dias-plan-cliente [aria-current="date"] { border-color: var(--rosa); }
+.dias-plan-cliente .dia-entrenamiento[aria-current="date"] { background: var(--rosa); color: white; }
+.boton-perfil-cliente { gap: .5rem; }
+.boton-perfil-cliente[hidden] { display: none; }
+.boton-perfil-cliente img { width: 1.55rem; height: 1.55rem; border-radius: 50%; object-fit: cover; }
+#perfil-cliente { width: min(34rem, calc(100% - 2rem)); }
+.cabecera-perfil { justify-content: space-between; margin-bottom: 1rem; }
+.cabecera-perfil h2, #perfil-cliente form p { margin: 0; }
+#perfil-cliente form p:empty { display: none; }
+#formulario-foto-perfil, .contrasena-perfil { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid #f4d1e0; }
+.contrasena-perfil summary { cursor: pointer; color: var(--rosa); }
+.contrasena-perfil form { margin-top: .75rem; }
+#gestion-rutinas { width: min(36rem, calc(100% - 2rem)); }
+#lista-gestion-rutinas { display: grid; gap: .65rem; list-style: none; padding: 0; }
+#lista-gestion-rutinas li { padding: .75rem; border: 1px solid #f4d1e0; border-radius: .7rem; }
+#lista-gestion-rutinas p { margin: .2rem 0; color: var(--texto-suave); }
+#gestion-rutinas form { display: inline; margin-inline-start: .5rem; }
 #panel-administrador[hidden], #formulario-acceso[hidden], #formulario-confirmacion[hidden],
 #lista-mis-rutinas[hidden], #cerrar-sesion-cliente[hidden], #cerrar-sesion-admin[hidden],
 #activar-cuenta-solicitud[hidden] { display: none; }

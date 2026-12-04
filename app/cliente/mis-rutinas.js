@@ -3,6 +3,23 @@ const listaMisRutinas = document.querySelector("#lista-mis-rutinas");
 const cerrarSesionCliente = document.querySelector("#cerrar-sesion-cliente");
 let servicioMisRutinas;
 
+function mostrarDiasPlanCliente(semana, hoy) {
+  const lista = document.createElement("ul");
+  lista.className = "dias-plan-cliente";
+  lista.setAttribute("aria-label", "Días de entrenamiento");
+  for (const [dia, nombre] of diasDeportista) {
+    const casilla = document.createElement("li");
+    const entrena = diaConEntrenamiento(semana, dia);
+    casilla.classList.toggle("dia-entrenamiento", entrena);
+    if (dia === hoy) casilla.setAttribute("aria-current", "date");
+    casilla.title = `${nombre}: ${entrena ? "Entrenamiento" : "Sin entrenamiento"}`;
+    casilla.setAttribute("aria-label", casilla.title);
+    casilla.textContent = nombre.slice(0, 2);
+    lista.append(casilla);
+  }
+  return lista;
+}
+
 async function cargarMisRutinas() {
   listaMisRutinas.hidden = true;
   listaMisRutinas.replaceChildren();
@@ -15,8 +32,9 @@ async function cargarMisRutinas() {
       return;
     }
     cerrarSesionCliente.hidden = false;
+    cargarPerfilCliente(servicioMisRutinas, data.user);
     const resultado = await servicioMisRutinas.from("rutinas_publicadas")
-      .select("numero,actualizado").eq("correo", data.user.email.toLowerCase())
+      .select("numero,actualizado,semana").eq("correo", data.user.email.toLowerCase())
       .order("actualizado", { ascending: false });
     if (resultado.error) throw resultado.error;
     if (!resultado.data.length) {
@@ -24,18 +42,30 @@ async function cargarMisRutinas() {
       return;
     }
     const fechaRutina = new Intl.DateTimeFormat("es-CL", { dateStyle: "long" });
+    const [hoy] = diaActualRutina();
     for (const rutina of resultado.data) {
+      const plan = rutina.semana?._plan;
       const fila = document.createElement("li");
-      fila.className = "panel";
+      fila.className = "panel tarjeta-mis-rutinas";
       const titulo = document.createElement("h2");
-      titulo.textContent = `Rutina semanal · ${rutina.numero}`;
+      titulo.textContent = plan?.titulo || `Rutina semanal · ${rutina.numero}`;
       const fecha = document.createElement("p");
       fecha.textContent = `Actualizada el ${fechaRutina.format(new Date(rutina.actualizado))}`;
       const enlace = document.createElement("a");
       enlace.href = "rutina-cliente.html?numero=" + encodeURIComponent(rutina.numero);
       enlace.className = "accion";
       enlace.textContent = "Ver rutina";
-      fila.append(titulo, fecha, enlace);
+      const duracion = document.createElement("p");
+      duracion.textContent = `Duración: ${duracionRutina(plan?.semanas)}`;
+      const inicio = document.createElement("p");
+      inicio.textContent = `Inicio: ${fechaInicioRutina(plan?.inicio)}`;
+      const datos = document.createElement("div");
+      datos.className = "datos-tarjeta-rutina";
+      const fin = document.createElement("p");
+      fin.textContent = `Fin de rutina: ${fechaFinRutina(plan?.inicio, plan?.semanas)}`;
+      datos.append(duracion, inicio, fin);
+      fecha.className = "fecha-tarjeta-rutina";
+      fila.append(titulo, datos, mostrarDiasPlanCliente(rutina.semana, hoy), fecha, enlace);
       listaMisRutinas.append(fila);
     }
     estadoMisRutinas.textContent = "";

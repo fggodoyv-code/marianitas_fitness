@@ -58,8 +58,7 @@ if (modoAdmin) {
 formularioAcceso.addEventListener("submit", async (evento) => {
   evento.preventDefault();
   const password = formularioAcceso.elements.clave.value;
-  // Los rangos corresponden a los símbolos ASCII admitidos por Supabase.
-  if (modoRegistro && (Array.from(password).length < 6 || !/[\x21-\x2f\x3a-\x40\x5b-\x60\x7b-\x7e]/.test(password))) {
+  if (modoRegistro && !contrasenaClienteValida(password)) {
     estadoAcceso.textContent = "La contraseña debe tener al menos 6 caracteres y un símbolo como !, @ o #.";
     formularioAcceso.elements.clave.focus();
     return;
@@ -72,7 +71,18 @@ formularioAcceso.addEventListener("submit", async (evento) => {
     const servicio = await obtenerSupabaseRutinas(rolAcceso);
     if (modoRegistro) {
       if (!correoSolicitud || email !== correoSolicitud) throw new Error("Vuelve a la solicitud para activar la cuenta con tu correo registrado.");
-      const resultado = await servicio.auth.signUp({ email, password });
+      let ficha;
+      try {
+        ficha = leerClientes().reverse().find((cliente) =>
+          (cliente.correo ?? cliente.solicitud?.correo)?.trim().toLowerCase() === email
+        );
+      } catch {
+        // La cuenta se puede registrar aunque el navegador ya no tenga la ficha de solicitud.
+      }
+      const resultado = await servicio.auth.signUp({
+        email, password,
+        options: { data: { telefono: ficha?.telefono, nacimiento: ficha?.nacimiento } },
+      });
       if (resultado.error) throw new Error("No se pudo crear la cuenta. Revisa los datos o intenta iniciar sesión.");
       if (resultado.data.session) {
         await servicio.auth.signOut({ scope: "local" });

@@ -1,7 +1,3 @@
-const diasDeportista = [
-  ["lunes", "Lunes"], ["martes", "Martes"], ["miercoles", "Miércoles"], ["jueves", "Jueves"],
-  ["viernes", "Viernes"], ["sabado", "Sábado"], ["domingo", "Domingo"],
-];
 const semanaEjemplo = {
   lunes: [
     { nombre: "Remo en polea", equipo: "Polea", series: "3", repeticiones: "10", peso: "Cómodo", descansoSegundos: "45",
@@ -131,8 +127,11 @@ function mostrarDiaDeportista(clave, nombre) {
 
 function mostrarRutinaDeportista() {
   const identificador = new URLSearchParams(location.search).get("rutina");
-  const cliente = identificador ? leerClientes().find((ficha) => ficha.idRutina === identificador) : null;
-  if (identificador && !cliente?.rutinaSemanal) {
+  const cliente = identificador
+    ? leerClientes().find((ficha) => rutinasDeCliente(ficha).some((rutina) => rutina.idRutina === identificador))
+    : null;
+  const rutina = cliente && rutinasDeCliente(cliente).find((plan) => plan.idRutina === identificador);
+  if (identificador && !rutina) {
     avisoVistaRutina.textContent = "Esta rutina no está disponible en este navegador.";
     return;
   }
@@ -140,14 +139,18 @@ function mostrarRutinaDeportista() {
     ? [cliente.nombres, cliente.paterno, cliente.materno].filter(Boolean).join(" ")
     : "Marianitas Fitness";
   avisoVistaRutina.textContent = cliente ? "Vista previa local de la rutina guardada." : "Rutina de ejemplo";
-  pintarRutinaDeportista(nombre, cliente?.rutinaSemanal ?? semanaEjemplo);
+  pintarRutinaDeportista(nombre, rutina ? { ...rutina.rutinaSemanal, _plan: rutina } : semanaEjemplo);
 }
 
 function pintarRutinaDeportista(nombreCliente, semana) {
   rutinaDeportista = semana;
   document.querySelector("#nombre-deportista").textContent = nombreCliente;
+  document.querySelector("#titulo-rutina-deportista").textContent = semana._plan?.titulo || "Tu rutina semanal";
+  document.querySelector("#duracion-rutina-deportista").textContent = `Duración: ${duracionRutina(semana._plan?.semanas)}`;
+  document.querySelector("#inicio-rutina-deportista").textContent = `Inicio: ${fechaInicioRutina(semana._plan?.inicio)}`;
+  document.querySelector("#fin-rutina-deportista").textContent = `Fin de rutina: ${fechaFinRutina(semana._plan?.inicio, semana._plan?.semanas)}`;
   selectorDiasDeportista.replaceChildren();
-  const [primerDia, primerNombre] = diasDeportista.find(([dia]) => rutinaDeportista[dia]?.length) ?? diasDeportista[0];
+  const [primerDia, primerNombre] = diaActualRutina();
   for (const [dia, nombre] of diasDeportista) {
     const etiqueta = document.createElement("label");
     const opcion = document.createElement("input");

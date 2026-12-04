@@ -1,5 +1,15 @@
 const claveClientes = "marianitas_fitness.clientes";
 
+function rutinasDeCliente(cliente) {
+  if (Array.isArray(cliente.rutinas)) return cliente.rutinas;
+  const { rutinaSemanal, idRutina, numeroRutina, enlaceRutina } = cliente;
+  return rutinaSemanal ? [{ titulo: "Rutina 1", rutinaSemanal, idRutina, numeroRutina, enlaceRutina }] : [];
+}
+
+function hayEjerciciosEnRutina(rutina) {
+  return Object.values(rutina.rutinaSemanal ?? {}).some((dia) => Array.isArray(dia) && dia.length > 0);
+}
+
 function fechaActual() {
   const hoy = new Date();
   return [hoy.getFullYear(), hoy.getMonth() + 1, hoy.getDate()]

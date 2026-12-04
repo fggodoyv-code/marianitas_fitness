@@ -79,24 +79,24 @@ async function publicarSemanaRutina(cliente) {
     origen: cliente.idRutina,
     correo: cliente.correo,
     nombre: [cliente.nombres, cliente.paterno, cliente.materno].filter(Boolean).join(" "),
-    semana,
+    semana: { ...semana, _plan: { titulo: cliente.titulo, semanas: cliente.semanas, inicio: cliente.inicio } },
     actualizado: new Date().toISOString(),
   }, { onConflict: "origen" }).select("numero").single();
   if (error || !data?.numero) throw new Error("No se pudo publicar la rutina. Revisa las tablas y permisos de Supabase.");
   return data.numero;
 }
 
-async function retirarSemanaRutina(cliente) {
+async function retirarSemanaRutina(rutinas) {
   const servicio = administradorRutinas ?? await obtenerSupabaseRutinas("administrador");
   const rol = await servicio.rpc("es_admin_marianitas");
   if (rol.error || !rol.data) throw new Error("Conecta el almacenamiento antes de retirar la rutina publicada.");
-  const { error } = await servicio.from("rutinas_publicadas").delete().eq("origen", cliente.idRutina);
+  const { error } = await servicio.from("rutinas_publicadas").delete().in("origen", rutinas.map((rutina) => rutina.idRutina));
   if (error) throw new Error("No se pudo retirar la rutina publicada.");
 }
 
-async function cambiarAccesoRutina(cliente, correo) {
+async function cambiarAccesoRutina(rutinas, correo) {
   const servicio = administradorRutinas ?? await obtenerSupabaseRutinas("administrador");
   const { data, error } = await servicio.from("rutinas_publicadas")
-    .update({ correo }).eq("origen", cliente.idRutina).select("numero").maybeSingle();
-  if (error || !data) throw new Error("Conecta el almacenamiento como administrador para cambiar el correo de esta rutina publicada.");
+    .update({ correo }).in("origen", rutinas.map((rutina) => rutina.idRutina)).select("numero");
+  if (error || data?.length !== rutinas.length) throw new Error("Conecta el almacenamiento como administrador para cambiar el correo de las rutinas publicadas.");
 }

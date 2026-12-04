@@ -65,7 +65,7 @@ function actualizarCanalRutina() {
   botonAbrirEnvioRutina.disabled = !hayRutina || !rutinaParaCorreo.enlace;
   estadoCorreoRutina.textContent = !hayRutina
     ? "Guarda al menos un ejercicio en la rutina de este cliente antes de enviarla."
-    : rutinaParaCorreo.enlace ? "" : "Agrega el enlace publicado de la rutina desde el lápiz de la ficha del cliente.";
+    : rutinaParaCorreo.enlace ? "" : "Abre y guarda la rutina para generar el enlace antes de compartirla.";
 }
 
 function abrirCorreoRutina(nombre, correo, telefono, semana, enlaceRutina) {

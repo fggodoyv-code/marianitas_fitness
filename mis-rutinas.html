@@ -6,20 +6,70 @@
   <title>Mis rutinas | Marianitas Fitness</title>
   <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&amp;display=swap">
-  <link rel="stylesheet" href="assets/css/estilos.css?v=acceso-1">
+  <link rel="stylesheet" href="assets/css/estilos.css?v=tarjetas-rutina-1">
   <script src="app/integraciones/supabase.js" defer></script>
-  <script src="app/cliente/mis-rutinas.js?v=acceso-2" defer></script>
+  <script src="app/comun/datos-rutina.js?v=dias-rutina-1" defer></script>
+  <script src="app/comun/registro-clientes.js" defer></script>
+  <script src="app/comun/contrasena.js" defer></script>
+  <script src="app/cliente/perfil.js" defer></script>
+  <script src="app/cliente/mis-rutinas.js?v=dias-rutina-1" defer></script>
 </head>
 <body>
   <header class="barra contenedor">
-    <a class="marca" href="index.html">Marianitas Fitness</a>
-    <a class="sesion cuenta" href="index.html">Volver al inicio</a>
-    <button id="cerrar-sesion-cliente" class="sesion" type="button" hidden>Cerrar sesión</button>
+    <a class="marca" href="index.html"><img class="logo-marca-cliente" src="assets/img/favicon.svg" alt="">Marianitas Fitness</a>
+    <div class="cuenta acciones-dialogo">
+      <button id="abrir-perfil-cliente" class="sesion boton-perfil-cliente" type="button" hidden>
+        <img id="miniatura-perfil-cliente" alt="" hidden>Gestionar perfil
+      </button>
+      <button id="cerrar-sesion-cliente" class="sesion" type="button" hidden>Cerrar sesión</button>
+    </div>
   </header>
-  <main class="contenedor vista-rutina">
-    <header class="cabecera-admin"><h1>Mis rutinas</h1></header>
-    <p id="estado-mis-rutinas" role="status">Comprobando acceso…</p>
+  <main class="contenedor panel-deportista">
+    <header class="cabecera-admin cabecera-deportista">
+      <span class="icono-cabecera-deportista" aria-hidden="true">🏋️</span>
+      <h1>Mis rutinas</h1>
+    </header>
+    <p id="estado-mis-rutinas" class="estado-deportista" role="status">Comprobando acceso…</p>
     <ul id="lista-mis-rutinas" class="lista-mis-rutinas" hidden></ul>
   </main>
+  <dialog id="perfil-cliente" class="dialogo-ficha" aria-labelledby="titulo-perfil-cliente">
+    <div class="acciones-dialogo cabecera-perfil">
+      <h2 id="titulo-perfil-cliente">Mi perfil</h2>
+      <button id="cerrar-perfil-cliente" class="sesion" type="button">Cerrar</button>
+    </div>
+    <form id="formulario-perfil-cliente" method="post" class="formulario-gestion">
+      <label class="campo-mensaje">Correo de la cuenta <input name="correo" type="email" readonly></label>
+      <div class="campos-cliente">
+        <label>Teléfono (opcional) <input name="telefono" type="tel" autocomplete="tel" maxlength="40"></label>
+        <label>Fecha de nacimiento (opcional) <input name="nacimiento" type="date" autocomplete="bday"></label>
+      </div>
+      <button class="accion" type="submit">Guardar datos</button>
+      <p role="status" id="estado-datos-perfil"></p>
+    </form>
+    <form id="formulario-foto-perfil" method="post" class="formulario-gestion">
+      <label class="campo-mensaje">Foto de perfil
+        <input name="foto" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="ayuda-foto-perfil" required>
+      </label>
+      <p id="ayuda-foto-perfil">JPG, PNG o WebP de hasta 3 MB.</p>
+      <button class="accion" type="submit">Guardar foto</button>
+      <p role="status" id="estado-foto-perfil"></p>
+    </form>
+    <details class="contrasena-perfil">
+      <summary>Cambiar contraseña</summary>
+      <form id="formulario-clave-perfil" method="post" class="formulario-gestion">
+        <label class="campo-mensaje">Contraseña actual
+          <input name="actual" type="password" autocomplete="current-password" required>
+        </label>
+        <label class="campo-mensaje">Nueva contraseña
+          <input name="nueva" type="password" autocomplete="new-password" minlength="6" required>
+        </label>
+        <label class="campo-mensaje">Repite la nueva contraseña
+          <input name="repetida" type="password" autocomplete="new-password" minlength="6" required>
+        </label>
+        <button class="accion" type="submit">Cambiar contraseña</button>
+        <p role="status" id="estado-clave-perfil"></p>
+      </form>
+    </details>
+  </dialog>
 </body>
 </html>
