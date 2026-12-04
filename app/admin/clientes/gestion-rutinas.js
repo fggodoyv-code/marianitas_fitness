@@ -35,6 +35,7 @@ function mostrarGestionRutinas() {
     listaGestionRutinas.append(item);
     return;
   }
+  const hoy = fechaActualEnChile();
   rutinas.forEach((rutina, indice) => {
     const item = document.createElement("li");
     const titulo = document.createElement("strong");
@@ -58,7 +59,12 @@ function mostrarGestionRutinas() {
         })
       );
     }
-    item.append(titulo, detalle, acciones);
+    const cabecera = document.createElement("div");
+    cabecera.className = "titulo-seguimiento-rutina";
+    cabecera.append(titulo);
+    const estado = estadoFinRutina([rutina], hoy);
+    if (estado) cabecera.append(luzFinRutina(estado));
+    item.append(cabecera, detalle, acciones);
     listaGestionRutinas.append(item);
   });
 }

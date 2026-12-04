@@ -11,6 +11,7 @@ const avisoVistaRutina = document.querySelector("#aviso-vista-rutina");
 const selectorDiasDeportista = document.querySelector("#dias-deportista");
 let rutinaDeportista;
 let servicioRutinaDeportista;
+let contextoEntrenamiento;
 
 function textoRutina(etiqueta, texto, clase) {
   const nodo = document.createElement(etiqueta);
@@ -79,11 +80,14 @@ function adjuntarMedioRutina(tarjeta, ejercicio) {
 function crearTarjetaRutina(ejercicio) {
   const tarjeta = document.createElement("li");
   tarjeta.className = "panel tarjeta-ejercicio-rutina";
-  const cabecera = document.createElement("div");
+  const detalle = document.createElement("details");
+  const cabecera = document.createElement("summary");
   cabecera.className = "cabecera-tarjeta-rutina";
   cabecera.append(textoRutina("h3", ejercicio.nombre));
   if (ejercicio.equipo) cabecera.append(textoRutina("span", ejercicio.equipo));
-  tarjeta.append(cabecera);
+  const contenido = document.createElement("div");
+  detalle.append(cabecera, contenido);
+  tarjeta.append(detalle);
 
   const descanso = [
     ejercicio.descansoMinutos && `${ejercicio.descansoMinutos} min`,
@@ -101,20 +105,20 @@ function crearTarjetaRutina(ejercicio) {
       metrica.append(textoRutina("dt", etiqueta), textoRutina("dd", valor));
       datos.append(metrica);
     }
-    tarjeta.append(datos);
+    contenido.append(datos);
   }
-  if (ejercicio.notas) tarjeta.append(textoRutina("h4", "Cómo hacerlo"), textoRutina("p", ejercicio.notas, "indicacion-rutina"));
+  if (ejercicio.notas) contenido.append(textoRutina("h4", "Cómo hacerlo"), textoRutina("p", ejercicio.notas, "indicacion-rutina"));
   if (ejercicio.indicacion) {
     const indicacion = document.createElement("div");
     indicacion.className = "nota-personal-rutina";
     indicacion.append(textoRutina("h4", "Indicación para ti"), textoRutina("p", ejercicio.indicacion, "indicacion-rutina"));
-    tarjeta.append(indicacion);
+    contenido.append(indicacion);
   }
-  adjuntarMedioRutina(tarjeta, ejercicio);
-  return tarjeta;
+  adjuntarMedioRutina(contenido, ejercicio);
+  return { tarjeta, contenido };
 }
 
-function mostrarDiaDeportista(clave, nombre) {
+function mostrarDiaDeportista(clave, nombre, fechaRegistro = fechaRecienteDeEntrenamiento(clave)) {
   for (const medio of listaRutinaDeportista.querySelectorAll('img[src^="blob:"], video[src^="blob:"]')) {
     URL.revokeObjectURL(medio.src);
   }
@@ -122,8 +126,20 @@ function mostrarDiaDeportista(clave, nombre) {
   document.querySelector("#titulo-dia-deportista").textContent = nombre;
   document.querySelector("#cantidad-ejercicios-dia").textContent = `${ejercicios.length} ${ejercicios.length === 1 ? "ejercicio" : "ejercicios"}`;
   document.querySelector("#dia-deportista-vacio").hidden = ejercicios.length > 0;
-  listaRutinaDeportista.replaceChildren(...ejercicios.map(crearTarjetaRutina));
+  const tarjetas = ejercicios.map(crearTarjetaRutina);
+  listaRutinaDeportista.replaceChildren(...tarjetas.map(({ tarjeta }) => tarjeta));
+  if (contextoEntrenamiento) {
+    cargarRegistroDelDia(contextoEntrenamiento, clave, ejercicios, tarjetas.map(({ contenido }) => contenido), fechaRegistro);
+  }
 }
+
+fechaEntrenamiento.addEventListener("change", () => {
+  const fecha = interpretarFechaRutina(fechaEntrenamiento.value);
+  if (!fecha || fecha > fechaActualEnChile()) return;
+  const [dia, nombre] = diasDeportista[(fecha.getUTCDay() + 6) % 7];
+  selectorDiasDeportista.querySelector(`input[value="${dia}"]`).checked = true;
+  mostrarDiaDeportista(dia, nombre, fechaEntrenamiento.value);
+});
 
 function mostrarRutinaDeportista() {
   const identificador = new URLSearchParams(location.search).get("rutina");
@@ -135,16 +151,12 @@ function mostrarRutinaDeportista() {
     avisoVistaRutina.textContent = "Esta rutina no está disponible en este navegador.";
     return;
   }
-  const nombre = cliente
-    ? [cliente.nombres, cliente.paterno, cliente.materno].filter(Boolean).join(" ")
-    : "Marianitas Fitness";
   avisoVistaRutina.textContent = cliente ? "Vista previa local de la rutina guardada." : "Rutina de ejemplo";
-  pintarRutinaDeportista(nombre, rutina ? { ...rutina.rutinaSemanal, _plan: rutina } : semanaEjemplo);
+  pintarRutinaDeportista(rutina ? { ...rutina.rutinaSemanal, _plan: rutina } : semanaEjemplo);
 }
 
-function pintarRutinaDeportista(nombreCliente, semana) {
+function pintarRutinaDeportista(semana) {
   rutinaDeportista = semana;
-  document.querySelector("#nombre-deportista").textContent = nombreCliente;
   document.querySelector("#titulo-rutina-deportista").textContent = semana._plan?.titulo || "Tu rutina semanal";
   document.querySelector("#duracion-rutina-deportista").textContent = `Duración: ${duracionRutina(semana._plan?.semanas)}`;
   document.querySelector("#inicio-rutina-deportista").textContent = `Inicio: ${fechaInicioRutina(semana._plan?.inicio)}`;
@@ -184,13 +196,15 @@ async function abrirRutinaEnLinea(numero) {
     salir.hidden = false;
     volver.hidden = false;
     const resultado = await servicioRutinaDeportista.from("rutinas_publicadas")
-      .select("nombre,semana").eq("numero", numero).maybeSingle();
+      .select("semana").eq("numero", numero).maybeSingle();
     if (resultado.error || !resultado.data) {
       avisoVistaRutina.textContent = "Esta rutina no está disponible para el correo con el que iniciaste sesión.";
       return;
     }
     avisoVistaRutina.textContent = "";
-    pintarRutinaDeportista(resultado.data.nombre, resultado.data.semana);
+    contextoEntrenamiento = { servicio: servicioRutinaDeportista, numero, usuario: sesion.data.session.user.id };
+    document.querySelector("#controles-registro-entrenamiento").hidden = false;
+    pintarRutinaDeportista(resultado.data.semana);
   }
 
   salir.addEventListener("click", async () => {

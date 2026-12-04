@@ -7,13 +7,14 @@
   <title>Tu rutina semanal | Marianitas Fitness</title>
   <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&amp;display=swap">
-  <link rel="stylesheet" href="assets/css/estilos.css?v=perfil-1">
+  <link rel="stylesheet" href="assets/css/estilos.css?v=registro-por-serie-2">
   <script src="app/comun/registro-clientes.js?v=rutinas-2" defer></script>
-  <script src="app/comun/datos-rutina.js?v=dias-rutina-1" defer></script>
+  <script src="app/comun/datos-rutina.js?v=seguimiento-cliente-1" defer></script>
   <script src="app/comun/archivos-ejercicios.js" defer></script>
   <script src="app/comun/enlace-material.js" defer></script>
   <script src="app/integraciones/supabase.js" defer></script>
-  <script src="app/cliente/vista-rutina.js?v=dias-rutina-1" defer></script>
+  <script src="app/cliente/registro-entrenamiento.js?v=registro-por-serie-2" defer></script>
+  <script src="app/cliente/vista-rutina.js?v=ejercicios-plegables-1" defer></script>
 </head>
 <body>
   <header class="barra contenedor">
@@ -21,12 +22,16 @@
     <button id="salir-rutina-online" class="sesion cuenta" type="button" hidden>Cerrar sesión</button>
   </header>
   <main class="contenedor vista-rutina">
-    <header class="cabecera-admin">
-      <h1 id="titulo-rutina-deportista">Tu rutina semanal</h1>
-      <p id="nombre-deportista"></p>
-      <p id="duracion-rutina-deportista"></p>
-      <p id="inicio-rutina-deportista"></p>
-      <p id="fin-rutina-deportista"></p>
+    <header class="cabecera-admin portada-rutina-cliente">
+      <div class="titulo-rutina-cliente">
+        <span class="icono-cabecera-compacta" aria-hidden="true">🏋️</span>
+        <h1 id="titulo-rutina-deportista">Tu rutina semanal</h1>
+      </div>
+      <div class="fechas-rutina-cliente">
+        <p id="duracion-rutina-deportista"></p>
+        <p id="inicio-rutina-deportista"></p>
+        <p id="fin-rutina-deportista"></p>
+      </div>
     </header>
     <p id="aviso-vista-rutina" class="aviso-vista-rutina" role="status"></p>
     <a id="volver-mis-rutinas" class="sesion" href="mis-rutinas.html" hidden>Volver a Mis rutinas</a>
@@ -40,6 +45,13 @@
         <p id="cantidad-ejercicios-dia" role="status"></p>
       </div>
       <p id="dia-deportista-vacio" class="panel" hidden>Este día no tiene ejercicios programados.</p>
+      <div id="controles-registro-entrenamiento" class="formulario-gestion panel controles-rutina-cliente" hidden>
+        <label class="campo-mensaje" for="fecha-registro-entrenamiento">Fecha del entrenamiento
+          <input id="fecha-registro-entrenamiento" type="date">
+        </label>
+        <p>En cada ejercicio, anota las repeticiones y el peso de una serie y pulsa Guardar serie.</p>
+        <p id="estado-registro-entrenamiento" role="status"></p>
+      </div>
       <ol id="lista-rutina-deportista" class="lista-rutina-deportista"></ol>
     </section>
   </main>

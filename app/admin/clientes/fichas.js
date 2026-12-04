@@ -80,23 +80,9 @@ async function borrarCliente(cliente, indice) {
 }
 
 function mostrarSeguimientoCliente(celda, rutinas, hoy) {
-  const fechas = rutinas.filter(hayEjerciciosEnRutina)
-    .map((rutina) => calcularFinRutina(rutina.inicio, rutina.semanas))
-    .filter(Boolean)
-    .sort((a, b) => a - b);
-  if (!fechas.length) {
-    celda.textContent = "—";
-    return;
-  }
-  const fin = fechas.find((fecha) => fecha >= hoy) ?? fechas.at(-1);
-  const dias = (fin - hoy) / 86_400_000;
-  const color = dias >= 14 ? "verde" : dias >= 2 ? "amarillo" : "rojo";
-  const luz = document.createElement("span");
-  luz.className = `luz-seguimiento luz-seguimiento-${color}`;
-  luz.title = dias < 0 ? "Rutina terminada" : dias === 0 ? "Termina hoy" : dias === 1 ? "Termina mañana" : `Quedan ${dias} días`;
-  luz.setAttribute("role", "img");
-  luz.setAttribute("aria-label", luz.title);
-  celda.append(luz);
+  const estado = estadoFinRutina(rutinas, hoy);
+  if (estado) celda.append(luzFinRutina(estado));
+  else celda.textContent = "—";
 }
 
 function mostrarClientes() {

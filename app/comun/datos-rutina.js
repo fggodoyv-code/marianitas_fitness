@@ -30,6 +30,21 @@ function fechaFinRutina(inicio, semanas) {
   return mostrarFechaRutina(calcularFinRutina(inicio, semanas));
 }
 
+function estadoDiasRestantesRutina(dias) {
+  const color = dias >= 14 ? "verde" : dias >= 2 ? "amarillo" : "rojo";
+  const texto = dias < 0 ? "Rutina terminada" : dias === 0 ? "Termina hoy" : dias === 1 ? "Termina mañana" : `Quedan ${dias} días`;
+  return { color, texto };
+}
+
+function luzFinRutina(estado) {
+  const luz = document.createElement("span");
+  luz.className = `luz-seguimiento luz-seguimiento-${estado.color}`;
+  luz.title = estado.texto;
+  luz.setAttribute("role", "img");
+  luz.setAttribute("aria-label", estado.texto);
+  return luz;
+}
+
 function fechaActualEnChile(fecha = new Date()) {
   const partes = new Intl.DateTimeFormat("en-CA", {
     timeZone: "America/Santiago", year: "numeric", month: "2-digit", day: "2-digit",
@@ -49,5 +64,16 @@ function diaActualRutina(fecha = new Date()) {
 
 function diaConEntrenamiento(semana, dia) {
   return Array.isArray(semana?.[dia]) && semana[dia].length > 0;
+}
+
+function clavesEjerciciosRutina(dia, ejercicios) {
+  const ocurrencias = new Map();
+  return ejercicios.map((ejercicio) => {
+    if (ejercicio.idSeguimiento) return ejercicio.idSeguimiento;
+    const tipo = JSON.stringify([dia, ejercicio.nombre, ejercicio.equipo ?? ""]);
+    const ocurrencia = (ocurrencias.get(tipo) ?? 0) + 1;
+    ocurrencias.set(tipo, ocurrencia);
+    return tipo + ":" + ocurrencia;
+  });
 }
 

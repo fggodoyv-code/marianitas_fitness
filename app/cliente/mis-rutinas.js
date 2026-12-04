@@ -43,12 +43,19 @@ async function cargarMisRutinas() {
     }
     const fechaRutina = new Intl.DateTimeFormat("es-CL", { dateStyle: "long" });
     const [hoy] = diaActualRutina();
+    const fechaHoy = fechaActualEnChile();
     for (const rutina of resultado.data) {
       const plan = rutina.semana?._plan;
       const fila = document.createElement("li");
       fila.className = "panel tarjeta-mis-rutinas";
+      const cabecera = document.createElement("div");
+      cabecera.className = "titulo-seguimiento-rutina";
       const titulo = document.createElement("h2");
       titulo.textContent = plan?.titulo || `Rutina semanal · ${rutina.numero}`;
+      const fechaFin = calcularFinRutina(plan?.inicio, plan?.semanas);
+      const seguimiento = fechaFin && estadoDiasRestantesRutina((fechaFin - fechaHoy) / 86_400_000);
+      if (seguimiento) cabecera.append(luzFinRutina(seguimiento));
+      cabecera.append(titulo);
       const fecha = document.createElement("p");
       fecha.textContent = `Actualizada el ${fechaRutina.format(new Date(rutina.actualizado))}`;
       const enlace = document.createElement("a");
@@ -62,10 +69,15 @@ async function cargarMisRutinas() {
       const datos = document.createElement("div");
       datos.className = "datos-tarjeta-rutina";
       const fin = document.createElement("p");
-      fin.textContent = `Fin de rutina: ${fechaFinRutina(plan?.inicio, plan?.semanas)}`;
+      fin.textContent = `Fin de rutina: ${mostrarFechaRutina(fechaFin)}`;
       datos.append(duracion, inicio, fin);
+      if (seguimiento) {
+        const plazo = document.createElement("p");
+        plazo.textContent = seguimiento.texto;
+        datos.append(plazo);
+      }
       fecha.className = "fecha-tarjeta-rutina";
-      fila.append(titulo, datos, mostrarDiasPlanCliente(rutina.semana, hoy), fecha, enlace);
+      fila.append(cabecera, datos, mostrarDiasPlanCliente(rutina.semana, hoy), fecha, enlace);
       listaMisRutinas.append(fila);
     }
     estadoMisRutinas.textContent = "";

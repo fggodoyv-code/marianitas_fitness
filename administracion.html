@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es">
+<html lang="es" class="pagina-administracion">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,30 +7,31 @@
   <title>Administración | Marianitas Fitness</title>
   <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&amp;display=swap">
-  <link rel="stylesheet" href="assets/css/estilos.css?v=seguimiento-2">
+  <link rel="stylesheet" href="assets/css/estilos.css?v=menu-estable-1">
   <script src="https://accounts.google.com/gsi/client" async></script>
   <script src="app/comun/archivos-ejercicios.js" defer></script>
   <script src="app/comun/enlace-material.js" defer></script>
   <script src="app/comun/registro-clientes.js?v=rutinas-2" defer></script>
-  <script src="app/comun/datos-rutina.js?v=seguimiento-1" defer></script>
+  <script src="app/comun/datos-rutina.js?v=luz-rutina-1" defer></script>
   <script src="app/integraciones/supabase.js" defer></script>
   <script src="app/integraciones/gmail.js" defer></script>
-  <script src="app/admin/menu.js" defer></script>
-  <script src="app/admin/resumen.js?v=rutinas-2" defer></script>
+  <script src="app/admin/menu.js?v=menu-estable-1" defer></script>
+  <script src="app/admin/clientes/seguimiento-rutinas.js?v=luz-rutina-1" defer></script>
+  <script src="app/admin/resumen.js?v=menu-estable-1" defer></script>
   <script src="app/admin/ejercicios/base.js" defer></script>
   <script src="app/admin/ejercicios/filtro-corporal.js" defer></script>
   <script src="app/admin/ejercicios/vista-archivo.js" defer></script>
   <script src="app/admin/ejercicios/catalogo.js" defer></script>
-  <script src="app/admin/clientes/publicacion.js?v=fecha-inicio-1" defer></script>
-  <script src="app/admin/clientes/rutina-semanal.js" defer></script>
+  <script src="app/admin/clientes/publicacion.js?v=seguimiento-cliente-1" defer></script>
+  <script src="app/admin/clientes/rutina-semanal.js?v=seguimiento-cliente-1" defer></script>
   <script src="app/admin/clientes/mensajes.js?v=publicacion-2" defer></script>
-  <script src="app/admin/clientes/fichas.js?v=seguimiento-2" defer></script>
-  <script src="app/admin/clientes/gestion-rutinas.js?v=fecha-fin-1" defer></script>
+  <script src="app/admin/clientes/fichas.js?v=semaforo-rutinas-1" defer></script>
+  <script src="app/admin/clientes/gestion-rutinas.js?v=semaforo-rutinas-1" defer></script>
   <script src="app/admin/acceso.js" defer></script>
 </head>
 <body>
   <header class="barra contenedor">
-    <a class="marca" href="index.html">Marianitas Fitness</a>
+    <a class="marca" href="index.html"><img class="logo-marca-cliente" src="assets/img/favicon.svg" alt="">Marianitas Fitness</a>
     <a class="sesion cuenta" href="index.html">Volver al inicio</a>
     <button id="cerrar-sesion-admin" class="sesion" type="button" hidden>Cerrar sesión</button>
   </header>
@@ -45,19 +46,33 @@
     </aside>
     <main class="contenido-gestion">
       <section id="resumen" data-vista aria-labelledby="titulo-resumen">
-        <header class="cabecera-admin">
+        <header class="cabecera-admin cabecera-compacta">
+          <span class="icono-cabecera-compacta" aria-hidden="true">📊</span>
           <h1 id="titulo-resumen">Resumen</h1>
         </header>
         <dl class="indicadores">
           <div class="panel"><dt>Clientes activos</dt><dd id="total-clientes-activos">0</dd></div>
           <div class="panel"><dt>Rutinas creadas</dt><dd id="total-rutinas">0</dd></div>
+          <div class="panel"><dt>Seguimiento de rutinas</dt><dd id="seguimiento-resumen">—</dd></div>
           <div class="panel"><dt>Ejercicios estándar</dt><dd id="total-ejercicios">0</dd></div>
         </dl>
+        <section class="panel" aria-labelledby="titulo-proximos-vencimientos">
+          <h2 id="titulo-proximos-vencimientos">Rutinas que terminan pronto <span id="total-rutinas-proximas">(0)</span></h2>
+          <p id="rutinas-proximas-vacias">Ninguna rutina termina en los próximos 13 días.</p>
+          <div id="tabla-rutinas-proximas" class="tabla-clientes" role="region" aria-labelledby="titulo-proximos-vencimientos" tabindex="0" hidden>
+            <table>
+              <thead>
+                <tr><th scope="col">Cliente</th><th scope="col">Rutina</th><th scope="col">Fin de rutina</th><th scope="col">Estado</th><th scope="col">Acciones</th></tr>
+              </thead>
+              <tbody id="filas-rutinas-proximas"></tbody>
+            </table>
+          </div>
+        </section>
       </section>
       <section id="clientes" data-vista aria-labelledby="titulo-clientes" hidden>
-        <header class="cabecera-admin">
+        <header class="cabecera-admin cabecera-compacta">
+          <span class="icono-cabecera-compacta" aria-hidden="true">👥</span>
           <h1 id="titulo-clientes">Mis Marianitas</h1>
-          <p>Aquí podrás consultar la información de cada cliente y su ficha de entrenamiento.</p>
         </header>
         <div class="panel bloque-gestion">
           <div class="barra-fichas">
@@ -237,9 +252,9 @@
         </dialog>
       </section>
       <section id="ejercicios" data-vista aria-labelledby="titulo-catalogo" hidden>
-        <header class="cabecera-admin">
+        <header class="cabecera-admin cabecera-compacta">
+          <span class="icono-cabecera-compacta" aria-hidden="true">🏋️</span>
           <h1 id="titulo-catalogo">Ejercicios</h1>
-          <p>Crea un catálogo de ejercicios para reutilizarlos al armar rutinas. Se guarda en este navegador.</p>
         </header>
         <section class="panel bloque-gestion" aria-labelledby="titulo-lista-ejercicios">
           <div class="barra-fichas">

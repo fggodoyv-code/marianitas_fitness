@@ -177,7 +177,11 @@ function mostrarDiaRutina() {
 }
 
 function abrirRutinaSemanal(nombre, rutina, guardar) {
-  agendaRutina = Object.fromEntries(diasRutina.map(({ value }) => [value, [...(rutina?.[value] ?? [])]]));
+  agendaRutina = Object.fromEntries(diasRutina.map(({ value }) => {
+    const ejercicios = rutina?.[value] ?? [];
+    const claves = clavesEjerciciosRutina(value, ejercicios);
+    return [value, ejercicios.map((ejercicio, indice) => ({ ...ejercicio, idSeguimiento: claves[indice] }))];
+  }));
   guardarRutinaSemanal = guardar;
   diasRutina[0].checked = true;
   document.querySelector("#nombre-rutina-cliente").textContent = nombre;
@@ -326,7 +330,9 @@ formularioPlanificacion.addEventListener("submit", (evento) => {
   const descansoSegundos = datos.get("descansoSegundos");
   const indicacion = datos.get("indicacion").trim();
   for (const dia of dias) {
-    agendaRutina[dia].push({ ...ejercicio, series, repeticiones, peso, descansoMinutos, descansoSegundos, indicacion });
+    agendaRutina[dia].push({
+      ...ejercicio, idSeguimiento: crypto.randomUUID(), series, repeticiones, peso, descansoMinutos, descansoSegundos, indicacion,
+    });
   }
   mostrarDiaRutina();
   formularioPlanificacion.reset();

@@ -54,8 +54,8 @@ async function publicarSemanaRutina(cliente) {
   for (const [dia, ejercicios] of Object.entries(cliente.rutinaSemanal)) {
     semana[dia] = [];
     for (const ejercicio of ejercicios) {
-      const { archivo, nombre, equipo, series, repeticiones, peso, descansoMinutos, descansoSegundos, notas, indicacion } = ejercicio;
-      const publicado = { nombre, equipo, series, repeticiones, peso, descansoMinutos, descansoSegundos, notas, indicacion };
+      const { archivo, idSeguimiento, nombre, equipo, series, repeticiones, peso, descansoMinutos, descansoSegundos, notas, indicacion } = ejercicio;
+      const publicado = { idSeguimiento, nombre, equipo, series, repeticiones, peso, descansoMinutos, descansoSegundos, notas, indicacion };
       const material = enlaceMaterial(ejercicio.material);
       if (material) publicado.material = material;
       if (archivo?.id) {

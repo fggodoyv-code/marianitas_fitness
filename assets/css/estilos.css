@@ -196,7 +196,9 @@ dialog::backdrop { background: #30122188; }
 #estado, #estado-ejercicios { color: var(--texto-suave); }
 #estado:empty, #estado-ejercicios:empty { margin: 0; }
 
-.gestion { display: grid; gap: 1rem; }
+.pagina-administracion { scrollbar-gutter: stable; }
+.gestion { display: grid; gap: 1rem; width: min(96rem, calc(100% - 2rem)); }
+.pagina-administracion .barra { width: min(96rem, calc(100% - 2rem)); }
 .contenido-gestion { min-width: 0; }
 .lateral nav { display: flex; flex-wrap: wrap; gap: .35rem; }
 .lateral a {
@@ -235,7 +237,6 @@ dialog::backdrop { background: #30122188; }
   vertical-align: middle;
 }
 .tabla-clientes th { background: #fff0f6; min-width: 5.5rem; }
-.gestion:has(#clientes:not([hidden])) { width: min(96rem, calc(100% - 2rem)); }
 #tabla-clientes th, #tabla-clientes td { padding-inline: .45rem; }
 #tabla-clientes th { min-width: 0; line-height: 1.25; }
 #tabla-clientes td { overflow-wrap: anywhere; }
@@ -251,6 +252,8 @@ dialog::backdrop { background: #30122188; }
 .luz-seguimiento-verde { background: #22804b; }
 .luz-seguimiento-amarillo { background: #e3ad20; }
 .luz-seguimiento-rojo { background: #d32e4f; }
+.titulo-seguimiento-rutina, #seguimiento-resumen { display: flex; align-items: center; gap: .55rem; }
+.titulo-seguimiento-rutina .luz-seguimiento, #seguimiento-resumen .luz-seguimiento { flex: none; margin-inline: 0; }
 #tabla-clientes .columna-telefono { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .enlace-ficha {
   padding: .25rem;
@@ -467,12 +470,19 @@ dialog::backdrop { background: #30122188; }
 #mapa-planificacion .mapa-cuerpo { width: 100%; height: 17rem; }
 
 .vista-rutina { max-width: 48rem; }
+.portada-rutina-cliente { padding: clamp(1rem, 4vw, 1.65rem); }
+.titulo-rutina-cliente { display: flex; align-items: center; gap: .75rem; }
+.titulo-rutina-cliente h1 { font-size: clamp(1.7rem, 5vw, 3rem); overflow-wrap: anywhere; }
+.fechas-rutina-cliente { display: flex; flex-wrap: wrap; gap: .35rem .5rem; margin-top: .75rem; }
+.fechas-rutina-cliente p { margin: 0; padding: .3rem .65rem; border-radius: .6rem; background: #fff8fb; }
+.fechas-rutina-cliente p:empty, .aviso-vista-rutina:empty { display: none; }
+#volver-mis-rutinas { margin-top: .75rem; text-decoration: none; }
 .aviso-vista-rutina { color: var(--texto-suave); }
 .dias-deportista { margin: 1.5rem 0; }
 .dias-deportista legend { font-weight: 600; }
 .dias-deportista .dias-semana { gap: .45rem; }
 .dias-deportista .dias-semana span { width: clamp(44px, 9vw, 56px); height: 44px; border-radius: .75rem; }
-.encabezado-dia, .cabecera-tarjeta-rutina {
+.encabezado-dia {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -482,8 +492,12 @@ dialog::backdrop { background: #30122188; }
 .encabezado-dia { margin-bottom: .7rem; }
 .encabezado-dia h2, .encabezado-dia p, .cabecera-tarjeta-rutina h3 { margin: 0; }
 .encabezado-dia p, .cabecera-tarjeta-rutina span { color: var(--texto-suave); }
+.cabecera-tarjeta-rutina { cursor: pointer; overflow-wrap: anywhere; }
+.cabecera-tarjeta-rutina::marker { color: var(--rosa); }
+.cabecera-tarjeta-rutina h3 { display: inline; }
+.cabecera-tarjeta-rutina span { margin-inline-start: .65rem; font-size: .9rem; }
 .lista-rutina-deportista { display: grid; gap: .85rem; margin: 0; padding-inline-start: 1.7rem; }
-.lista-rutina-deportista li::marker { color: var(--rosa); font-weight: 600; }
+.lista-rutina-deportista > li::marker { color: var(--rosa); font-weight: 600; }
 .tarjeta-ejercicio-rutina h4 { margin: .65rem 0 .2rem; }
 .metricas-rutina { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr)); gap: .45rem; margin: .85rem 0; }
 .metricas-rutina div { padding: .45rem .65rem; border-radius: .55rem; background: #fff0f6; }
@@ -500,6 +514,21 @@ dialog::backdrop { background: #30122188; }
 #estado-correo-rutina:empty, #estado-mensajes-rutina:empty { display: none; }
 #correo-rutina h2, #mensajes-rutina h2 { margin-top: 0; }
 #volver-mis-rutinas[hidden], #salir-rutina-online[hidden] { display: none; }
+#controles-registro-entrenamiento[hidden], #estado-registro-entrenamiento:empty,
+.registro-ejercicio p:empty { display: none; }
+#controles-registro-entrenamiento { margin-bottom: .85rem; }
+#controles-registro-entrenamiento input { max-width: 17rem; }
+.registro-ejercicio { margin-top: 1rem; }
+.series-registradas { margin: 0; padding-inline-start: 1.15rem; }
+.series-registradas:empty { display: none; }
+.series-registradas li { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; margin-bottom: .35rem; }
+.registro-ejercicio button[hidden] { display: none; }
+.registro-ejercicio fieldset { background: #fff4f9; }
+.registro-ejercicio legend { color: var(--rosa); font-weight: 700; }
+.controles-rutina-cliente { padding: .9rem 1rem; margin-bottom: .85rem; background: #fff9fc; }
+.controles-rutina-cliente input { max-width: 15rem; }
+.controles-rutina-cliente p { margin: 0; color: var(--texto-suave); }
+#controles-registro-entrenamiento[hidden], #estado-registro-entrenamiento:empty, .registro-ejercicio p:empty { display: none; }
 #correo-rutina { width: min(30rem, calc(100% - 2rem)); max-width: none; }
 #mensajes-rutina { width: min(38rem, calc(100% - 2rem)); max-width: none; }
 .campo-mensaje:not([hidden]) { display: grid; gap: .35rem; min-width: 0; }
@@ -510,15 +539,15 @@ dialog::backdrop { background: #30122188; }
 .lista-mis-rutinas { display: grid; gap: .75rem; padding: 0; list-style: none; }
 .logo-marca-cliente { flex: none; width: clamp(2.75rem, 7vw, 4.35rem); height: auto; }
 .panel-deportista { max-width: 64rem; }
-.cabecera-deportista {
+.cabecera-compacta {
   display: flex;
   align-items: center;
   gap: .8rem;
   padding: .85rem clamp(1rem, 3vw, 1.4rem);
   border-radius: 1rem;
 }
-.cabecera-deportista h1 { font-size: clamp(1.65rem, 4vw, 2.35rem); }
-.icono-cabecera-deportista {
+.cabecera-compacta h1 { font-size: clamp(1.65rem, 4vw, 2.35rem); }
+.icono-cabecera-compacta {
   display: grid;
   place-items: center;
   width: 2.65rem;
@@ -586,6 +615,7 @@ dialog::backdrop { background: #30122188; }
   .portada { grid-template-columns: 1fr 1fr; }
   .arte { margin-top: 0; }
   .gestion { grid-template-columns: 10rem minmax(0, 1fr); align-items: start; }
+  .lateral { position: sticky; top: 1rem; }
   .lateral nav { display: grid; }
 }
 

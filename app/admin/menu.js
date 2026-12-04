@@ -13,5 +13,18 @@ function mostrarVista() {
   }
 }
 
+function navegarVista(hash) {
+  if (location.hash !== hash) history.pushState(null, "", hash);
+  mostrarVista();
+}
+
+for (const enlace of enlaces) {
+  enlace.addEventListener("click", (evento) => {
+    if (evento.button !== 0 || evento.ctrlKey || evento.metaKey || evento.shiftKey || evento.altKey) return;
+    evento.preventDefault();
+    navegarVista(enlace.hash);
+  });
+}
+
 window.addEventListener("hashchange", mostrarVista);
 mostrarVista();
