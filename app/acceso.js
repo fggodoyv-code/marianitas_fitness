@@ -37,10 +37,10 @@ if (modoAdmin) {
   document.querySelector("#acceso-admin").hidden = true;
 } else if (modoRegistro) {
   document.querySelector("#titulo-acceso").textContent = "Activar mi cuenta";
-  document.querySelector("#ayuda-acceso").textContent = "Elige una contraseña de al menos 12 caracteres para la cuenta de tu solicitud.";
+  document.querySelector("#ayuda-acceso").textContent = "Elige una contraseña de al menos 6 caracteres con un símbolo como !, @ o #.";
   formularioAcceso.elements.correo.readOnly = true;
   formularioAcceso.elements.clave.autocomplete = "new-password";
-  formularioAcceso.elements.clave.minLength = 12;
+  formularioAcceso.elements.clave.minLength = 6;
   botonAcceso.textContent = "Activar mi cuenta";
   const volver = document.querySelector("#acceso-alterno");
   volver.href = "acceso.html";
@@ -53,10 +53,16 @@ if (modoAdmin) {
 
 formularioAcceso.addEventListener("submit", async (evento) => {
   evento.preventDefault();
+  const password = formularioAcceso.elements.clave.value;
+  // Los rangos corresponden a los símbolos ASCII admitidos por Supabase.
+  if (modoRegistro && (Array.from(password).length < 6 || !/[\x21-\x2f\x3a-\x40\x5b-\x60\x7b-\x7e]/.test(password))) {
+    estadoAcceso.textContent = "La contraseña debe tener al menos 6 caracteres y un símbolo como !, @ o #.";
+    formularioAcceso.elements.clave.focus();
+    return;
+  }
   botonAcceso.disabled = true;
   estadoAcceso.textContent = "Comprobando acceso…";
   const email = formularioAcceso.elements.correo.value.trim().toLowerCase();
-  const password = formularioAcceso.elements.clave.value;
   formularioAcceso.elements.clave.value = "";
   try {
     const servicio = await obtenerSupabaseRutinas(rolAcceso);
