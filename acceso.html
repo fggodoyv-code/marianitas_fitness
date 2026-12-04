@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Iniciar sesión | Marianitas Fitness</title>
+  <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&amp;display=swap">
+  <link rel="stylesheet" href="assets/css/estilos.css?v=acceso-1">
+  <script src="app/integraciones/supabase.js" defer></script>
+  <script src="app/acceso.js" defer></script>
+</head>
+<body>
+  <header class="barra contenedor"><a class="marca" href="index.html">Marianitas Fitness</a></header>
+  <main class="contenedor cuenta-acceso">
+    <section class="panel">
+      <h1 id="titulo-acceso">Iniciar sesión</h1>
+      <p id="ayuda-acceso">Usa el correo que registraste para ver tus rutinas.</p>
+      <form id="formulario-acceso" class="formulario-gestion" method="post">
+        <label class="campo-mensaje">Correo electrónico
+          <input name="correo" type="email" autocomplete="username" required>
+        </label>
+        <label class="campo-mensaje">Contraseña
+          <input name="clave" type="password" autocomplete="current-password" required>
+        </label>
+        <button class="accion" type="submit">Iniciar sesión</button>
+      </form>
+      <form id="formulario-confirmacion" class="formulario-gestion" method="post" hidden>
+        <label class="campo-mensaje">Código recibido
+          <input name="codigo" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" maxlength="10" required>
+        </label>
+        <button class="accion" type="submit">Confirmar correo</button>
+        <button class="sesion" id="reenviar-confirmacion" type="button">Reenviar código</button>
+      </form>
+      <p id="estado-acceso" role="status"></p>
+      <div class="acciones-dialogo acceso-enlaces">
+        <a id="acceso-alterno" href="?crear=1">Crear cuenta</a>
+        <a id="acceso-admin" href="?admin=1">Ingreso admin</a>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

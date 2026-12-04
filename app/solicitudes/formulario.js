@@ -1,5 +1,6 @@
 const formularioSolicitud = document.querySelector("#formulario-solicitud");
 const estadoSolicitud = document.querySelector("#estado-solicitud");
+const activarCuentaSolicitud = document.querySelector("#activar-cuenta-solicitud");
 const nacimientoSolicitud = formularioSolicitud.elements.nacimiento;
 const telefonoSolicitud = formularioSolicitud.elements.telefono;
 
@@ -135,5 +136,11 @@ formularioSolicitud.addEventListener("submit", (evento) => {
   actualizarCondicion();
   actualizarAlimentacion();
   estadoSolicitud.textContent = "Solicitud enviada con éxito.";
+  try {
+    sessionStorage.setItem("marianitas_fitness.correo-solicitud", correo.trim().toLowerCase());
+  } catch {
+    // El cliente puede escribir su correo manualmente en la pantalla de acceso.
+  }
+  activarCuentaSolicitud.hidden = false;
   estadoSolicitud.focus();
 });

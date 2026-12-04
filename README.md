@@ -17,6 +17,8 @@ Abre [el inicio local](http://127.0.0.1:8000/) o [el panel de administración](h
 | Sección | Archivos |
 | --- | --- |
 | Portada | [index.html](index.html) |
+| Acceso de clientes y administradores | [acceso.html](acceso.html) y [formulario de acceso](app/acceso.js) |
+| Mis rutinas | [mis-rutinas.html](mis-rutinas.html) y [listado del deportista](app/cliente/mis-rutinas.js) |
 | Solicitud de rutina | [solicitud.html](solicitud.html) y [su formulario](app/solicitudes/formulario.js) |
 | Menú y Resumen | [administracion.html](administracion.html), [menú](app/admin/menu.js) y [contadores](app/admin/resumen.js) |
 | Mis Marianitas | [Fichas, planificación, publicación y mensajes](app/admin/clientes/) |
@@ -32,7 +34,7 @@ Los HTML principales están en la raíz para conservar las direcciones que usa G
 
 - Las solicitudes, fichas y rutinas de trabajo se guardan en el navegador. Usa datos ficticios durante el desarrollo.
 - La versión pública se sirve desde `main` en GitHub Pages. [Abrir el sitio publicado](https://fggodoyv-code.github.io/marianitas_fitness/)
-- Para probar la publicación privada, crea primero el usuario administrador en Supabase Auth y ejecuta [supabase/rutinas.sql](supabase/rutinas.sql) en **SQL Editor**. Configura los correos de autenticación para entregar un código antes de probar el acceso del deportista.
+- Para entrar como administrador y probar la publicación privada, crea primero el usuario administrador en Supabase Auth y ejecuta [supabase/rutinas.sql](supabase/rutinas.sql) en **SQL Editor**. Mantén activa la confirmación de correo y configura las plantillas **Confirm sign up** y **Magic link or OTP** con `{{ .Token }}` antes de probar el acceso del deportista.
 - Para usar **Enviar Gmail**, abre el panel público desde el origen autorizado en Google y autoriza la cuenta remitente en el diálogo de Google.
 
 Consulta el [contexto del proyecto](docs/contexto.md) para entender el flujo y el estado de la integración.

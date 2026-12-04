@@ -7,7 +7,7 @@
   <title>Administración | Marianitas Fitness</title>
   <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&amp;display=swap">
-  <link rel="stylesheet" href="assets/css/estilos.css">
+  <link rel="stylesheet" href="assets/css/estilos.css?v=acceso-1">
   <script src="https://accounts.google.com/gsi/client" async></script>
   <script src="app/comun/archivos-ejercicios.js" defer></script>
   <script src="app/comun/enlace-material.js" defer></script>
@@ -24,13 +24,16 @@
   <script src="app/admin/clientes/rutina-semanal.js" defer></script>
   <script src="app/admin/clientes/mensajes.js" defer></script>
   <script src="app/admin/clientes/fichas.js" defer></script>
+  <script src="app/admin/acceso.js" defer></script>
 </head>
 <body>
   <header class="barra contenedor">
     <a class="marca" href="index.html">Marianitas Fitness</a>
     <a class="sesion cuenta" href="index.html">Volver al inicio</a>
+    <button id="cerrar-sesion-admin" class="sesion" type="button" hidden>Cerrar sesión</button>
   </header>
-  <div class="contenedor gestion">
+  <p id="estado-sesion-admin" class="contenedor" role="status">Comprobando acceso…</p>
+  <div id="panel-administrador" class="contenedor gestion" hidden>
     <aside class="lateral">
       <nav aria-label="Menú de administración">
         <a href="#resumen" aria-current="page"><span class="icono-menu" aria-hidden="true">📊</span>Resumen</a>
@@ -347,7 +350,7 @@
       </dialog>
       <dialog id="acceso-admin-rutinas" class="dialogo-ficha" aria-labelledby="titulo-acceso-admin-rutinas">
         <h2 id="titulo-acceso-admin-rutinas">Acceso de administrador</h2>
-        <form id="formulario-acceso-admin-rutinas" class="formulario-gestion">
+        <form id="formulario-acceso-admin-rutinas" class="formulario-gestion" method="post">
           <label class="campo-mensaje">Correo
             <input name="correo" type="email" value="marianitasfitness@gmail.com" autocomplete="username" required>
           </label>

@@ -492,6 +492,14 @@ dialog::backdrop { background: #30122188; }
 #correo-rutina { width: min(30rem, calc(100% - 2rem)); max-width: none; }
 #mensajes-rutina { width: min(38rem, calc(100% - 2rem)); max-width: none; }
 .campo-mensaje:not([hidden]) { display: grid; gap: .35rem; min-width: 0; }
+.cuenta-acceso { max-width: 34rem; }
+.cuenta-acceso h1 { font-size: clamp(2rem, 6vw, 3.5rem); }
+.acceso-enlaces { margin-top: 1rem; font-size: .9rem; }
+.acceso-enlaces a { color: var(--rosa); }
+.lista-mis-rutinas { display: grid; gap: .75rem; padding: 0; list-style: none; }
+#panel-administrador[hidden], #formulario-acceso[hidden], #formulario-confirmacion[hidden],
+#lista-mis-rutinas[hidden], #cerrar-sesion-cliente[hidden], #cerrar-sesion-admin[hidden],
+#activar-cuenta-solicitud[hidden] { display: none; }
 .campo-mensaje input, .campo-mensaje textarea { min-width: 0; }
 #error-ejercicio:empty { display: none; }
 
