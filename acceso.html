@@ -6,11 +6,11 @@
   <title>Iniciar sesión | Marianitas Fitness</title>
   <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&amp;display=swap">
-  <link rel="stylesheet" href="assets/css/estilos.css?v=acceso-1">
-  <script src="app/integraciones/supabase.js" defer></script>
+  <link rel="stylesheet" href="assets/css/estilos.css?v=primer-ingreso-1">
+  <script src="app/integraciones/supabase.js?v=primer-ingreso-1" defer></script>
   <script src="app/comun/registro-clientes.js" defer></script>
   <script src="app/comun/contrasena.js" defer></script>
-  <script src="app/acceso.js?v=solicitudes-1" defer></script>
+  <script src="app/acceso.js?v=primer-ingreso-1" defer></script>
 </head>
 <body>
   <header class="barra contenedor"><a class="marca" href="index.html">Marianitas Fitness</a></header>
@@ -33,6 +33,12 @@
         </label>
         <button class="accion" type="submit">Confirmar correo</button>
         <button class="sesion" id="reenviar-confirmacion" type="button">Reenviar código</button>
+      </form>
+      <form id="formulario-primera-clave" class="formulario-gestion" method="post" hidden>
+        <label class="campo-mensaje">Elige tu contraseña
+          <input name="clave" type="password" autocomplete="new-password" minlength="6" required>
+        </label>
+        <button class="accion" type="submit">Guardar contraseña y entrar</button>
       </form>
       <p id="estado-acceso" role="status"></p>
       <div class="acciones-dialogo acceso-enlaces">

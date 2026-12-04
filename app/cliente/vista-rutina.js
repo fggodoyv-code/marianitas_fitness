@@ -193,6 +193,10 @@ async function abrirRutinaEnLinea(numero) {
       location.replace("acceso.html?rutina=" + numero);
       return;
     }
+    if (sessionStorage.getItem("marianitas_fitness.primera-clave") === sesion.data.session.user.email?.toLowerCase()) {
+      location.replace("acceso.html?crear=1&rutina=" + numero);
+      return;
+    }
     salir.hidden = false;
     volver.hidden = false;
     const resultado = await servicioRutinaDeportista.from("rutinas_publicadas")

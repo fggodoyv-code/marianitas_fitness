@@ -31,6 +31,19 @@ function obtenerSupabaseRutinas(rol) {
   });
 }
 
+async function enviarCodigoPrimerIngreso(servicio, email, perfil) {
+  const { data, error } = await servicio.auth.signUp({
+    email,
+    password: `${crypto.randomUUID()}!`,
+    options: { data: { telefono: perfil?.telefono, nacimiento: perfil?.nacimiento } },
+  });
+  if (error) throw error;
+  if (data.session) {
+    await servicio.auth.signOut({ scope: "local" });
+    throw new Error("La confirmación de correo debe estar habilitada.");
+  }
+}
+
 function enlaceRutinaEnLinea(numero) {
   const raiz = new URL("./", location.href);
   if (raiz.protocol === "file:" || ["localhost", "127.0.0.1", "[::1]"].includes(raiz.hostname)) {

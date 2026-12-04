@@ -153,9 +153,14 @@ formularioSolicitud.addEventListener("submit", async (evento) => {
     sessionStorage.setItem("marianitas_fitness.perfil-solicitud", JSON.stringify({
       correo: ficha.correo, telefono: ficha.telefono, nacimiento: ficha.nacimiento,
     }));
-  } catch {
-    estadoSolicitud.textContent = "Solicitud enviada. Habilita el almacenamiento del navegador para activar tu cuenta.";
+    sessionStorage.removeItem("marianitas_fitness.codigo-solicitud");
+    const servicio = await obtenerSupabaseRutinas("cliente");
+    await enviarCodigoPrimerIngreso(servicio, ficha.correo, ficha);
+    sessionStorage.setItem("marianitas_fitness.codigo-solicitud", ficha.correo);
+    location.assign("acceso.html?crear=1");
     return;
+  } catch {
+    estadoSolicitud.textContent = "Solicitud enviada. Continúa para solicitar el código o ingresar con tu cuenta.";
   }
   activarCuentaSolicitud.hidden = false;
   estadoSolicitud.focus();

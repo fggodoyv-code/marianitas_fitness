@@ -31,6 +31,10 @@ async function cargarMisRutinas() {
       location.replace("acceso.html");
       return;
     }
+    if (sessionStorage.getItem("marianitas_fitness.primera-clave") === data.user.email.toLowerCase()) {
+      location.replace("acceso.html?crear=1");
+      return;
+    }
     cerrarSesionCliente.hidden = false;
     cargarPerfilCliente(servicioMisRutinas, data.user);
     const resultado = await servicioMisRutinas.from("rutinas_publicadas")

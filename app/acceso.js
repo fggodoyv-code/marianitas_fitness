@@ -7,11 +7,14 @@ const destinoCliente = /^[1-9][0-9]{0,9}$/.test(numeroRutinaAcceso)
   : "mis-rutinas.html";
 const formularioAcceso = document.querySelector("#formulario-acceso");
 const formularioConfirmacion = document.querySelector("#formulario-confirmacion");
+const formularioPrimeraClave = document.querySelector("#formulario-primera-clave");
 const estadoAcceso = document.querySelector("#estado-acceso");
 const botonAcceso = formularioAcceso.querySelector("button");
 const rolAcceso = modoAdmin ? "administrador" : "cliente";
 const reenviarConfirmacion = document.querySelector("#reenviar-confirmacion");
 const claveCorreoSolicitud = "marianitas_fitness.correo-solicitud";
+const claveCodigoSolicitud = "marianitas_fitness.codigo-solicitud";
+const clavePrimeraClave = "marianitas_fitness.primera-clave";
 let correoPorConfirmar;
 let correoSolicitud = "";
 
@@ -42,6 +45,26 @@ function mensajeEnvioConfirmacion(error, mensajeAlternativo) {
   return mensajeAlternativo;
 }
 
+function mostrarPrimeraClave() {
+  formularioConfirmacion.hidden = true;
+  formularioPrimeraClave.hidden = false;
+  document.querySelector("#titulo-acceso").textContent = "Crea tu contraseña";
+  document.querySelector("#ayuda-acceso").textContent = "Usa al menos 6 caracteres y un símbolo para tus próximos ingresos.";
+  estadoAcceso.textContent = "";
+  formularioPrimeraClave.elements.clave.focus();
+}
+
+function entrarComoCliente() {
+  try {
+    for (const clave of [claveCorreoSolicitud, claveCodigoSolicitud, clavePrimeraClave, "marianitas_fitness.perfil-solicitud"]) {
+      sessionStorage.removeItem(clave);
+    }
+  } catch {
+    // La sesión confirmada puede continuar aunque no se pueda limpiar el almacenamiento.
+  }
+  location.assign(destinoCliente);
+}
+
 if (modoAdmin) {
   document.querySelector("#titulo-acceso").textContent = "Ingreso admin";
   document.querySelector("#ayuda-acceso").textContent = "Acceso a la administración de Marianitas Fitness.";
@@ -50,63 +73,41 @@ if (modoAdmin) {
   volver.textContent = "Volver al ingreso de clientes";
   document.querySelector("#acceso-admin").hidden = true;
 } else if (modoRegistro) {
-  document.querySelector("#titulo-acceso").textContent = "Activar mi cuenta";
-  document.querySelector("#ayuda-acceso").textContent = "Elige una contraseña de al menos 6 caracteres con un símbolo como !, @ o #.";
-  formularioAcceso.elements.correo.readOnly = true;
-  formularioAcceso.elements.clave.autocomplete = "new-password";
-  formularioAcceso.elements.clave.minLength = 6;
-  botonAcceso.textContent = "Activar mi cuenta";
+  document.querySelector("#titulo-acceso").textContent = "Primer ingreso";
+  document.querySelector("#ayuda-acceso").textContent = "Ingresa el código de un solo uso y luego elige tu contraseña.";
+  formularioConfirmacion.querySelector('button[type="submit"]').textContent = "Validar código";
   const volver = document.querySelector("#acceso-alterno");
   volver.href = "acceso.html";
   volver.textContent = "Ya tengo cuenta";
-  if (!correoSolicitud) {
-    formularioAcceso.hidden = true;
-    location.replace("solicitud.html");
+  if (correoSolicitud) {
+    const enviado = sessionStorage.getItem(claveCodigoSolicitud) === correoSolicitud;
+    solicitarConfirmacion(correoSolicitud, enviado
+      ? `Revisa el código enviado a ${correoSolicitud}.`
+      : "Pulsa Enviar código para continuar.");
+    if (!enviado) reenviarConfirmacion.textContent = "Enviar código";
+    if (sessionStorage.getItem(clavePrimeraClave) === correoSolicitud) {
+      obtenerSupabaseRutinas("cliente").then((servicio) => servicio.auth.getSession()).then(({ data }) => {
+        if (data.session?.user.email === correoSolicitud) mostrarPrimeraClave();
+      }).catch(() => {});
+    }
+  } else {
+    location.replace("acceso.html");
   }
 }
 
 formularioAcceso.addEventListener("submit", async (evento) => {
   evento.preventDefault();
+  if (modoRegistro) return;
   const password = formularioAcceso.elements.clave.value;
-  if (modoRegistro && !contrasenaClienteValida(password)) {
-    estadoAcceso.textContent = "La contraseña debe tener al menos 6 caracteres y un símbolo como !, @ o #.";
-    formularioAcceso.elements.clave.focus();
-    return;
-  }
   botonAcceso.disabled = true;
   estadoAcceso.textContent = "Comprobando acceso…";
   const email = formularioAcceso.elements.correo.value.trim().toLowerCase();
   formularioAcceso.elements.clave.value = "";
   try {
     const servicio = await obtenerSupabaseRutinas(rolAcceso);
-    if (modoRegistro) {
-      if (!correoSolicitud || email !== correoSolicitud) throw new Error("Vuelve a la solicitud para activar la cuenta con tu correo registrado.");
-      let ficha;
-      try {
-        const perfil = JSON.parse(sessionStorage.getItem("marianitas_fitness.perfil-solicitud") ?? "null");
-        ficha = perfil?.correo === email ? perfil : leerClientes().reverse().find((cliente) =>
-          (cliente.correo ?? cliente.solicitud?.correo)?.trim().toLowerCase() === email
-        );
-      } catch {
-        // La cuenta se puede registrar aunque el navegador ya no tenga la ficha de solicitud.
-      }
-      const resultado = await servicio.auth.signUp({
-        email, password,
-        options: { data: { telefono: ficha?.telefono, nacimiento: ficha?.nacimiento } },
-      });
-      if (resultado.error) {
-        throw new Error(mensajeEnvioConfirmacion(resultado.error, "No se pudo crear la cuenta o enviar el código. Si ya creaste tu contraseña, intenta iniciar sesión."));
-      }
-      if (resultado.data.session) {
-        await servicio.auth.signOut({ scope: "local" });
-        throw new Error("El registro requiere que esté activada la confirmación de correo en Supabase.");
-      }
-      solicitarConfirmacion(email, "Revisa tu correo para confirmar tu cuenta. Si ya la confirmaste, elige Ya tengo cuenta.");
-      return;
-    }
     const resultado = await servicio.auth.signInWithPassword({ email, password });
     if (!modoAdmin && resultado.error?.code === "email_not_confirmed") {
-    solicitarConfirmacion(email, "Tu correo está pendiente de confirmación. Ingresa tu código o pide uno nuevo.");
+      solicitarConfirmacion(email, "Tu correo está pendiente de confirmación. Ingresa tu código o pide uno nuevo.");
       return;
     }
     if (resultado.error) throw new Error("No se pudo iniciar sesión. Revisa tu correo, contraseña y confirmación de correo.");
@@ -130,8 +131,15 @@ reenviarConfirmacion.addEventListener("click", async () => {
   reenviarConfirmacion.disabled = true;
   try {
     const servicio = await obtenerSupabaseRutinas("cliente");
-    const resultado = await servicio.auth.resend({ type: "signup", email: correoPorConfirmar });
-    if (resultado.error) throw resultado.error;
+    if (modoRegistro && sessionStorage.getItem(claveCodigoSolicitud) !== correoPorConfirmar) {
+      const perfil = JSON.parse(sessionStorage.getItem("marianitas_fitness.perfil-solicitud") ?? "null");
+      await enviarCodigoPrimerIngreso(servicio, correoPorConfirmar, perfil);
+      sessionStorage.setItem(claveCodigoSolicitud, correoPorConfirmar);
+      reenviarConfirmacion.textContent = "Reenviar código";
+    } else {
+      const resultado = await servicio.auth.resend({ type: "signup", email: correoPorConfirmar });
+      if (resultado.error) throw resultado.error;
+    }
     estadoAcceso.textContent = "Revisa tu bandeja de entrada y la carpeta de correo no deseado.";
   } catch (error) {
     estadoAcceso.textContent = mensajeEnvioConfirmacion(error, "No se pudo solicitar otro código. Inténtalo más tarde.");
@@ -151,15 +159,44 @@ formularioConfirmacion.addEventListener("submit", async (evento) => {
       email: correoPorConfirmar, token: formularioConfirmacion.elements.codigo.value, type: "email",
     });
     if (resultado.error || !resultado.data.session) throw new Error("No se pudo confirmar el código. Revísalo e inténtalo de nuevo.");
-    try {
-      sessionStorage.removeItem(claveCorreoSolicitud);
-      sessionStorage.removeItem("marianitas_fitness.perfil-solicitud");
-    } catch {
-      // La sesión confirmada puede continuar aunque no se pueda limpiar el correo local.
+    if (modoRegistro) {
+      sessionStorage.setItem(clavePrimeraClave, correoPorConfirmar);
+      mostrarPrimeraClave();
+    } else {
+      entrarComoCliente();
     }
-    location.assign(destinoCliente);
   } catch (error) {
     estadoAcceso.textContent = error.message;
+  } finally {
+    boton.disabled = false;
+  }
+});
+
+formularioPrimeraClave.addEventListener("submit", async (evento) => {
+  evento.preventDefault();
+  if (!modoRegistro || formularioPrimeraClave.hidden) return;
+  const entrada = formularioPrimeraClave.elements.clave;
+  if (!contrasenaClienteValida(entrada.value)) {
+    estadoAcceso.textContent = "Usa al menos 6 caracteres y un símbolo como !, @ o #.";
+    entrada.focus();
+    return;
+  }
+  const boton = formularioPrimeraClave.querySelector("button");
+  if (boton.disabled) return;
+  boton.disabled = true;
+  try {
+    const servicio = await obtenerSupabaseRutinas("cliente");
+    const sesion = await servicio.auth.getSession();
+    if (sesion.data.session?.user.email?.toLowerCase() !== correoSolicitud) {
+      formularioPrimeraClave.hidden = true;
+      solicitarConfirmacion(correoSolicitud, "Tu sesión venció. Solicita un código nuevo.");
+      return;
+    }
+    const { error } = await servicio.auth.updateUser({ password: entrada.value });
+    if (error) throw error;
+    entrarComoCliente();
+  } catch {
+    estadoAcceso.textContent = "No se pudo guardar la contraseña. Inténtalo nuevamente.";
   } finally {
     boton.disabled = false;
   }
