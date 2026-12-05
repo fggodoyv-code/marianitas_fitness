@@ -538,9 +538,9 @@ dialog::backdrop { background: #30122188; }
 #mensajes-rutina { width: min(38rem, calc(100% - 2rem)); max-width: none; }
 .campo-mensaje:not([hidden]) { display: grid; gap: .35rem; min-width: 0; }
 .cuenta-acceso { max-width: 34rem; }
-.cuenta-acceso h1 { font-size: clamp(2rem, 6vw, 3.5rem); }
 .acceso-enlaces { margin-top: 1rem; font-size: .9rem; }
-.acceso-enlaces a { color: var(--rosa); }
+.acceso-enlaces .sesion { background: #fce4ef; }
+.acceso-enlaces .sesion:hover { background: #f8d1e3; }
 .lista-mis-rutinas { display: grid; gap: .75rem; padding: 0; list-style: none; }
 .logo-marca-cliente { flex: none; width: clamp(2.75rem, 7vw, 4.35rem); height: auto; }
 .panel-deportista { max-width: 64rem; }

@@ -6,17 +6,23 @@
   <title>Iniciar sesión | Marianitas Fitness</title>
   <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&amp;display=swap">
-  <link rel="stylesheet" href="assets/css/estilos.css?v=primer-ingreso-1">
+  <link rel="stylesheet" href="assets/css/estilos.css?v=cabecera-acceso-2">
   <script src="app/integraciones/supabase.js?v=primer-ingreso-1" defer></script>
   <script src="app/comun/registro-clientes.js" defer></script>
   <script src="app/comun/contrasena.js" defer></script>
-  <script src="app/acceso.js?v=primer-ingreso-1" defer></script>
+  <script src="app/acceso.js?v=cabecera-acceso-1" defer></script>
 </head>
 <body>
-  <header class="barra contenedor"><a class="marca" href="index.html">Marianitas Fitness</a></header>
+  <header class="barra contenedor">
+    <a class="marca" href="index.html"><img class="logo-marca-cliente" src="assets/img/favicon.svg" alt="">Marianitas Fitness</a>
+    <a class="sesion cuenta" href="index.html">Volver al inicio</a>
+  </header>
   <main class="contenedor cuenta-acceso">
     <section class="panel">
-      <h1 id="titulo-acceso">Iniciar sesión</h1>
+      <header class="cabecera-admin cabecera-compacta">
+        <span class="icono-cabecera-compacta" aria-hidden="true">🔑</span>
+        <h1 id="titulo-acceso">Iniciar sesión</h1>
+      </header>
       <p id="ayuda-acceso">Usa el correo que registraste para ver tus rutinas.</p>
       <form id="formulario-acceso" class="formulario-gestion" method="post">
         <label class="campo-mensaje">Correo electrónico
@@ -42,8 +48,8 @@
       </form>
       <p id="estado-acceso" role="status"></p>
       <div class="acciones-dialogo acceso-enlaces">
-        <a id="acceso-alterno" href="solicitud.html">Solicita tu rutina</a>
-        <a id="acceso-admin" href="?admin=1">Ingreso admin</a>
+        <a id="acceso-alterno" class="sesion" href="solicitud.html">Solicita tu rutina</a>
+        <a id="acceso-admin" class="sesion" href="?admin=1">Ingreso Administrador</a>
       </div>
     </section>
   </main>

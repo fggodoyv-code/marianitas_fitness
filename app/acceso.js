@@ -66,7 +66,7 @@ function entrarComoCliente() {
 }
 
 if (modoAdmin) {
-  document.querySelector("#titulo-acceso").textContent = "Ingreso admin";
+  document.querySelector("#titulo-acceso").textContent = "Ingreso Administrador";
   document.querySelector("#ayuda-acceso").textContent = "Acceso a la administración de Marianitas Fitness.";
   const volver = document.querySelector("#acceso-alterno");
   volver.href = "acceso.html";
