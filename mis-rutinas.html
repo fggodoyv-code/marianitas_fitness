@@ -6,13 +6,15 @@
   <title>Mis rutinas | Marianitas Fitness</title>
   <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&amp;display=swap">
-  <link rel="stylesheet" href="assets/css/estilos.css?v=luz-rutina-2">
+  <link rel="stylesheet" href="assets/css/estilos.css?v=mi-progreso-1">
   <script src="app/integraciones/supabase.js" defer></script>
   <script src="app/comun/datos-rutina.js?v=luz-rutina-1" defer></script>
+  <script src="app/comun/progreso-entrenamiento.js?v=1" defer></script>
   <script src="app/comun/registro-clientes.js" defer></script>
   <script src="app/comun/contrasena.js" defer></script>
   <script src="app/cliente/perfil.js" defer></script>
   <script src="app/cliente/mis-rutinas.js?v=primer-ingreso-1" defer></script>
+  <script src="app/cliente/mi-progreso.js?v=1" defer></script>
 </head>
 <body>
   <header class="barra contenedor">
@@ -29,8 +31,39 @@
       <span class="icono-cabecera-compacta" aria-hidden="true">🏋️</span>
       <h1>Mis rutinas</h1>
     </header>
-    <p id="estado-mis-rutinas" class="estado-deportista" role="status">Comprobando acceso…</p>
-    <ul id="lista-mis-rutinas" class="lista-mis-rutinas" hidden></ul>
+    <nav class="acciones-dialogo acceso-enlaces" aria-label="Mi entrenamiento">
+      <button class="sesion" id="ver-mis-rutinas" type="button" aria-pressed="true">Mis rutinas</button>
+      <button class="sesion" id="ver-mi-progreso" type="button" aria-pressed="false">Mi progreso</button>
+    </nav>
+    <section id="vista-mis-rutinas" aria-label="Mis rutinas">
+      <p id="estado-mis-rutinas" class="estado-deportista" role="status">Comprobando acceso…</p>
+      <ul id="lista-mis-rutinas" class="lista-mis-rutinas" hidden></ul>
+    </section>
+    <section id="vista-mi-progreso" aria-label="Mi progreso" hidden>
+      <div class="indicadores">
+        <div class="panel">Días entrenados <strong id="dias-mi-progreso">—</strong></div>
+        <div class="panel">Series <strong id="series-mi-progreso">—</strong></div>
+        <div class="panel">Repeticiones <strong id="reps-mi-progreso">—</strong></div>
+        <div class="panel">Volumen (kg × rep) <strong id="volumen-mi-progreso">—</strong></div>
+      </div>
+      <p id="estado-mi-progreso" role="status"></p>
+      <section id="datos-mi-progreso" class="panel grafico-progreso" hidden>
+        <div class="formulario-gestion">
+          <div class="campos-cliente">
+            <label>Agrupar gráfico por <select id="periodo-mi-progreso"><option value="semana">Semana</option><option value="dia">Día</option></select></label>
+            <label>Gráfico de <select id="metrica-mi-progreso"><option value="volumen">Volumen (kg × rep)</option><option value="series">Series</option><option value="repeticiones">Repeticiones</option></select></label>
+          </div>
+        </div>
+        <div id="grafico-mi-progreso"></div>
+        <details>
+          <summary>Detalle del gráfico</summary>
+          <ul id="valores-mi-progreso"></ul>
+        </details>
+        <h2>Historial de entrenamientos</h2>
+        <div class="formulario-gestion"><label>Fecha <select id="fecha-mi-progreso"></select></label></div>
+        <ul id="historial-mi-progreso"></ul>
+      </section>
+    </section>
   </main>
   <dialog id="perfil-cliente" class="dialogo-ficha" aria-labelledby="titulo-perfil-cliente">
     <div class="acciones-dialogo cabecera-perfil">

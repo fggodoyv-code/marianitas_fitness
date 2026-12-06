@@ -544,6 +544,9 @@ dialog::backdrop { background: #30122188; }
 .acceso-enlaces { margin-top: 1rem; font-size: .9rem; }
 .acceso-enlaces .sesion { background: #fce4ef; }
 .acceso-enlaces .sesion:hover { background: #f8d1e3; }
+.acceso-enlaces .sesion[aria-pressed="true"] { background: var(--rosa); color: #fff; }
+#vista-mi-progreso .indicadores strong { display: block; font-size: 1.3rem; }
+#historial-mi-progreso li { margin-block: .35rem; }
 .lista-mis-rutinas { display: grid; gap: .75rem; padding: 0; list-style: none; }
 .logo-marca-cliente { flex: none; width: clamp(2.75rem, 7vw, 4.35rem); height: auto; }
 .panel-deportista { max-width: 64rem; }
