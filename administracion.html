@@ -7,18 +7,18 @@
   <title>Administración | Marianitas Fitness</title>
   <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&amp;display=swap">
-  <link rel="stylesheet" href="assets/css/estilos.css?v=progreso-2">
+  <link rel="stylesheet" href="assets/css/estilos.css?v=progreso-3">
   <script src="https://accounts.google.com/gsi/client" async></script>
   <script src="app/comun/archivos-ejercicios.js" defer></script>
   <script src="app/comun/enlace-material.js" defer></script>
   <script src="app/comun/registro-clientes.js?v=rutinas-2" defer></script>
-  <script src="app/comun/datos-rutina.js?v=luz-rutina-1" defer></script>
+  <script src="app/comun/datos-rutina.js?v=curva-1" defer></script>
   <script src="app/integraciones/supabase.js" defer></script>
   <script src="app/integraciones/gmail.js" defer></script>
   <script src="app/admin/menu.js?v=progreso-1" defer></script>
   <script src="app/admin/clientes/seguimiento-rutinas.js?v=luz-rutina-1" defer></script>
   <script src="app/admin/resumen.js?v=menu-estable-1" defer></script>
-  <script src="app/admin/progreso.js?v=2" defer></script>
+  <script src="app/admin/progreso.js?v=6" defer></script>
   <script src="app/admin/ejercicios/base.js" defer></script>
   <script src="app/admin/ejercicios/filtro-corporal.js" defer></script>
   <script src="app/admin/ejercicios/vista-archivo.js" defer></script>
@@ -444,15 +444,26 @@
         </header>
         <div class="panel formulario-gestion">
           <div class="campos-cliente">
-          <label>Cliente <select id="cliente-progreso"></select></label>
+          <label>Mi Marianita <select id="cliente-progreso"></select></label>
+          <label>Ejercicio <select id="ejercicio-progreso"><option value="">Todos los ejercicios</option></select></label>
           <label>Agrupar por <select id="periodo-progreso"><option value="semana">Semana</option><option value="dia">Día</option></select></label>
-          <label>Gráfico de <select id="metrica-progreso"><option value="series">Series</option><option value="repeticiones">Repeticiones</option><option value="volumen">Volumen (kg × rep)</option></select></label>
+          <label>Gráfico de <select id="metrica-progreso"><option value="series">Series</option><option value="repeticiones">Repeticiones</option><option value="carga" disabled>Carga media (kg por serie)</option><option value="volumen" selected>Volumen (kg × rep)</option></select></label>
           </div>
           <button id="actualizar-progreso" class="accion" type="button">Actualizar registros</button>
         </div>
         <p id="estado-progreso" role="status">Pulsa Actualizar registros para consultar el historial.</p>
         <div id="paneles-progreso" class="indicadores"></div>
+        <section id="analisis-progreso" class="panel" hidden></section>
         <div id="grafico-progreso" class="panel grafico-progreso" hidden></div>
+        <section id="historial-progreso" class="panel grafico-progreso" aria-labelledby="titulo-historial-progreso" hidden>
+          <h2 id="titulo-historial-progreso">Detalle de entrenamientos</h2>
+          <div class="formulario-gestion campos-cliente">
+            <label>Fecha del entrenamiento
+              <select id="fecha-progreso"><option value="">Todas las fechas</option></select>
+            </label>
+          </div>
+          <div id="detalle-historial-progreso"></div>
+        </section>
       </section>
     </main>
   </div>

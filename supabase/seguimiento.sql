@@ -21,6 +21,9 @@ alter table public.registros_entrenamiento
   add primary key (usuario, rutina, fecha, ejercicio, numero_serie);
 
 alter table public.registros_entrenamiento enable row level security;
+alter table public.registros_entrenamiento
+  add column if not exists carga_indicada text
+  check (carga_indicada in ('Liviano', 'Cómodo', 'Cómodo pesado', 'Pesado'));
 revoke all on public.registros_entrenamiento from anon, authenticated;
 grant select, insert, update, delete on public.registros_entrenamiento to authenticated;
 

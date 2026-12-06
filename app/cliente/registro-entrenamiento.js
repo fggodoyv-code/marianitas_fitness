@@ -29,7 +29,7 @@ function textoSerieRegistrada(registro, posicion) {
     : `Serie ${posicion}: ${detalle}`;
 }
 
-function formularioRegistroEjercicio(contexto, fecha, clave, registros = []) {
+function formularioRegistroEjercicio(contexto, fecha, clave, registros = [], cargaIndicada) {
   const formulario = document.createElement("form");
   formulario.method = "post";
   formulario.className = "formulario-gestion registro-ejercicio";
@@ -151,6 +151,7 @@ function formularioRegistroEjercicio(contexto, fecha, clave, registros = []) {
     const registro = {
       usuario: contexto.usuario, rutina: contexto.numero, fecha, ejercicio: clave,
       numero_serie: siguienteSerie, series: 1, ...valores,
+      carga_indicada: nivelesCargaRutina.includes(cargaIndicada) ? cargaIndicada : null,
     };
     campos.disabled = guardar.disabled = cancelar.disabled = true;
     estado.textContent = "Guardando…";
@@ -199,7 +200,7 @@ async function cargarRegistroDelDia(contexto, dia, ejercicios, tarjetas, fecha) 
       registros.get(registro.ejercicio).push(registro);
     }
     tarjetas.forEach((tarjeta, indice) => {
-      tarjeta.append(formularioRegistroEjercicio(contexto, fecha, claves[indice], registros.get(claves[indice])));
+      tarjeta.append(formularioRegistroEjercicio(contexto, fecha, claves[indice], registros.get(claves[indice]), ejercicios[indice].peso));
     });
     estadoEntrenamiento.textContent = "";
   } catch (error) {

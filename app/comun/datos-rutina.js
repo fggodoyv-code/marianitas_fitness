@@ -66,6 +66,8 @@ function diaConEntrenamiento(semana, dia) {
   return Array.isArray(semana?.[dia]) && semana[dia].length > 0;
 }
 
+const nivelesCargaRutina = ["Liviano", "Cómodo", "Cómodo pesado", "Pesado"];
+
 function clavesEjerciciosRutina(dia, ejercicios) {
   const ocurrencias = new Map();
   return ejercicios.map((ejercicio) => {
