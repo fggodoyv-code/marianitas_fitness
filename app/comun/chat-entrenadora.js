@@ -7,11 +7,19 @@ const actualizarChatEntrenadora = document.querySelector("#actualizar-chat-entre
 const anterioresChatEntrenadora = document.querySelector("#anteriores-chat-entrenadora");
 const archivoChatEntrenadora = document.querySelector("#archivo-chat-entrenadora");
 const cerrarChatPropio = document.querySelector("#cerrar-chat-propio");
+const volverListaChats = document.querySelector("#volver-lista-chats");
+const tituloChatCerrado = document.querySelector("#titulo-chat-cerrado");
 const vistasClienteChat = contenedorChatEntrenadora.querySelectorAll("[data-archivados-chat]");
 const enviarChatEntrenadora = formularioChatEntrenadora.querySelector('button[type="submit"]');
 const fechaChatEntrenadora = new Intl.DateTimeFormat("es-CL", { dateStyle: "short", timeStyle: "short" });
 const paginaChatEntrenadora = 50;
 let conversacionEntrenadora;
+
+function fechaCierreChat(chat) {
+  return chat.cerrado_en
+    ? `Cerrado el ${fechaChatEntrenadora.format(new Date(chat.cerrado_en))}`
+    : "Fecha de cierre no registrada";
+}
 
 function actualizarVistasChat(conversacion, deshabilitar) {
   for (const boton of vistasClienteChat) {
@@ -27,6 +35,43 @@ function actualizarVistasChat(conversacion, deshabilitar) {
     cerrarChatPropio.hidden = conversacion.archivados || conversacion.soloLectura || !conversacion.ultimoOrden;
     cerrarChatPropio.disabled = deshabilitar;
   }
+  if (volverListaChats) {
+    const detalle = conversacion.archivados && conversacion.chatCerrado;
+    volverListaChats.hidden = !detalle;
+    volverListaChats.disabled = deshabilitar;
+    tituloChatCerrado.hidden = !detalle;
+    tituloChatCerrado.textContent = detalle ? fechaCierreChat(detalle) : "";
+    const indice = conversacion.archivados && !detalle;
+    anterioresChatEntrenadora.textContent = indice ? "Ver chats anteriores" : "Ver mensajes anteriores";
+    actualizarChatEntrenadora.textContent = indice ? "Actualizar lista" : "Actualizar mensajes";
+    listaChatEntrenadora.classList.toggle("lista-chats-cerrados", indice);
+    listaChatEntrenadora.setAttribute("aria-label", indice ? "Lista de chats cerrados" : "Historial de mensajes");
+    for (const boton of listaChatEntrenadora.querySelectorAll("button")) boton.disabled = deshabilitar;
+  }
+}
+
+function renderizarListaChatsCerrados(conversacion, chats, anteriores) {
+  const filas = document.createDocumentFragment();
+  for (const chat of chats) {
+    const fila = document.createElement("li");
+    const datos = document.createElement("div");
+    const fecha = document.createElement(chat.cerrado_en ? "time" : "strong");
+    if (chat.cerrado_en) fecha.dateTime = chat.cerrado_en;
+    fecha.textContent = fechaCierreChat(chat);
+    const cantidad = document.createElement("p");
+    cantidad.textContent = chat.cantidad_mensajes === 1 ? "1 mensaje" : `${chat.cantidad_mensajes} mensajes`;
+    const abrir = document.createElement("button");
+    abrir.type = "button";
+    abrir.className = "sesion";
+    abrir.textContent = "Abrir chat";
+    abrir.setAttribute("aria-label", `Abrir chat. ${fecha.textContent}`);
+    abrir.addEventListener("click", () => mostrarChatCerrado(conversacion, chat));
+    datos.append(fecha, cantidad);
+    fila.append(datos, abrir);
+    filas.append(fila);
+  }
+  if (anteriores) listaChatEntrenadora.append(filas);
+  else listaChatEntrenadora.replaceChildren(filas);
 }
 
 function renderizarChatEntrenadora(conversacion, mensajes, anteriores) {
@@ -67,15 +112,29 @@ async function cargarChatEntrenadora(conversacion, anteriores = false) {
   let recargar = false;
   try {
     const inicioConsulta = performance.now();
-    const { data, error } = await conversacion.servicio.rpc("listar_mensajes_chat", {
+    const argumentos = {
       cliente_id: conversacion.cliente,
-      archivados: conversacion.archivados,
       antes_de: anteriores ? conversacion.primero : null,
       cantidad: paginaChatEntrenadora + 1,
-    });
+    };
+    const archivoCliente = conversacion.archivados && !!volverListaChats;
+    const chatCerrado = conversacion.chatCerrado;
+    const { data, error } = await (archivoCliente
+      ? chatCerrado
+        ? conversacion.servicio.rpc("leer_chat_cerrado", { ...argumentos, inicio_chat: chatCerrado.inicio_orden })
+        : conversacion.servicio.rpc("listar_chats_cerrados", argumentos)
+      : conversacion.servicio.rpc("listar_mensajes_chat", { ...argumentos, archivados: conversacion.archivados }));
     if (conversacionEntrenadora !== conversacion) return;
     if (error) throw error;
-    if (anteriores && data.primer_orden_activo !== conversacion.inicioActivo) {
+    if (archivoCliente && !chatCerrado) {
+      const chats = data.slice(0, paginaChatEntrenadora);
+      conversacion.primero = chats.at(-1)?.inicio_orden ?? null;
+      anterioresChatEntrenadora.hidden = data.length <= paginaChatEntrenadora;
+      renderizarListaChatsCerrados(conversacion, chats, anteriores);
+      estadoChatEntrenadora.textContent = chats.length || anteriores ? "" : "Todavía no hay conversaciones cerradas.";
+      return;
+    }
+    if (!archivoCliente && anteriores && data.primer_orden_activo !== conversacion.inicioActivo) {
       recargar = true;
       return;
     }
@@ -94,12 +153,14 @@ async function cargarChatEntrenadora(conversacion, anteriores = false) {
         if (!enviarChatEntrenadora.disabled) cargarChatEntrenadora(conversacion);
       }, Math.max(100, restante));
     }
-    const mensajes = data.mensajes.slice(0, paginaChatEntrenadora);
+    const filas = archivoCliente ? data : data.mensajes;
+    const mensajes = filas.slice(0, paginaChatEntrenadora);
     if (!anteriores) conversacion.ultimoOrden = conversacion.archivados ? null : mensajes[0]?.orden;
     conversacion.primero = mensajes.at(-1)?.orden ?? (anteriores ? conversacion.primero : null);
-    anterioresChatEntrenadora.hidden = data.mensajes.length <= paginaChatEntrenadora;
+    anterioresChatEntrenadora.hidden = filas.length <= paginaChatEntrenadora;
     renderizarChatEntrenadora(conversacion, mensajes, anteriores);
-    estadoChatEntrenadora.textContent = mensajes.length || anteriores ? "" : conversacion.archivados
+    estadoChatEntrenadora.textContent = mensajes.length || anteriores ? "" : chatCerrado
+      ? "No hay mensajes para mostrar en este chat." : conversacion.archivados
       ? "Todavía no hay conversaciones cerradas."
       : conversacion.soloLectura ? "No hay mensajes activos." : "No hay mensajes activos. Escribe para iniciar una conversación.";
     const recibidos = conversacion.archivados || contenedorChatEntrenadora.hidden ? [] : mensajes.filter(
@@ -175,6 +236,7 @@ function cambiarVistaChat(archivados) {
   if (!conversacion?.cliente || conversacion.archivados === archivados ||
       conversacion.cargando || conversacion.cerrando || enviarChatEntrenadora.disabled) return;
   conversacion.archivados = archivados;
+  conversacion.chatCerrado = null;
   clearTimeout(conversacion.temporizador);
   formularioChatEntrenadora.hidden = conversacion.archivados || conversacion.soloLectura;
   listaChatEntrenadora.replaceChildren();
@@ -183,6 +245,18 @@ function cambiarVistaChat(archivados) {
   return cargarChatEntrenadora(conversacion);
 }
 
+function mostrarChatCerrado(conversacion, chat) {
+  if (conversacion !== conversacionEntrenadora || !conversacion.archivados || conversacion.cargando) return;
+  conversacion.chatCerrado = chat;
+  listaChatEntrenadora.replaceChildren();
+  anterioresChatEntrenadora.hidden = true;
+  estadoChatEntrenadora.textContent = chat ? "Cargando conversación…" : "Cargando chats cerrados…";
+  return cargarChatEntrenadora(conversacion);
+}
+
+volverListaChats?.addEventListener("click", () => {
+  if (conversacionEntrenadora) mostrarChatCerrado(conversacionEntrenadora, null);
+});
 archivoChatEntrenadora?.addEventListener("click", () => {
   cambiarVistaChat(!conversacionEntrenadora?.archivados);
 });

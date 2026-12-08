@@ -42,17 +42,32 @@ function prepararChatDemo() {
     { de_entrenadora: false, texto: "El último ejercicio me cuesta cuando entreno en casa." },
     { de_entrenadora: true, texto: "Gracias por avisarme. Lo revisamos y buscamos una opción que puedas hacer en casa." },
   ].map((mensaje, indice) => ({
-    ...mensaje, id: `ejemplo-${indice}`, orden: indice + 1, leido: true,
+    ...mensaje, id: `ejemplo-${indice}`, orden: indice + 3, leido: true,
     enviado: new Date(inicio + indice * 5 * 60_000).toISOString(),
   })).reverse();
+  const mensajesAnteriores = [
+    { id: "ejemplo-anterior-2", orden: 2, de_entrenadora: true, leido: true,
+      enviado: new Date(inicio - 4 * 86_400_000 + 600_000).toISOString(),
+      texto: "¡Sí! Puedes revisar los detalles de cada ejercicio en tu rutina." },
+    { id: "ejemplo-anterior-1", orden: 1, de_entrenadora: false, leido: true,
+      enviado: new Date(inicio - 4 * 86_400_000).toISOString(),
+      texto: "Hola, ¿puedo revisar los detalles de los ejercicios antes de entrenar?" },
+  ];
+  const chats = [
+    { inicio_orden: 3, cerrado_en: new Date(Date.parse(mensajes[0].enviado) + 86_400_000).toISOString(), cantidad_mensajes: mensajes.length },
+    { inicio_orden: 1, cerrado_en: new Date(Date.parse(mensajesAnteriores[0].enviado) + 86_400_000).toISOString(), cantidad_mensajes: mensajesAnteriores.length },
+  ];
+  const mensajeActivo = {
+    id: "ejemplo-activo", orden: 7, de_entrenadora: false, leido: true,
+    enviado: new Date(inicio + 86_400_000 + 3_600_000).toISOString(),
+    texto: "Hola, Marianita. Tengo una duda sobre mi próxima rutina.",
+  };
   servicioMisRutinas = {
-    rpc: async (_, { archivados }) => ({
-      data: {
-        mensajes: archivados ? mensajes : [],
-        primer_orden_activo: null,
-        milisegundos_restantes: null,
-      },
-    }),
+    rpc: async (nombre, { inicio_chat }) => {
+      if (nombre === "listar_chats_cerrados") return { data: chats };
+      if (nombre === "leer_chat_cerrado") return { data: inicio_chat === 3 ? mensajes : mensajesAnteriores };
+      return { data: { mensajes: [mensajeActivo], primer_orden_activo: 7, milisegundos_restantes: null } };
+    },
   };
   usuarioChatCliente = "ejemplo-local";
   abrirChatCliente.hidden = false;

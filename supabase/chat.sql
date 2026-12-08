@@ -18,9 +18,16 @@ create index if not exists mensajes_entrenadora_cliente_fecha
   on public.mensajes_entrenadora (cliente, orden);
 
 create table if not exists public.cierres_chat_marianita (
-  cliente uuid primary key references auth.users(id) on delete cascade,
-  ultimo_orden bigint not null check (ultimo_orden > 0)
+  cliente uuid not null references auth.users(id) on delete cascade,
+  ultimo_orden bigint not null check (ultimo_orden > 0),
+  primary key (cliente, ultimo_orden)
 );
+alter table public.cierres_chat_marianita
+  add column if not exists cerrado_en timestamptz;
+alter table public.cierres_chat_marianita
+  alter column cerrado_en set default statement_timestamp(),
+  drop constraint if exists cierres_chat_marianita_pkey,
+  add primary key (cliente, ultimo_orden);
 alter table public.cierres_chat_marianita enable row level security;
 revoke all on public.cierres_chat_marianita from public, anon, authenticated;
 
@@ -80,7 +87,7 @@ begin
   end if;
 
   ultimo_cierre := coalesce((
-    select c.ultimo_orden from public.cierres_chat_marianita as c where c.cliente = cliente_id
+    select max(c.ultimo_orden) from public.cierres_chat_marianita as c where c.cliente = cliente_id
   ), 0);
 
   select m.enviado, m.de_entrenadora into ultima_actividad, ultimo_de_marianita
@@ -127,7 +134,7 @@ begin
     return false;
   end if;
 
-  insert into public.cierres_chat_marianita as cierre (cliente, ultimo_orden)
+  insert into public.cierres_chat_marianita (cliente, ultimo_orden)
   select cliente_id, hasta_orden
   where hasta_orden = (
     select m.orden from public.mensajes_entrenadora as m
@@ -135,8 +142,7 @@ begin
     order by m.orden desc
     limit 1
   )
-  on conflict (cliente) do update
-    set ultimo_orden = greatest(cierre.ultimo_orden, excluded.ultimo_orden);
+  on conflict (cliente, ultimo_orden) do nothing;
   return found;
 end;
 $$;
@@ -191,6 +197,82 @@ $$;
 revoke all on function public.listar_mensajes_chat(uuid, boolean, bigint, integer) from public, anon, authenticated;
 grant execute on function public.listar_mensajes_chat(uuid, boolean, bigint, integer) to authenticated;
 
+create or replace function public.rangos_chat_cerrado(cliente_id uuid)
+returns table (inicio_orden bigint, fin_orden bigint, cerrado_en timestamptz, cantidad_mensajes bigint)
+language sql
+stable
+set search_path = ''
+as $$
+  with cronologia as (
+    select m.orden, m.enviado, m.de_entrenadora, c.ultimo_orden is not null as cierre_manual, c.cerrado_en,
+      lag(m.enviado) over orden_chat as anterior,
+      lag(m.de_entrenadora) over orden_chat as anterior_de_marianita,
+      lag(c.ultimo_orden is not null) over orden_chat as anterior_cerrado
+    from public.mensajes_entrenadora as m
+    left join public.cierres_chat_marianita as c on c.cliente = m.cliente and c.ultimo_orden = m.orden
+    where m.cliente = cliente_id
+      and (cliente_id = (select auth.uid()) or (select public.es_admin_marianitas()))
+    window orden_chat as (order by m.orden)
+  ), grupos as (
+    select orden, max(case when anterior is null or anterior_cerrado
+      or (anterior_de_marianita and enviado - anterior >= interval '24 hours') then orden end)
+      over (order by orden) as primero
+    from cronologia
+  ), resumen as (
+    select primero, max(orden) as ultimo, count(*) as total
+    from grupos group by primero
+  ), activo as (
+    select primer_orden from public.estado_chat_activo(cliente_id)
+  )
+  select r.primero, r.ultimo,
+    case when fin.cierre_manual then fin.cerrado_en else fin.enviado + interval '24 hours' end,
+    r.total
+  from resumen as r
+  join cronologia as fin on fin.orden = r.ultimo
+  where coalesce(r.ultimo < (select primer_orden from activo), true);
+$$;
+revoke all on function public.rangos_chat_cerrado(uuid) from public, anon, authenticated;
+
+create or replace function public.listar_chats_cerrados(cliente_id uuid, antes_de bigint, cantidad integer)
+returns jsonb
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select coalesce(jsonb_agg(to_jsonb(p) order by p.inicio_orden desc), '[]'::jsonb)
+  from (
+    select * from public.rangos_chat_cerrado(cliente_id) as r
+    where antes_de is null or r.inicio_orden < antes_de
+    order by r.inicio_orden desc
+    limit greatest(1, least(coalesce(cantidad, 51), 101))
+  ) as p;
+$$;
+revoke all on function public.listar_chats_cerrados(uuid, bigint, integer) from public, anon, authenticated;
+grant execute on function public.listar_chats_cerrados(uuid, bigint, integer) to authenticated;
+
+create or replace function public.leer_chat_cerrado(
+  cliente_id uuid, inicio_chat bigint, antes_de bigint, cantidad integer
+)
+returns jsonb
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select coalesce(jsonb_agg(to_jsonb(p) order by p.orden desc), '[]'::jsonb)
+  from (
+    select m.id, m.orden, m.de_entrenadora, m.leido, m.texto, m.enviado, m.rutina_numero, m.rutina_titulo
+    from public.rangos_chat_cerrado(cliente_id) as r
+    join public.mensajes_entrenadora as m on m.cliente = cliente_id and m.orden between r.inicio_orden and r.fin_orden
+    where r.inicio_orden = inicio_chat and (antes_de is null or m.orden < antes_de)
+    order by m.orden desc
+    limit greatest(1, least(coalesce(cantidad, 51), 101))
+  ) as p;
+$$;
+revoke all on function public.leer_chat_cerrado(uuid, bigint, bigint, integer) from public, anon, authenticated;
+grant execute on function public.leer_chat_cerrado(uuid, bigint, bigint, integer) to authenticated;
+
 drop policy if exists "Enviar mensaje según el rol" on public.mensajes_entrenadora;
 create policy "Enviar mensaje según el rol" on public.mensajes_entrenadora
   for insert to authenticated with check (
@@ -243,8 +325,10 @@ as $$
     order by m.cliente, m.orden desc
   ) as ultimo
   join auth.users as u on u.id = ultimo.cliente
-  left join public.cierres_chat_marianita as cierre on cierre.cliente = ultimo.cliente
-  where not ultimo.de_entrenadora and ultimo.orden > coalesce(cierre.ultimo_orden, 0);
+  where not ultimo.de_entrenadora and not exists (
+    select 1 from public.cierres_chat_marianita as cierre
+    where cierre.cliente = ultimo.cliente and cierre.ultimo_orden >= ultimo.orden
+  );
 $$;
 revoke all on function public.correos_con_chat_pendiente() from public, anon, authenticated;
 grant execute on function public.correos_con_chat_pendiente() to authenticated;

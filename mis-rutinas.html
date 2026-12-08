@@ -6,15 +6,15 @@
   <title>Mis rutinas | Marianitas Fitness</title>
   <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&amp;display=swap">
-  <link rel="stylesheet" href="assets/css/estilos.css?v=cerrar-chat-1">
+  <link rel="stylesheet" href="assets/css/estilos.css?v=lista-chats-1">
   <script src="app/integraciones/supabase.js" defer></script>
   <script src="app/comun/datos-rutina.js?v=luz-rutina-1" defer></script>
   <script src="app/comun/progreso-entrenamiento.js?v=1" defer></script>
   <script src="app/comun/registro-clientes.js" defer></script>
   <script src="app/comun/contrasena.js" defer></script>
   <script src="app/cliente/perfil.js" defer></script>
-  <script src="app/comun/chat-entrenadora.js?v=cerrar-chat-1" defer></script>
-  <script src="app/cliente/mis-rutinas.js?v=demo-chat-1" defer></script>
+  <script src="app/comun/chat-entrenadora.js?v=lista-chats-1" defer></script>
+  <script src="app/cliente/mis-rutinas.js?v=lista-chats-1" defer></script>
   <script src="app/cliente/mi-progreso.js?v=demo-chat-1" defer></script>
 </head>
 <body>
@@ -44,7 +44,7 @@
   <main class="contenido-gestion">
     <header class="cabecera-admin cabecera-compacta">
       <span id="icono-vista-deportista" class="icono-cabecera-compacta" aria-hidden="true">🏋️</span>
-      <h1>Mis rutinas</h1>
+      <h1 id="titulo-chat-entrenadora">Mis rutinas</h1>
     </header>
     <section id="vista-mis-rutinas" aria-label="Mis rutinas">
       <p id="estado-mis-rutinas" class="estado-deportista" role="status">Comprobando acceso…</p>
@@ -83,9 +83,11 @@
         <button class="sesion" type="button" data-archivados-chat="true" aria-pressed="false">Chats cerrados</button>
       </div>
       <div class="acciones-dialogo">
+        <button id="volver-lista-chats" class="sesion" type="button" hidden>Volver a chats cerrados</button>
         <button id="actualizar-chat-entrenadora" class="sesion" type="button">Actualizar mensajes</button>
         <button id="anteriores-chat-entrenadora" class="sesion" type="button" hidden>Ver mensajes anteriores</button>
       </div>
+      <h2 id="titulo-chat-cerrado" hidden></h2>
       <ul id="historial-chat-entrenadora" class="historial-chat-entrenadora" aria-label="Historial de mensajes"></ul>
       <p id="estado-chat-entrenadora" role="status"></p>
       <form id="formulario-chat-entrenadora" class="formulario-gestion" method="post" hidden>

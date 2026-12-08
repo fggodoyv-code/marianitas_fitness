@@ -736,6 +736,22 @@ dialog::backdrop { background: #30122188; }
   border: 1px solid #f4d1e0;
   border-radius: .9rem;
 }
+.chat-deportista .lista-chats-cerrados { min-height: 0; padding: 0; border: 0; }
+.lista-chats-cerrados:empty { display: none; }
+.historial-chat-entrenadora.lista-chats-cerrados li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .65rem 1rem;
+  justify-self: stretch;
+  max-width: none;
+  background: #fff;
+}
+.lista-chats-cerrados li time, .lista-chats-cerrados li strong { color: inherit; font-size: 1rem; font-weight: 600; }
+.lista-chats-cerrados li p { color: var(--texto-suave); font-size: .9rem; }
+#titulo-chat-cerrado { margin: 1rem 0 .5rem; font-size: 1.25rem; }
+#volver-lista-chats[hidden] { display: none; }
 .historial-chat-entrenadora li {
   justify-self: start;
   max-width: 88%;
