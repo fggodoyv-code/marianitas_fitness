@@ -6,19 +6,26 @@
   <title>Mis rutinas | Marianitas Fitness</title>
   <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&amp;display=swap">
-  <link rel="stylesheet" href="assets/css/estilos.css?v=mi-progreso-1">
+  <link rel="stylesheet" href="assets/css/estilos.css?v=cerrar-chat-1">
   <script src="app/integraciones/supabase.js" defer></script>
   <script src="app/comun/datos-rutina.js?v=luz-rutina-1" defer></script>
   <script src="app/comun/progreso-entrenamiento.js?v=1" defer></script>
   <script src="app/comun/registro-clientes.js" defer></script>
   <script src="app/comun/contrasena.js" defer></script>
   <script src="app/cliente/perfil.js" defer></script>
-  <script src="app/cliente/mis-rutinas.js?v=primer-ingreso-1" defer></script>
-  <script src="app/cliente/mi-progreso.js?v=1" defer></script>
+  <script src="app/comun/chat-entrenadora.js?v=cerrar-chat-1" defer></script>
+  <script src="app/cliente/mis-rutinas.js?v=demo-chat-1" defer></script>
+  <script src="app/cliente/mi-progreso.js?v=demo-chat-1" defer></script>
 </head>
 <body>
   <header class="barra contenedor">
-    <a class="marca" href="index.html"><img class="logo-marca-cliente" src="assets/img/favicon.svg" alt="">Marianitas Fitness</a>
+    <a class="marca" href="index.html">
+      <span class="sello" aria-hidden="true">
+        <span class="sello-texto">Marianitas<br>Fitness</span>
+        <span class="sello-subtitulo">Personal trainer</span>
+      </span>
+      <span>Marianitas Fitness</span>
+    </a>
     <div class="cuenta acciones-dialogo">
       <button id="abrir-perfil-cliente" class="sesion boton-perfil-cliente" type="button" hidden>
         <img id="miniatura-perfil-cliente" alt="" hidden>Gestionar perfil
@@ -26,15 +33,19 @@
       <button id="cerrar-sesion-cliente" class="sesion" type="button" hidden>Cerrar sesión</button>
     </div>
   </header>
-  <main class="contenedor panel-deportista">
+  <div class="contenedor panel-deportista navegacion-deportista">
+    <aside class="lateral">
+      <nav class="panel menu-deportista" aria-label="Mi entrenamiento">
+        <button class="sesion" id="ver-mis-rutinas" type="button" aria-pressed="true" aria-controls="vista-mis-rutinas"><span aria-hidden="true">🏋️</span> Mis rutinas</button>
+        <button class="sesion" id="ver-mi-progreso" type="button" aria-pressed="false" aria-controls="vista-mi-progreso"><span aria-hidden="true">📈</span> Mi progreso</button>
+        <button class="sesion" id="abrir-chat-cliente" type="button" aria-pressed="false" aria-controls="chat-entrenadora" hidden><span aria-hidden="true">💬</span> Chat con Marianita <span id="chat-cliente-pendiente" hidden>Nuevo</span></button>
+      </nav>
+    </aside>
+  <main class="contenido-gestion">
     <header class="cabecera-admin cabecera-compacta">
-      <span class="icono-cabecera-compacta" aria-hidden="true">🏋️</span>
+      <span id="icono-vista-deportista" class="icono-cabecera-compacta" aria-hidden="true">🏋️</span>
       <h1>Mis rutinas</h1>
     </header>
-    <nav class="acciones-dialogo acceso-enlaces" aria-label="Mi entrenamiento">
-      <button class="sesion" id="ver-mis-rutinas" type="button" aria-pressed="true">Mis rutinas</button>
-      <button class="sesion" id="ver-mi-progreso" type="button" aria-pressed="false">Mi progreso</button>
-    </nav>
     <section id="vista-mis-rutinas" aria-label="Mis rutinas">
       <p id="estado-mis-rutinas" class="estado-deportista" role="status">Comprobando acceso…</p>
       <ul id="lista-mis-rutinas" class="lista-mis-rutinas" hidden></ul>
@@ -64,7 +75,38 @@
         <ul id="historial-mi-progreso"></ul>
       </section>
     </section>
+    <section id="chat-entrenadora" class="panel chat-deportista" aria-label="Chat con Marianita" hidden>
+      <p>Después de una respuesta de Marianita, el chat pasa a Chats cerrados si pasan 24 horas sin mensajes. Las consultas pendientes quedan en Chat activo.</p>
+      <p id="aviso-chat-demo" hidden><strong>Vista de ejemplo local.</strong> Los mensajes son ficticios.</p>
+      <div class="acciones-dialogo vistas-chat-entrenadora" role="group" aria-label="Vista de la conversación">
+        <button class="sesion" type="button" data-archivados-chat="false" aria-pressed="true">Chat activo</button>
+        <button class="sesion" type="button" data-archivados-chat="true" aria-pressed="false">Chats cerrados</button>
+      </div>
+      <div class="acciones-dialogo">
+        <button id="actualizar-chat-entrenadora" class="sesion" type="button">Actualizar mensajes</button>
+        <button id="anteriores-chat-entrenadora" class="sesion" type="button" hidden>Ver mensajes anteriores</button>
+      </div>
+      <ul id="historial-chat-entrenadora" class="historial-chat-entrenadora" aria-label="Historial de mensajes"></ul>
+      <p id="estado-chat-entrenadora" role="status"></p>
+      <form id="formulario-chat-entrenadora" class="formulario-gestion" method="post" hidden>
+        <label class="campo-mensaje">Mensaje
+          <textarea name="mensaje" rows="3" maxlength="2000" required></textarea>
+        </label>
+        <div class="referencia-rutina-chat">
+          <label for="rutina-referencia-chat">Rutina a consultar (opcional)</label>
+          <select id="rutina-referencia-chat" name="rutina" aria-describedby="ayuda-rutina-referencia-chat" disabled>
+            <option value="">Cargando tus rutinas…</option>
+          </select>
+          <p id="ayuda-rutina-referencia-chat">Si eliges una rutina, Marianita verá su nombre y número junto a tu mensaje.</p>
+        </div>
+        <div class="acciones-dialogo">
+          <button class="accion" type="submit">Enviar mensaje</button>
+          <button id="cerrar-chat-propio" class="sesion" type="button" hidden>Cerrar chat</button>
+        </div>
+      </form>
+    </section>
   </main>
+  </div>
   <dialog id="perfil-cliente" class="dialogo-ficha" aria-labelledby="titulo-perfil-cliente">
     <div class="acciones-dialogo cabecera-perfil">
       <h2 id="titulo-perfil-cliente">Mi perfil</h2>

@@ -53,9 +53,9 @@ function mostrarGestionRutinas() {
     if (hayEjerciciosEnRutina(rutina)) {
       acciones.append(
         botonCliente("Vista previa", `Ver ${rutina.titulo}`, () => verPlanRutina(indice)),
-        botonCliente("Compartir", `Compartir ${rutina.titulo}`, () => {
-          const cliente = fichaGestionRutinas;
-          abrirCorreoRutina(nombreCompleto(cliente), valorFicha(cliente, "correo"), cliente.telefono, rutina.rutinaSemanal, rutina.enlaceRutina);
+        botonCliente("Mandar mail", `Mandar mail con ${rutina.titulo}`, () => abrirCorreoRutina(fichaGestionRutinas, rutina)),
+        botonCliente("WhatsApp", `Enviar ${rutina.titulo} por WhatsApp`, () => {
+          estadoGestionRutinas.textContent = abrirWhatsAppRutina(fichaGestionRutinas, rutina);
         })
       );
     }

@@ -22,6 +22,34 @@ const errorObjetivos = document.querySelector("#error-objetivos");
 let clientes = [];
 let indiceCliente = null;
 let clienteEnEdicion = null;
+let revisionChatsFichas = 0;
+
+async function revisarChatsEnFichas() {
+  const servicio = administradorRutinas;
+  const revision = ++revisionChatsFichas;
+  if (!servicio || !filasClientes.querySelector("[data-correo-chat]")) return;
+  try {
+    const { data, error } = await servicio.rpc("correos_con_chat_pendiente");
+    if (error || servicio !== administradorRutinas || revision !== revisionChatsFichas) return;
+    const pendientes = new Set(data);
+    for (const boton of filasClientes.querySelectorAll("[data-correo-chat]")) {
+      const porContestar = pendientes.has(boton.dataset.correoChat);
+      boton.classList.toggle("chat-pendiente", porContestar);
+      boton.title = porContestar ? "Abrir chat pendiente de contestar" : "Abrir chat";
+      const etiqueta = `Chat con ${boton.dataset.nombreChat}`;
+      boton.setAttribute("aria-label", porContestar ? `${etiqueta}, pendiente de contestar` : etiqueta);
+    }
+  } catch {
+    // Las fichas siguen disponibles mientras se recupera la conexión.
+  }
+}
+function revisarChatsEnVistaClientes() {
+  if (location.hash === "#clientes" && !document.hidden) revisarChatsEnFichas();
+}
+window.addEventListener("focus", revisarChatsEnVistaClientes);
+window.addEventListener("hashchange", revisarChatsEnVistaClientes);
+document.querySelector('.lateral nav a[href="#clientes"]').addEventListener("click", revisarChatsEnVistaClientes);
+setInterval(revisarChatsEnVistaClientes, 30_000);
 
 function nombreCompleto(cliente) {
   return [cliente.nombres, cliente.paterno, cliente.materno].filter(Boolean).join(" ");
@@ -145,14 +173,29 @@ function mostrarClientes() {
     borrar.title = "Borrar cliente";
     const acciones = document.createElement("div");
     acciones.className = "acciones-ficha";
-    const correo = botonCliente("✉", `Compartir rutina de ${nombre}`, () => {
-      abrirRutinas();
+    const correo = botonCliente("✉", `Mandar mail a ${nombre}`, () => {
+      abrirCorreoRutina(cliente);
     });
     correo.className = "icono-ficha";
-    correo.title = "Compartir por correo o WhatsApp";
+    correo.title = "Mandar mail";
     acciones.append(editar, borrar, correo);
+    const correoCuenta = valorFicha(cliente, "correo")?.trim();
+    if (correoCuenta) {
+      const chat = botonCliente("💬", `Chat con ${nombre}`, () => {
+        abrirChatEntrenadora(administradorRutinas, {
+          correo: correoCuenta, nombreCliente: nombre, esEntrenadora: true, alEnviar: revisarChatsEnFichas,
+        });
+      });
+      chat.className = "icono-ficha";
+      chat.title = "Abrir chat";
+      chat.dataset.correoChat = correoCuenta.toLowerCase();
+      chat.dataset.nombreChat = nombre;
+      chat.setAttribute("aria-haspopup", "dialog");
+      acciones.append(chat);
+    }
     fila.insertCell().append(acciones);
   });
+  revisarChatsEnFichas();
 }
 
 function abrirFicha(indice = null) {

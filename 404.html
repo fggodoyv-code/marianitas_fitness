@@ -5,14 +5,32 @@
   <meta name="robots" content="noindex">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Marianitas Fitness</title>
+  <base id="base-sitio" href="./">
   <script>
+    if (location.protocol !== "file:") {
+      document.querySelector("#base-sitio").href = location.pathname.startsWith("/marianitas_fitness/")
+        ? "/marianitas_fitness/"
+        : "/";
+    }
     const rutaRutina = /^(\/(?:marianitas_fitness\/)?)([1-9][0-9]{0,9})\/?$/.exec(location.pathname);
     if (rutaRutina) location.replace(rutaRutina[1] + "rutina-cliente.html?numero=" + rutaRutina[2]);
   </script>
+  <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&amp;display=swap">
+  <link rel="stylesheet" href="assets/css/estilos.css">
 </head>
 <body>
-  <main>
-    <h1>Marianitas Fitness</h1>
+  <header class="barra contenedor">
+    <a class="marca" href="index.html">
+      <span class="sello" aria-hidden="true">
+        <span class="sello-texto">Marianitas<br>Fitness</span>
+        <span class="sello-subtitulo">Personal trainer</span>
+      </span>
+      <span>Marianitas Fitness</span>
+    </a>
+  </header>
+  <main class="contenedor">
+    <h1>Página no encontrada</h1>
     <p>Si la rutina no abre, revisa el enlace que recibiste.</p>
   </main>
 </body>

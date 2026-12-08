@@ -12,6 +12,8 @@ python -m http.server 8000 --bind 127.0.0.1
 
 Abre [el inicio local](http://127.0.0.1:8000/) o [el panel de administración](http://127.0.0.1:8000/administracion.html). Usa el mismo origen para abrir el formulario, el panel y la vista del deportista, porque los datos de prueba se guardan en el navegador.
 
+Para ver un chat cerrado ficticio sin iniciar sesión, abre [el ejemplo local](http://127.0.0.1:8000/mis-rutinas.html?demo-chat=1).
+
 ## Dónde editar
 
 | Sección | Archivos |
@@ -36,5 +38,8 @@ Los HTML principales están en la raíz para conservar las direcciones que usa G
 - La versión pública se sirve desde `main` en GitHub Pages. [Abrir el sitio publicado](https://fggodoyv-code.github.io/marianitas_fitness/)
 - Para entrar como administrador y probar la publicación privada, crea primero el usuario administrador en Supabase Auth y ejecuta [supabase/rutinas.sql](supabase/rutinas.sql) en **SQL Editor**. Mantén activa la confirmación de correo y configura las plantillas **Confirm sign up** y **Magic link or OTP** con `{{ .Token }}` antes de probar el acceso del deportista.
 - Para usar **Enviar Gmail**, abre el panel público desde el origen autorizado en Google y autoriza la cuenta remitente en el diálogo de Google.
+- Para habilitar el chat, ejecuta [supabase/chat.sql](supabase/chat.sql) en **SQL Editor** después de `supabase/rutinas.sql`. La cliente entra desde **Chat con Marianita**, junto a **Mis rutinas** y **Mi progreso**. Marianita abre la conversación con el ícono 💬 en **Acciones**, dentro de **Mis Marianitas**. El ícono se destaca cuando hay una respuesta pendiente. El correo de la ficha debe coincidir con el de la cuenta confirmada.
+- Si ya habilitaste el chat, vuelve a ejecutar `supabase/chat.sql` para actualizarlo. El chat se archiva al pasar 24 horas desde el último mensaje si lo envió Marianita. Si la cliente escribió al final, el chat queda activo hasta recibir respuesta. La cliente puede consultar su historial en **Chat con Marianita → Chats cerrados** y administración en **Mis Marianitas → Chat → Historial archivado**.
+- La cliente también puede elegir **Cerrar chat** desde una conversación activa. El historial se conserva y deja de figurar como pendiente para administración.
 
 Consulta el [contexto del proyecto](docs/contexto.md) para entender el flujo y el estado de la integración.

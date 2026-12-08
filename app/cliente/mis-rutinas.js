@@ -1,7 +1,65 @@
 const estadoMisRutinas = document.querySelector("#estado-mis-rutinas");
 const listaMisRutinas = document.querySelector("#lista-mis-rutinas");
 const cerrarSesionCliente = document.querySelector("#cerrar-sesion-cliente");
+const abrirChatCliente = document.querySelector("#abrir-chat-cliente");
+const rutinaReferenciaChat = document.querySelector("#rutina-referencia-chat");
+const modoDemoChat = (location.protocol === "file:" || ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname))
+  && new URLSearchParams(location.search).get("demo-chat") === "1";
 let servicioMisRutinas;
+let usuarioChatCliente;
+
+async function revisarChatCliente() {
+  const usuario = usuarioChatCliente;
+  if (!usuario || modoDemoChat) return;
+  try {
+    const { data, error } = await servicioMisRutinas.from("mensajes_entrenadora")
+      .select("id").eq("cliente", usuario).eq("de_entrenadora", true).eq("leido", false).limit(1);
+    if (!error && usuario === usuarioChatCliente) {
+      document.querySelector("#chat-cliente-pendiente").hidden = !data.length;
+    }
+  } catch {
+    // El chat sigue disponible aunque falle la consulta del indicador.
+  }
+}
+window.addEventListener("focus", revisarChatCliente);
+
+function mostrarChatCliente() {
+  if (conversacionEntrenadora && conversacionEntrenadora.cliente === usuarioChatCliente) {
+    if (!enviarChatEntrenadora.disabled) cargarChatEntrenadora(conversacionEntrenadora);
+    return;
+  }
+  abrirChatEntrenadora(servicioMisRutinas, {
+    cliente: usuarioChatCliente, nombreCliente: "Tú", alLeer: revisarChatCliente,
+    archivados: modoDemoChat, soloLectura: modoDemoChat,
+  });
+}
+
+function prepararChatDemo() {
+  const inicio = Date.now() - 2 * 86_400_000;
+  const mensajes = [
+    { de_entrenadora: false, texto: "Hola, Marianita. ¿Puedo cambiar el ejercicio de la última parte de la rutina?", rutina_numero: 1001, rutina_titulo: "Rutina semanal de ejemplo" },
+    { de_entrenadora: true, texto: "¡Hola! Claro. Cuéntame qué parte te cuesta y vemos cómo adaptarla." },
+    { de_entrenadora: false, texto: "El último ejercicio me cuesta cuando entreno en casa." },
+    { de_entrenadora: true, texto: "Gracias por avisarme. Lo revisamos y buscamos una opción que puedas hacer en casa." },
+  ].map((mensaje, indice) => ({
+    ...mensaje, id: `ejemplo-${indice}`, orden: indice + 1, leido: true,
+    enviado: new Date(inicio + indice * 5 * 60_000).toISOString(),
+  })).reverse();
+  servicioMisRutinas = {
+    rpc: async (_, { archivados }) => ({
+      data: {
+        mensajes: archivados ? mensajes : [],
+        primer_orden_activo: null,
+        milisegundos_restantes: null,
+      },
+    }),
+  };
+  usuarioChatCliente = "ejemplo-local";
+  abrirChatCliente.hidden = false;
+  document.querySelector("#aviso-chat-demo").hidden = false;
+  document.querySelector("#ver-mi-progreso").disabled = true;
+  estadoMisRutinas.textContent = "Esta vista local incluye un ejemplo en Chat con Marianita.";
+}
 
 function mostrarDiasPlanCliente(semana, hoy) {
   const lista = document.createElement("ul");
@@ -21,9 +79,17 @@ function mostrarDiasPlanCliente(semana, hoy) {
 }
 
 async function cargarMisRutinas() {
+  const usuarioAnterior = usuarioChatCliente;
+  const referenciaAnterior = rutinaReferenciaChat.value;
   listaMisRutinas.hidden = true;
   listaMisRutinas.replaceChildren();
   cerrarSesionCliente.hidden = true;
+  abrirChatCliente.hidden = true;
+  contenedorChatEntrenadora.hidden = true;
+  document.querySelector("#chat-cliente-pendiente").hidden = true;
+  usuarioChatCliente = undefined;
+  rutinaReferenciaChat.replaceChildren(new Option("Cargando tus rutinas…", ""));
+  rutinaReferenciaChat.disabled = true;
   try {
     servicioMisRutinas = await obtenerSupabaseRutinas("cliente");
     const { data, error } = await servicioMisRutinas.auth.getUser();
@@ -36,11 +102,28 @@ async function cargarMisRutinas() {
       return;
     }
     cerrarSesionCliente.hidden = false;
+    usuarioChatCliente = data.user.id;
+    abrirChatCliente.hidden = false;
+    if (abrirChatCliente.getAttribute("aria-pressed") === "true") {
+      contenedorChatEntrenadora.hidden = false;
+      mostrarChatCliente();
+    }
+    revisarChatCliente();
     cargarPerfilCliente(servicioMisRutinas, data.user);
     const resultado = await servicioMisRutinas.from("rutinas_publicadas")
       .select("numero,actualizado,semana").eq("correo", data.user.email.toLowerCase())
       .order("actualizado", { ascending: false });
     if (resultado.error) throw resultado.error;
+    const opciones = resultado.data.map(({ numero, semana }) =>
+      new Option(`#${numero} · ${semana?._plan?.titulo || "Rutina semanal"}`, numero));
+    rutinaReferenciaChat.replaceChildren(
+      new Option(opciones.length ? "Sin rutina seleccionada" : "Todavía no tienes rutinas publicadas", ""),
+      ...opciones,
+    );
+    if (usuarioAnterior === usuarioChatCliente && opciones.some((opcion) => opcion.value === referenciaAnterior)) {
+      rutinaReferenciaChat.value = referenciaAnterior;
+    }
+    rutinaReferenciaChat.disabled = opciones.length === 0;
     if (!resultado.data.length) {
       estadoMisRutinas.textContent = "Todavía no tienes rutinas publicadas para este correo.";
       return;
@@ -87,6 +170,8 @@ async function cargarMisRutinas() {
     estadoMisRutinas.textContent = "";
     listaMisRutinas.hidden = false;
   } catch {
+    rutinaReferenciaChat.replaceChildren(new Option("No se pudieron cargar tus rutinas", ""));
+    rutinaReferenciaChat.disabled = true;
     estadoMisRutinas.textContent = "No se pudieron cargar tus rutinas. Recarga la página para volver a intentarlo.";
   }
 }
@@ -98,6 +183,9 @@ cerrarSesionCliente.addEventListener("click", async () => {
     if (resultado.error) throw resultado.error;
     listaMisRutinas.hidden = true;
     listaMisRutinas.replaceChildren();
+    abrirChatCliente.hidden = true;
+    contenedorChatEntrenadora.hidden = true;
+    usuarioChatCliente = undefined;
     location.replace("index.html");
   } catch {
     estadoMisRutinas.textContent = "No se pudo cerrar la sesión. Vuelve a intentarlo.";
@@ -106,6 +194,7 @@ cerrarSesionCliente.addEventListener("click", async () => {
   }
 });
 window.addEventListener("pageshow", (evento) => {
-  if (evento.persisted) cargarMisRutinas();
+  if (evento.persisted && !modoDemoChat) cargarMisRutinas();
 });
-cargarMisRutinas();
+if (modoDemoChat) prepararChatDemo();
+else cargarMisRutinas();

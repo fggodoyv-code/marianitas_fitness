@@ -1,4 +1,5 @@
 const clienteProgreso = document.querySelector("#cliente-progreso");
+const rutinaProgreso = document.querySelector("#rutina-progreso");
 const periodoProgreso = document.querySelector("#periodo-progreso");
 const metricaProgreso = document.querySelector("#metrica-progreso");
 const actualizarProgreso = document.querySelector("#actualizar-progreso");
@@ -15,9 +16,24 @@ const metricasProgreso = { series: "Series", repeticiones: "Repeticiones", volum
 let clientesProgreso = new Map();
 let registrosHistorialProgreso = [];
 
+function cargarRutinasProgreso(conservar = false) {
+  const anterior = conservar ? rutinaProgreso.value : "";
+  const rutinas = clientesProgreso.get(clienteProgreso.value)?.rutinas ?? new Map();
+  rutinaProgreso.replaceChildren(new Option("Todas las rutinas", ""),
+    ...[...rutinas].map(([numero, nombre]) => new Option(`${nombre} · #${numero}`, numero)));
+  rutinaProgreso.value = rutinas.has(Number(anterior)) ? anterior : "";
+  rutinaProgreso.disabled = rutinas.size === 0;
+}
+
+function registrosDeRutinaProgreso(cliente) {
+  const numero = rutinaProgreso.value;
+  return numero ? cliente.registros.filter((registro) => String(registro.rutina) === numero) : cliente.registros;
+}
+
 function cargarEjerciciosProgreso(conservar = false) {
   const anterior = conservar ? ejercicioProgreso.value : "";
-  const registros = clientesProgreso.get(clienteProgreso.value)?.registros ?? [];
+  const cliente = clientesProgreso.get(clienteProgreso.value);
+  const registros = cliente ? registrosDeRutinaProgreso(cliente) : [];
   const nombres = [...new Set(registros.map(({ nombreEjercicio }) => nombreEjercicio))].sort((a, b) => a.localeCompare(b, "es"));
   ejercicioProgreso.replaceChildren(new Option("Todos los ejercicios", ""), ...nombres.map((nombre) => new Option(nombre, nombre)));
   ejercicioProgreso.value = nombres.includes(anterior) ? anterior : "";
@@ -174,7 +190,8 @@ function pintarProgreso() {
   }
   const periodo = periodoProgreso.value;
   const metrica = metricaProgreso.value;
-  const registros = ejercicio ? cliente.registros.filter((registro) => registro.nombreEjercicio === ejercicio) : cliente.registros;
+  const registrosRutina = registrosDeRutinaProgreso(cliente);
+  const registros = ejercicio ? registrosRutina.filter((registro) => registro.nombreEjercicio === ejercicio) : registrosRutina;
   const dias = agruparProgreso(registros, "dia");
   const grupo = periodo === "dia" ? dias : agruparProgreso(registros, periodo);
   const etiquetaMetrica = metrica === "carga" ? "Carga media (kg por serie)" : metricasProgreso[metrica];
@@ -244,17 +261,19 @@ async function cargarProgreso() {
     clientesProgreso = new Map();
     const porRutina = new Map();
     for (const { numero, correo, nombre, semana } of rutinas) {
-      if (!clientesProgreso.has(correo)) clientesProgreso.set(correo, { nombre: nombre?.trim() || "Cliente sin nombre", registros: [] });
+      if (!clientesProgreso.has(correo)) {
+        clientesProgreso.set(correo, { nombre: nombre?.trim() || "Cliente sin nombre", rutinas: new Map(), registros: [] });
+      }
+      const cliente = clientesProgreso.get(correo);
+      const nombreRutina = semana?._plan?.titulo || `Rutina ${numero}`;
+      cliente.rutinas.set(numero, nombreRutina);
       const ejercicios = new Map();
       for (const [dia] of diasDeportista) {
         const lista = semana?.[dia];
         if (!Array.isArray(lista)) continue;
         clavesEjerciciosRutina(dia, lista).forEach((clave, indice) => ejercicios.set(clave, lista[indice]));
       }
-      porRutina.set(numero, {
-        cliente: clientesProgreso.get(correo), ejercicios,
-        nombreRutina: semana?._plan?.titulo || `Rutina ${numero}`,
-      });
+      porRutina.set(numero, { cliente, ejercicios, nombreRutina });
     }
     for (const registro of registros) {
       const plan = porRutina.get(registro.rutina);
@@ -279,7 +298,9 @@ async function cargarProgreso() {
     if (clientesProgreso.has(anterior)) clienteProgreso.value = anterior;
     if (!clienteProgreso.value) clienteProgreso.value = opciones.find(([, cliente]) => cliente.registros.length)?.[0] ?? opciones[0]?.[0] ?? "";
     estadoProgreso.textContent = opciones.length ? "" : "Todavía no hay clientes con rutinas publicadas.";
-    cargarEjerciciosProgreso(clienteProgreso.value === anterior);
+    const mismoCliente = clienteProgreso.value === anterior;
+    cargarRutinasProgreso(mismoCliente);
+    cargarEjerciciosProgreso(mismoCliente);
     pintarProgreso();
   } catch {
     estadoProgreso.textContent = "No se pudo cargar el seguimiento. Revisa la conexión y la configuración de Supabase.";
@@ -291,7 +312,13 @@ async function cargarProgreso() {
 actualizarProgreso.addEventListener("click", cargarProgreso);
 clienteProgreso.addEventListener("change", () => {
   fechaProgreso.value = "";
+  cargarRutinasProgreso();
   cargarEjerciciosProgreso();
+  pintarProgreso();
+});
+rutinaProgreso.addEventListener("change", () => {
+  fechaProgreso.value = "";
+  cargarEjerciciosProgreso(true);
   pintarProgreso();
 });
 fechaProgreso.addEventListener("change", pintarHistorialProgreso);

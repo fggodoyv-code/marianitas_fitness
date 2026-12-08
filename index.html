@@ -8,11 +8,11 @@
   <title>Marianitas Fitness</title>
   <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&amp;display=swap">
-  <link rel="stylesheet" href="assets/css/estilos.css">
+  <link rel="stylesheet" href="assets/css/estilos.css?v=portada-presentacion-6">
 
 </head>
 <body>
-  <header class="barra contenedor" id="inicio">
+  <header class="barra contenedor barra-inicio" id="inicio">
     <a class="marca" href="#inicio">
       <span class="sello" aria-hidden="true">
         <span class="sello-texto">Marianitas<br>Fitness</span>
@@ -20,22 +20,53 @@
       </span>
       <span>Marianitas Fitness</span>
     </a>
-    <div class="cuenta">
+    <nav class="cuenta" aria-label="Navegación principal">
       <a class="sesion" href="acceso.html">Iniciar sesión</a>
-    </div>
+    </nav>
   </header>
   <main class="contenedor">
-    <section class="portada" aria-labelledby="titulo">
+    <section class="portada portada-inicio" aria-labelledby="titulo">
       <div class="presentacion">
         <h1 id="titulo">Entrena <em>a tu ritmo.</em></h1>
-        <p>Personal trainer dedicado a sus deportistas. Rutinas personalizadas y semanales, pensadas para ti.</p>
-        <a class="accion" href="solicitud.html">Solicita la tuya aquí</a>
+        <p>Entrena con una rutina semanal personalizada según tus objetivos, tu experiencia y el tiempo que tienes disponible.</p>
+        <div class="acciones-inicio">
+          <a class="accion" href="solicitud.html">Solicita tu rutina</a>
+          <a class="accion enlace-preguntas" href="#preguntas-frecuentes">Preguntas frecuentes <span aria-hidden="true">↓</span></a>
+        </div>
       </div>
       <div class="arte" aria-hidden="true">
         <div class="orbita"></div>
         <div class="forma"></div>
         <div class="forma pequena"></div>
       </div>
+    </section>
+    <section class="sobre-inicio" aria-labelledby="titulo-sobre-inicio">
+      <div class="sobre-inicio-texto">
+        <h2 id="titulo-sobre-inicio">¿Quién es Marianitas Fitness?</h2>
+        <p>Creamos rutinas que se adaptan a tus objetivos, tu experiencia y el tiempo que tienes para entrenar.</p>
+        <h3>Cómo te acompañamos</h3>
+        <p>Revisamos cómo te sientes con los ejercicios y ajustamos tu rutina cuando lo necesitas, para que puedas avanzar a tu ritmo.</p>
+      </div>
+      <img class="sobre-inicio-foto" src="assets/img/marianitas-entrenamiento.jpg" width="1254" height="1254" loading="lazy" decoding="async" alt="Entrenadora ajustando una barra con discos en el gimnasio">
+    </section>
+    <section class="preguntas-inicio" id="preguntas-frecuentes" aria-labelledby="titulo-preguntas">
+      <h2 id="titulo-preguntas">Preguntas frecuentes</h2>
+      <details>
+        <summary>¿Cómo solicito mi rutina?</summary>
+        <p>Completa el <a href="solicitud.html">formulario de solicitud</a> con tus objetivos y disponibilidad. Cuando tu entrenadora publique la rutina, podrás verla en Mis rutinas.</p>
+      </details>
+      <details>
+        <summary>¿Cómo ingreso a mi cuenta?</summary>
+        <p><a href="acceso.html">Inicia sesión</a> con el correo que usaste al solicitar tu rutina y la contraseña que creaste. Si todavía debes confirmar tu correo, puedes pedir que se reenvíe el código desde la pantalla de confirmación.</p>
+      </details>
+      <details>
+        <summary>¿Cómo solicito mi cuenta?</summary>
+        <p>Empieza por <a href="solicitud.html">solicitar tu rutina</a>. Después de enviar el formulario, confirma el código que recibas por correo y elige tu contraseña para activar la cuenta.</p>
+      </details>
+      <details>
+        <summary>¿Cómo me contacto con mi personal trainer?</summary>
+        <p>Si tu entrenadora ya te escribió por correo o WhatsApp, responde en esa misma conversación. Si todavía no han hablado, deja tus datos de contacto en el <a href="solicitud.html">formulario de solicitud</a>.</p>
+      </details>
     </section>
   </main>
 </body>

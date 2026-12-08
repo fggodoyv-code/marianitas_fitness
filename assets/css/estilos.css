@@ -99,6 +99,94 @@ body { margin: 0; }
   background: linear-gradient(125deg, #fff1f7, #ffdaea 75%, #ffe4dc);
   overflow: hidden;
 }
+.barra-inicio .sesion { font-size: .9rem; }
+.portada-inicio {
+  gap: clamp(1rem, 4vw, 3rem);
+  background:
+    radial-gradient(ellipse at 95% 10%, #964166, transparent 65%),
+    radial-gradient(ellipse at 60% 110%, #71274d, transparent 75%),
+    #361528;
+  color: #fff6fa;
+}
+.portada-inicio h1 em { color: #ffbad7; }
+.portada-inicio .presentacion p { color: #f8dce8; }
+.portada-inicio .arte { margin-block: 0; }
+.acciones-inicio { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.25rem; }
+.acciones-inicio .accion { background: #ffbad7; color: #361528; }
+.acciones-inicio .accion:hover { background: #ffd7e8; }
+.acciones-inicio a:focus-visible { outline-color: #ffbad7; }
+.acciones-inicio .enlace-preguntas {
+  gap: .5rem;
+  background: #fff6fa;
+  box-shadow: inset 0 0 0 1px #ffbad7;
+}
+.acciones-inicio .enlace-preguntas:hover { background: #ffd7e8; }
+
+.sobre-inicio, .preguntas-inicio {
+  margin-top: clamp(1.5rem, 4vw, 3rem);
+}
+.sobre-inicio {
+  display: grid;
+  align-items: center;
+  overflow: hidden;
+  border: 1px solid #efc9db;
+  border-radius: clamp(1.5rem, 4vw, 2.75rem);
+  background: linear-gradient(135deg, #ffebf4, #fff 75%);
+}
+.sobre-inicio-texto { padding: clamp(1.5rem, 4vw, 3.25rem); }
+.sobre-inicio h2 { margin: 0 0 .85rem; font-size: clamp(1.7rem, 4vw, 2.65rem); line-height: 1.15; }
+.sobre-inicio h3 { margin: 1.25rem 0 .4rem; color: var(--rosa); font-size: 1.15rem; }
+.sobre-inicio p { max-width: 58ch; margin: 0; color: var(--texto-suave); font-size: 1.05rem; line-height: 1.65; }
+.sobre-inicio-foto { display: block; width: 100%; height: auto; }
+
+@media (min-width: 43rem) {
+  .sobre-inicio { grid-template-columns: min(42%, 24rem) minmax(0, 1fr); }
+  .sobre-inicio-foto { grid-column: 1; grid-row: 1; align-self: stretch; height: 100%; object-fit: cover; object-position: center 35%; }
+}
+
+.preguntas-inicio { scroll-margin-top: 1rem; }
+.preguntas-inicio h2 { margin: 0 0 1rem; font-size: clamp(1.6rem, 4vw, 2.35rem); }
+.preguntas-inicio details {
+  margin-top: .65rem;
+  border: 1px solid #efc9db;
+  border-radius: .9rem;
+  background: #fff;
+}
+.preguntas-inicio details[open] { border-color: #d385a7; }
+.preguntas-inicio summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  min-height: 52px;
+  padding: .65rem 1rem;
+  border-radius: .85rem;
+  font-size: 1.1rem;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+.preguntas-inicio summary::-webkit-details-marker { display: none; }
+.preguntas-inicio summary:hover { background: #fff0f6; }
+.preguntas-inicio summary::after {
+  content: "";
+  width: .5rem;
+  height: .5rem;
+  flex: none;
+  margin-inline-end: .25rem;
+  border: solid var(--rosa);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.preguntas-inicio details[open] > summary::after { transform: rotate(225deg); }
+.preguntas-inicio p { margin: 0; padding: .15rem 1rem 1rem; color: var(--texto-suave); line-height: 1.6; }
+.preguntas-inicio a { color: var(--rosa); text-underline-offset: .2rem; }
+
+@media (max-width: 36rem) {
+  .barra-inicio .cuenta { margin-inline-start: 0; }
+  .portada-inicio .arte { width: min(100%, 15rem); }
+}
+
 .presentacion { position: relative; z-index: 1; }
 h1 {
   font-size: clamp(2.65rem, 8vw, 6.25rem);
@@ -544,11 +632,13 @@ dialog::backdrop { background: #30122188; }
 .acceso-enlaces { margin-top: 1rem; font-size: .9rem; }
 .acceso-enlaces .sesion { background: #fce4ef; }
 .acceso-enlaces .sesion:hover { background: #f8d1e3; }
-.acceso-enlaces .sesion[aria-pressed="true"] { background: var(--rosa); color: #fff; }
+.navegacion-deportista { display: grid; gap: 1rem; }
+.menu-deportista.panel { padding: .6rem; }
+.menu-deportista .sesion { gap: .55rem; text-align: start; }
+.menu-deportista .sesion[aria-pressed="true"] { background: var(--rosa); color: #fff; }
 #vista-mi-progreso .indicadores strong { display: block; font-size: 1.3rem; }
 #historial-mi-progreso li { margin-block: .35rem; }
 .lista-mis-rutinas { display: grid; gap: .75rem; padding: 0; list-style: none; }
-.logo-marca-cliente { flex: none; width: clamp(2.75rem, 7vw, 4.35rem); height: auto; }
 .panel-deportista { max-width: 64rem; }
 .cabecera-compacta {
   display: flex;
@@ -620,9 +710,74 @@ dialog::backdrop { background: #30122188; }
 #lista-mis-rutinas[hidden], #cerrar-sesion-cliente[hidden], #cerrar-sesion-admin[hidden],
 #activar-cuenta-solicitud[hidden] { display: none; }
 .campo-mensaje input, .campo-mensaje textarea { min-width: 0; }
+#borrador-correo-rutina { min-inline-size: 0; margin: 0; padding: 0; border: 0; }
+#ayuda-enlace-correo { margin: 0; color: var(--texto-suave); font-size: .9rem; }
+
+.dialogo-chat-entrenadora { width: min(38rem, calc(100% - 2rem)); }
+.chat-deportista { margin-top: 1rem; }
+.chat-deportista > p:first-child { margin-top: 0; color: var(--texto-suave); }
+.cabecera-chat-entrenadora { justify-content: space-between; }
+.cabecera-chat-entrenadora h2 { margin: 0; overflow-wrap: anywhere; }
+.vistas-chat-entrenadora { margin-bottom: .75rem; }
+.vistas-chat-entrenadora .sesion[aria-pressed="true"] { background: var(--rosa); color: #fff; }
+.historial-chat-entrenadora {
+  display: grid;
+  gap: .65rem;
+  max-height: min(45vh, 24rem);
+  overflow: auto;
+  padding: 0;
+  list-style: none;
+}
+.chat-deportista .historial-chat-entrenadora {
+  min-height: clamp(6rem, 18vh, 12rem);
+  max-height: 58vh;
+  align-content: start;
+  padding: .85rem;
+  border: 1px solid #f4d1e0;
+  border-radius: .9rem;
+}
+.historial-chat-entrenadora li {
+  justify-self: start;
+  max-width: 88%;
+  padding: .65rem .85rem;
+  border: 1px solid #f4d1e0;
+  border-radius: .9rem;
+  background: #fff6fa;
+  overflow-wrap: anywhere;
+}
+.historial-chat-entrenadora .chat-mensaje-propio { justify-self: end; background: #fce4ef; }
+.historial-chat-entrenadora time { display: block; color: var(--texto-suave); font-size: .85rem; }
+.historial-chat-entrenadora p { margin: .35rem 0 0; white-space: pre-wrap; }
+.historial-chat-entrenadora .chat-rutina-consultada {
+  margin-top: .55rem;
+  padding-top: .35rem;
+  border-top: 1px solid #f4d1e0;
+  color: var(--texto-suave);
+  font-size: .9rem;
+}
+#estado-chat-entrenadora:empty { display: none; }
+.referencia-rutina-chat {
+  display: grid;
+  gap: .3rem;
+  color: var(--texto-suave);
+  font-size: .9rem;
+}
+.referencia-rutina-chat select { min-width: 0; width: min(100%, 24rem); }
+.referencia-rutina-chat p { margin: 0; color: var(--texto-suave); font-size: .9rem; }
+#formulario-chat-entrenadora[hidden], #abrir-chat-cliente[hidden], #anteriores-chat-entrenadora[hidden] { display: none; }
+#cerrar-chat-propio[hidden] { display: none; }
+.icono-ficha.chat-pendiente { background: #fce4ef; box-shadow: inset 0 0 0 2px var(--rosa); }
+#chat-cliente-pendiente:not([hidden]) {
+  padding: .1rem .4rem;
+  border-radius: 1rem;
+  background: var(--rosa);
+  color: #fff;
+  font-size: .8rem;
+}
 #error-ejercicio:empty { display: none; }
 
 @media (min-width: 45rem) {
+  .navegacion-deportista { grid-template-columns: 11rem minmax(0, 1fr); align-items: start; }
   .portada { grid-template-columns: 1fr 1fr; }
   .arte { margin-top: 0; }
   .gestion { grid-template-columns: 10rem minmax(0, 1fr); align-items: start; }

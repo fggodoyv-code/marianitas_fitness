@@ -81,18 +81,28 @@ async function cargarMiProgreso() {
   }
 }
 
-function mostrarVistaEntrenamiento(verProgreso) {
-  botonMisRutinas.setAttribute("aria-pressed", String(!verProgreso));
-  botonMiProgreso.setAttribute("aria-pressed", String(verProgreso));
-  document.querySelector("#vista-mis-rutinas").hidden = verProgreso;
-  document.querySelector("#vista-mi-progreso").hidden = !verProgreso;
-  document.querySelector(".panel-deportista h1").textContent = verProgreso ? "Mi progreso" : "Mis rutinas";
+function mostrarVistaEntrenamiento(seleccionado) {
+  for (const boton of [botonMisRutinas, botonMiProgreso, abrirChatCliente]) {
+    const activo = boton === seleccionado;
+    const vista = document.getElementById(boton.getAttribute("aria-controls"));
+    boton.setAttribute("aria-pressed", String(activo));
+    vista.hidden = !activo;
+    if (activo) {
+      document.querySelector(".panel-deportista h1").textContent = vista.getAttribute("aria-label");
+      document.querySelector("#icono-vista-deportista").textContent = boton.firstElementChild.textContent;
+    }
+  }
 }
 
-botonMisRutinas.addEventListener("click", () => mostrarVistaEntrenamiento(false));
+botonMisRutinas.addEventListener("click", () => mostrarVistaEntrenamiento(botonMisRutinas));
 botonMiProgreso.addEventListener("click", () => {
-  mostrarVistaEntrenamiento(true);
+  mostrarVistaEntrenamiento(botonMiProgreso);
   cargarMiProgreso();
+});
+abrirChatCliente.addEventListener("click", () => {
+  if (!usuarioChatCliente) return;
+  mostrarVistaEntrenamiento(abrirChatCliente);
+  mostrarChatCliente();
 });
 periodoMiProgreso.addEventListener("change", pintarGraficoMiProgreso);
 metricaMiProgreso.addEventListener("change", pintarGraficoMiProgreso);
@@ -100,3 +110,4 @@ fechaMiProgreso.addEventListener("change", pintarHistorialMiProgreso);
 window.addEventListener("pageshow", (evento) => {
   if (evento.persisted && botonMiProgreso.getAttribute("aria-pressed") === "true") cargarMiProgreso();
 });
+if (modoDemoChat) abrirChatCliente.click();

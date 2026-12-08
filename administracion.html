@@ -7,33 +7,40 @@
   <title>Administración | Marianitas Fitness</title>
   <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&amp;display=swap">
-  <link rel="stylesheet" href="assets/css/estilos.css?v=progreso-3">
+  <link rel="stylesheet" href="assets/css/estilos.css?v=redactar-mail-1">
   <script src="https://accounts.google.com/gsi/client" async></script>
   <script src="app/comun/archivos-ejercicios.js" defer></script>
   <script src="app/comun/enlace-material.js" defer></script>
   <script src="app/comun/registro-clientes.js?v=rutinas-2" defer></script>
   <script src="app/comun/datos-rutina.js?v=curva-1" defer></script>
   <script src="app/integraciones/supabase.js" defer></script>
-  <script src="app/integraciones/gmail.js" defer></script>
+  <script src="app/integraciones/gmail.js?v=redactar-mail-1" defer></script>
   <script src="app/admin/menu.js?v=progreso-1" defer></script>
   <script src="app/admin/clientes/seguimiento-rutinas.js?v=luz-rutina-1" defer></script>
   <script src="app/admin/resumen.js?v=menu-estable-1" defer></script>
   <script src="app/comun/progreso-entrenamiento.js?v=1" defer></script>
-  <script src="app/admin/progreso.js?v=7" defer></script>
+  <script src="app/admin/progreso.js?v=8" defer></script>
   <script src="app/admin/ejercicios/base.js" defer></script>
   <script src="app/admin/ejercicios/filtro-corporal.js" defer></script>
   <script src="app/admin/ejercicios/vista-archivo.js" defer></script>
   <script src="app/admin/ejercicios/catalogo.js" defer></script>
   <script src="app/admin/clientes/publicacion.js?v=seguimiento-cliente-1" defer></script>
   <script src="app/admin/clientes/rutina-semanal.js?v=seguimiento-cliente-1" defer></script>
-  <script src="app/admin/clientes/mensajes.js?v=publicacion-2" defer></script>
-  <script src="app/admin/clientes/fichas.js?v=solicitudes-1" defer></script>
-  <script src="app/admin/clientes/gestion-rutinas.js?v=semaforo-rutinas-1" defer></script>
+  <script src="app/admin/clientes/mensajes.js?v=redactar-mail-1" defer></script>
+  <script src="app/admin/clientes/fichas.js?v=redactar-mail-1" defer></script>
+  <script src="app/admin/clientes/gestion-rutinas.js?v=redactar-mail-1" defer></script>
   <script src="app/admin/acceso.js?v=solicitudes-1" defer></script>
+  <script src="app/comun/chat-entrenadora.js?v=cerrar-chat-1" defer></script>
 </head>
 <body>
   <header class="barra contenedor">
-    <a class="marca" href="index.html"><img class="logo-marca-cliente" src="assets/img/favicon.svg" alt="">Marianitas Fitness</a>
+    <a class="marca" href="index.html">
+      <span class="sello" aria-hidden="true">
+        <span class="sello-texto">Marianitas<br>Fitness</span>
+        <span class="sello-subtitulo">Personal trainer</span>
+      </span>
+      <span>Marianitas Fitness</span>
+    </a>
     <a class="sesion cuenta" href="index.html">Volver al inicio</a>
     <button id="cerrar-sesion-admin" class="sesion" type="button" hidden>Cerrar sesión</button>
   </header>
@@ -402,25 +409,44 @@
         <div id="contenido-archivo-ejercicio"></div>
         <form method="dialog"><button class="accion">Cerrar</button></form>
       </dialog>
-      <dialog id="correo-rutina" aria-labelledby="titulo-correo-rutina">
-        <h2 id="titulo-correo-rutina">Compartir rutina</h2>
+      <dialog id="correo-rutina" class="dialogo-ficha" aria-labelledby="titulo-correo-rutina">
+        <h2 id="titulo-correo-rutina">Mandar mail</h2>
         <p id="nombre-correo-rutina"></p>
         <form id="formulario-correo-rutina" class="formulario-gestion">
-          <label for="canal-compartir-rutina">Compartir por</label>
-          <select id="canal-compartir-rutina">
-            <option value="gmail">Enviar Gmail</option>
-            <option value="whatsapp">WhatsApp</option>
-          </select>
-          <label id="campo-correo-compartir" class="campo-mensaje" for="destino-rutina">Correo electrónico de destino
-            <input id="destino-rutina" name="destino" type="email" autocomplete="email" maxlength="254" required>
-          </label>
-          <label id="campo-telefono-compartir" class="campo-mensaje" for="telefono-compartir-rutina" hidden>Número de WhatsApp
-            <input id="telefono-compartir-rutina" type="tel" autocomplete="tel" placeholder="+56 9 1234 5678" maxlength="40" disabled required>
-          </label>
+          <fieldset id="borrador-correo-rutina" class="formulario-gestion">
+            <label class="campo-mensaje">Para
+              <input name="destino" type="email" autocomplete="email" maxlength="254" required>
+            </label>
+            <label class="campo-mensaje">Asunto
+              <input name="asunto" maxlength="120" required>
+            </label>
+            <label class="campo-mensaje">Mensaje
+              <textarea name="mensaje" rows="7" maxlength="4000" required aria-describedby="ayuda-enlace-correo"></textarea>
+            </label>
+            <label class="campo-mensaje">Rutina publicada (opcional)
+              <select name="rutina"></select>
+            </label>
+            <p id="ayuda-enlace-correo">Si seleccionas una rutina, su enlace privado reemplazará <code>{enlace}</code> o se añadirá al final del mensaje.</p>
+            <label class="campo-mensaje">Adjuntar archivo (opcional, hasta 10 MB)
+              <input name="adjunto" type="file">
+            </label>
+          </fieldset>
           <p id="estado-correo-rutina" role="status"></p>
           <div class="acciones-dialogo">
-            <button id="abrir-compartir-rutina" type="submit" class="accion">Enviar Gmail</button>
+            <button type="submit" class="accion">Enviar Gmail</button>
             <button id="cerrar-correo-rutina" type="button" class="sesion">Cerrar</button>
+          </div>
+        </form>
+      </dialog>
+      <dialog id="whatsapp-rutina" class="dialogo-ficha" aria-labelledby="titulo-whatsapp-rutina">
+        <h2 id="titulo-whatsapp-rutina">Enviar por WhatsApp</h2>
+        <form id="formulario-whatsapp-rutina" class="formulario-gestion">
+          <label class="campo-mensaje">Número de WhatsApp
+            <input name="telefono" type="tel" autocomplete="tel" placeholder="+56 9 1234 5678" maxlength="40" required>
+          </label>
+          <div class="acciones-dialogo">
+            <button type="submit" class="accion">Abrir WhatsApp</button>
+            <button type="submit" formmethod="dialog" formnovalidate class="sesion">Cerrar</button>
           </div>
         </form>
       </dialog>
@@ -446,6 +472,7 @@
         <div class="panel formulario-gestion">
           <div class="campos-cliente">
           <label>Mi Marianita <select id="cliente-progreso"></select></label>
+          <label>Rutina <select id="rutina-progreso" disabled><option value="">Todas las rutinas</option></select></label>
           <label>Ejercicio <select id="ejercicio-progreso"><option value="">Todos los ejercicios</option></select></label>
           <label>Agrupar por <select id="periodo-progreso"><option value="semana">Semana</option><option value="dia">Día</option></select></label>
           <label>Gráfico de <select id="metrica-progreso"><option value="series">Series</option><option value="repeticiones">Repeticiones</option><option value="carga" disabled>Carga media (kg por serie)</option><option value="volumen" selected>Volumen (kg × rep)</option></select></label>
@@ -468,5 +495,24 @@
       </section>
     </main>
   </div>
+  <dialog id="chat-entrenadora" class="dialogo-ficha dialogo-chat-entrenadora" aria-labelledby="titulo-chat-entrenadora">
+    <div class="acciones-dialogo cabecera-chat-entrenadora">
+      <h2 id="titulo-chat-entrenadora">Chat</h2>
+      <form method="dialog"><button class="sesion" type="submit">Cerrar</button></form>
+    </div>
+    <div class="acciones-dialogo">
+      <button id="actualizar-chat-entrenadora" class="sesion" type="button">Actualizar mensajes</button>
+      <button id="archivo-chat-entrenadora" class="sesion" type="button">Historial archivado</button>
+      <button id="anteriores-chat-entrenadora" class="sesion" type="button" hidden>Ver mensajes anteriores</button>
+    </div>
+    <ul id="historial-chat-entrenadora" class="historial-chat-entrenadora" aria-label="Historial de mensajes"></ul>
+    <p id="estado-chat-entrenadora" role="status"></p>
+    <form id="formulario-chat-entrenadora" class="formulario-gestion" method="post" hidden>
+      <label class="campo-mensaje">Mensaje
+        <textarea name="mensaje" rows="3" maxlength="2000" required></textarea>
+      </label>
+      <button class="accion" type="submit">Enviar mensaje</button>
+    </form>
+  </dialog>
 </body>
 </html>

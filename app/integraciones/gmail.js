@@ -60,7 +60,7 @@ function codificarAsuntoGmail(asunto, utf8) {
   return bloques.map((texto) => `=?UTF-8?B?${codificarBase64Gmail(utf8.encode(texto))}?=`).join("\r\n ");
 }
 
-async function enviarGmailRutina(token, destino, asunto, mensaje) {
+async function enviarGmailRutina(token, destino, asunto, mensaje, adjunto) {
   if (!/^[^\s@,<>]+@[^\s@,<>]+$/.test(destino)) throw new Error("Ingresa un correo de destino válido.");
   const utf8 = new TextEncoder();
   const encabezado = [
@@ -68,11 +68,33 @@ async function enviarGmailRutina(token, destino, asunto, mensaje) {
     `To: ${destino}`,
     "Subject: " + codificarAsuntoGmail(asunto || "Tu rutina semanal | Marianitas Fitness", utf8),
     "MIME-Version: 1.0",
+  ];
+  const parteTexto = [
     'Content-Type: text/plain; charset="UTF-8"',
     "Content-Transfer-Encoding: base64",
     "",
     codificarParteGmail(utf8.encode(mensaje)),
   ];
+  if (adjunto) {
+    const limite = `marianitas-${crypto.randomUUID()}`;
+    const nombre = adjunto.name.normalize("NFKD").replace(/\p{M}/gu, "")
+      .replace(/[^a-z0-9._ -]/gi, "_").trim() || "rutina";
+    encabezado.push(
+      `Content-Type: multipart/mixed; boundary="${limite}"`,
+      "",
+      `--${limite}`,
+      ...parteTexto,
+      `--${limite}`,
+      "Content-Type: application/octet-stream",
+      `Content-Disposition: attachment; filename="${nombre}"`,
+      "Content-Transfer-Encoding: base64",
+      "",
+      codificarParteGmail(new Uint8Array(await adjunto.arrayBuffer())),
+      `--${limite}--`,
+    );
+  } else {
+    encabezado.push(...parteTexto);
+  }
   const raw = codificarBase64Gmail(utf8.encode(encabezado.join("\r\n")))
     .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
   const usuario = encodeURIComponent(remitenteGmailRutina);
