@@ -20,6 +20,12 @@ const resultadoZonaRutina = mapaPlanificacion.querySelector("#resultado-zona");
 resultadoZonaRutina.removeAttribute("id");
 document.querySelector("#mapa-planificacion").append(mapaPlanificacion);
 
+const diasSemanaRutina = diasRutina.map((opcion) => ({ value: opcion.value, etiqueta: opcion.getAttribute("aria-label") }));
+const copiarDiaRutina = document.querySelector("#copiar-dia-rutina");
+const resumenEditorRutina = document.querySelector("#resumen-editor-rutina");
+let ejercicioEnAjuste = null;
+let versionInicialRutina = "";
+
 let agendaRutina = {};
 let opcionesEjercicioRutina = new Map();
 let guardarRutinaSemanal;
@@ -114,12 +120,85 @@ function habilitarArrastreEjercicio(cabecera, elemento, ejercicios, indice) {
   });
 }
 
+function detalleEjercicioDia(ejercicio) {
+  const descanso = [
+    ejercicio.descansoMinutos && `${ejercicio.descansoMinutos} min`,
+    ejercicio.descansoSegundos && `${ejercicio.descansoSegundos} s`,
+  ].filter(Boolean).join(" ");
+  const trabajo = ejercicio.series && ejercicio.repeticiones
+    ? `${ejercicio.series} × ${ejercicio.repeticiones}`
+    : ejercicio.series ? `${ejercicio.series} series` : ejercicio.repeticiones && `${ejercicio.repeticiones} repeticiones`;
+  return [trabajo, ejercicio.peso, descanso && `descanso ${descanso}`, ejercicio.equipo].filter(Boolean).join(", ") || "Sin series ni repeticiones";
+}
+
+function diaElegidoRutina() {
+  return diasRutina.find((opcion) => opcion.checked);
+}
+
+function actualizarResumenEditor() {
+  let ejercicios = 0;
+  let series = 0;
+  for (const opcion of diasRutina) {
+    const lista = agendaRutina[opcion.value];
+    ejercicios += lista.length;
+    series += lista.reduce((total, ejercicio) => total + (Number(ejercicio.series) || 0), 0);
+    opcion.closest("label").querySelector("small").textContent = lista.length || "";
+  }
+  const dias = diasRutina.filter(({ value }) => agendaRutina[value].length).length;
+  resumenEditorRutina.textContent = `${dias} ${dias === 1 ? "día" : "días"}, ${ejercicios} ${ejercicios === 1 ? "ejercicio" : "ejercicios"} y ${series} series por semana`;
+}
+
+// Los cambios se aplican al escribir y se guardan junto con la rutina.
+function ajustesEjercicioDia(ejercicio, detalle, nota) {
+  const grupo = document.createElement("div");
+  grupo.className = "ajustes-ejercicio campos-cliente";
+  const agregar = (texto, campo, control, clase) => {
+    const etiqueta = document.createElement("label");
+    if (clase) etiqueta.className = clase;
+    control.value = ejercicio[campo] ?? "";
+    control.addEventListener("input", () => {
+      ejercicio[campo] = control.value;
+      detalle.textContent = detalleEjercicioDia(ejercicio);
+      nota.textContent = ejercicio.indicacion ?? "";
+      actualizarResumenEditor();
+    });
+    control.addEventListener("keydown", (evento) => {
+      if (evento.key === "Enter" && control.localName === "input") evento.preventDefault();
+    });
+    etiqueta.append(texto, control);
+    grupo.append(etiqueta);
+  };
+  const numero = (minimo) => {
+    const entrada = document.createElement("input");
+    entrada.type = "number";
+    entrada.min = minimo;
+    entrada.step = 1;
+    return entrada;
+  };
+  agregar("Series", "series", numero(1));
+  agregar("Repeticiones", "repeticiones", numero(1));
+  const carga = document.createElement("select");
+  carga.append(new Option("Sin definir", ""), ...["Liviano", "Cómodo", "Cómodo pesado", "Pesado"].map((nivel) => new Option(nivel)));
+  agregar("Carga", "peso", carga);
+  agregar("Descanso (min)", "descansoMinutos", numero(0));
+  agregar("Descanso (s)", "descansoSegundos", numero(0));
+  const indicacion = document.createElement("textarea");
+  indicacion.rows = 2;
+  indicacion.maxLength = 500;
+  agregar("Indicación personalizada", "indicacion", indicacion, "campo-ancho");
+  return grupo;
+}
+
 function mostrarDiaRutina() {
-  const dia = diasRutina.find((opcion) => opcion.checked);
+  const dia = diaElegidoRutina();
   const ejercicios = agendaRutina[dia.value];
   tituloDiaRutina.textContent = dia.getAttribute("aria-label");
   diaRutinaVacio.hidden = ejercicios.length > 0;
   listaEjerciciosDia.replaceChildren();
+  copiarDiaRutina.closest("label").hidden = ejercicios.length === 0;
+  copiarDiaRutina.replaceChildren(new Option("Elige un día", ""),
+    ...diasSemanaRutina.filter(({ value }) => value !== dia.value).map(({ value, etiqueta }) => new Option(etiqueta, value)));
+  actualizarResumenEditor();
 
   ejercicios.forEach((ejercicio, indice) => {
     const elemento = document.createElement("li");
@@ -133,31 +212,29 @@ function mostrarDiaRutina() {
     const nombre = document.createElement("strong");
     nombre.textContent = ejercicio.nombre;
     cabecera.append(tirador, nombre);
-    elemento.append(cabecera);
-    const descanso = [
-      ejercicio.descansoMinutos && `${ejercicio.descansoMinutos} min`,
-      ejercicio.descansoSegundos && `${ejercicio.descansoSegundos} s`,
-    ].filter(Boolean).join(" ");
-    const detalle = [
-      ejercicio.equipo && `Equipamiento: ${ejercicio.equipo}`,
-      ejercicio.series && `Series: ${ejercicio.series}`,
-      ejercicio.repeticiones && `Repeticiones: ${ejercicio.repeticiones}`,
-      ejercicio.peso && `Peso: ${ejercicio.peso}`,
-      descanso && `Descanso: ${descanso}`,
-    ].filter(Boolean).join(" · ");
-    for (const texto of [detalle, ejercicio.indicacion].filter(Boolean)) {
-      const linea = document.createElement("p");
-      linea.textContent = texto;
-      elemento.append(linea);
-    }
+    const detalle = document.createElement("p");
+    detalle.className = "detalle-ejercicio-dia";
+    detalle.textContent = detalleEjercicioDia(ejercicio);
+    const nota = document.createElement("p");
+    nota.className = "nota-ejercicio-dia";
+    nota.textContent = ejercicio.indicacion ?? "";
     const acciones = document.createElement("div");
     acciones.className = "acciones-ficha";
+    const abierto = ejercicioEnAjuste === ejercicio;
+    const ajustar = botonEjercicioDia(abierto ? "Listo" : "Ajustar", `${abierto ? "Cerrar ajustes de" : "Ajustar"} ${ejercicio.nombre}`, "sesion ajustar-ejercicio", () => {
+      ejercicioEnAjuste = abierto ? null : ejercicio;
+      mostrarDiaRutina();
+      const fila = listaEjerciciosDia.children[indice];
+      (abierto ? fila.querySelector(".ajustar-ejercicio") : fila.querySelector(".ajustes-ejercicio input")).focus();
+    });
+    ajustar.setAttribute("aria-expanded", String(abierto));
+    acciones.append(ajustar);
     for (const [paso, simbolo, direccion] of [[-1, "↑", "arriba"], [1, "↓", "abajo"]]) {
       const destino = indice + paso;
       const mover = botonEjercicioDia(simbolo, `Mover ${ejercicio.nombre} hacia ${direccion}`, "icono-ficha", () => {
         [ejercicios[indice], ejercicios[destino]] = [ejercicios[destino], ejercicios[indice]];
         mostrarDiaRutina();
-        const botones = listaEjerciciosDia.children[destino].querySelectorAll("button");
+        const botones = listaEjerciciosDia.children[destino].querySelectorAll(".icono-ficha");
         const siguiente = botones[paso === -1 ? 0 : 1];
         (siguiente.disabled ? botones[paso === -1 ? 1 : 0] : siguiente).focus();
       });
@@ -165,16 +242,54 @@ function mostrarDiaRutina() {
       mover.disabled = destino < 0 || destino >= ejercicios.length;
       acciones.append(mover);
     }
-    acciones.append(botonEjercicioDia("Quitar", `Quitar ${ejercicio.nombre} del día`, "eliminar", () => {
+    const quitar = botonEjercicioDia("🗑︎", `Quitar ${ejercicio.nombre} del día`, "icono-ficha icono-borrar quitar-ejercicio", () => {
       ejercicios.splice(indice, 1);
       mostrarDiaRutina();
       const fila = listaEjerciciosDia.children[Math.min(indice, ejercicios.length - 1)];
-      (fila?.querySelector(".eliminar") ?? dia).focus();
-    }));
+      (fila?.querySelector(".quitar-ejercicio") ?? dia).focus();
+    });
+    quitar.title = "Quitar del día";
+    acciones.append(quitar);
+    elemento.append(cabecera, detalle, nota);
+    if (abierto) elemento.append(ajustesEjercicioDia(ejercicio, detalle, nota));
     elemento.append(acciones);
     listaEjerciciosDia.append(elemento);
   });
 }
+
+copiarDiaRutina.addEventListener("change", () => {
+  const destino = copiarDiaRutina.value;
+  if (!destino) return;
+  const copias = agendaRutina[diaElegidoRutina().value].map((ejercicio) => ({ ...ejercicio, idSeguimiento: crypto.randomUUID() }));
+  agendaRutina[destino].push(...copias);
+  diasRutina.find(({ value }) => value === destino).checked = true;
+  elegirDiaRutina();
+  errorRutinaSemanal.textContent = `${copias.length === 1 ? "1 ejercicio copiado" : `${copias.length} ejercicios copiados`} al ${tituloDiaRutina.textContent.toLowerCase()}.`;
+});
+
+function marcarDiaParaAgregar() {
+  const elegido = diaElegidoRutina().value;
+  for (const casilla of formularioPlanificacion.querySelectorAll('[name="dias"]')) casilla.checked = casilla.value === elegido;
+}
+
+function elegirDiaRutina() {
+  ejercicioEnAjuste = null;
+  errorRutinaSemanal.textContent = "";
+  marcarDiaParaAgregar();
+  mostrarDiaRutina();
+}
+
+function versionActualRutina() {
+  return JSON.stringify([agendaRutina, tituloPlanRutina.value, semanasPlanRutina.value, inicioPlanRutina.value]);
+}
+
+function descartarCambiosRutina() {
+  return versionActualRutina() === versionInicialRutina || window.confirm("Hay cambios sin guardar en esta rutina. ¿Quieres descartarlos?");
+}
+
+dialogoRutinaSemanal.addEventListener("cancel", (evento) => {
+  if (evento.target === dialogoRutinaSemanal && !descartarCambiosRutina()) evento.preventDefault();
+});
 
 function abrirRutinaSemanal(nombre, rutina, guardar) {
   agendaRutina = Object.fromEntries(diasRutina.map(({ value }) => {
@@ -183,14 +298,16 @@ function abrirRutinaSemanal(nombre, rutina, guardar) {
     return [value, ejercicios.map((ejercicio, indice) => ({ ...ejercicio, idSeguimiento: claves[indice] }))];
   }));
   guardarRutinaSemanal = guardar;
-  diasRutina[0].checked = true;
+  (diasRutina.find(({ value }) => agendaRutina[value].length) ?? diasRutina[0]).checked = true;
   document.querySelector("#nombre-rutina-cliente").textContent = nombre;
   errorRutinaSemanal.textContent = "";
   formularioPlanificacion.reset();
   estadoPlanificacion.textContent = "";
   seleccionarZonaRutina("");
-  mostrarDiaRutina();
+  elegirDiaRutina();
+  versionInicialRutina = versionActualRutina();
   dialogoRutinaSemanal.showModal();
+  dialogoRutinaSemanal.scrollTop = 0;
 }
 
 function actualizarCatalogoRutina() {
@@ -306,7 +423,7 @@ document.querySelector("#nuevo-ejercicio-desde-rutina").addEventListener("click"
   });
 });
 
-for (const dia of diasRutina) dia.addEventListener("change", mostrarDiaRutina);
+for (const dia of diasRutina) dia.addEventListener("change", elegirDiaRutina);
 
 formularioPlanificacion.addEventListener("submit", (evento) => {
   evento.preventDefault();
@@ -334,8 +451,9 @@ formularioPlanificacion.addEventListener("submit", (evento) => {
       ...ejercicio, idSeguimiento: crypto.randomUUID(), series, repeticiones, peso, descansoMinutos, descansoSegundos, indicacion,
     });
   }
-  mostrarDiaRutina();
+  if (!dias.includes(diaElegidoRutina().value)) diasRutina.find(({ value }) => value === dias[0]).checked = true;
   formularioPlanificacion.reset();
+  elegirDiaRutina();
   actualizarCatalogoRutina();
   estadoPlanificacion.textContent = `Ejercicio agregado a ${dias.length === 1 ? "1 día" : `${dias.length} días`}.`;
   selectorEjercicioRutina.focus();

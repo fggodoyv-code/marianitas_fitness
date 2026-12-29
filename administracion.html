@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#fff6fa">
   <title>Administración | Marianitas Fitness</title>
   <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg?v=logo-1">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&amp;display=swap">
-  <link rel="stylesheet" href="assets/css/estilos.css?v=logo-1">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700&amp;family=Oswald:wght@400;500;600;700&amp;display=swap">
+  <link rel="stylesheet" href="assets/css/estilos.css?v=panel-1">
   <script src="https://accounts.google.com/gsi/client" async></script>
   <script src="app/comun/archivos-ejercicios.js?v=respaldo-1" defer></script>
   <script src="app/comun/enlace-material.js" defer></script>
@@ -16,19 +16,20 @@
   <script src="app/integraciones/supabase.js?v=google-1" defer></script>
   <script src="app/integraciones/gmail.js?v=redactar-mail-1" defer></script>
   <script src="app/admin/menu.js?v=progreso-1" defer></script>
-  <script src="app/admin/clientes/seguimiento-rutinas.js?v=luz-rutina-1" defer></script>
-  <script src="app/admin/resumen.js?v=menu-estable-1" defer></script>
+  <script src="app/admin/clientes/seguimiento-rutinas.js?v=panel-1" defer></script>
+  <script src="app/admin/resumen.js?v=panel-1" defer></script>
   <script src="app/comun/progreso-entrenamiento.js?v=1" defer></script>
-  <script src="app/admin/progreso.js?v=8" defer></script>
+  <script src="app/admin/analisis-progreso.js?v=panel-1" defer></script>
+  <script src="app/admin/progreso.js?v=panel-1" defer></script>
   <script src="app/admin/ejercicios/base.js" defer></script>
   <script src="app/admin/ejercicios/filtro-corporal.js" defer></script>
   <script src="app/admin/ejercicios/vista-archivo.js?v=respaldo-1" defer></script>
   <script src="app/admin/ejercicios/catalogo.js?v=respaldo-1" defer></script>
   <script src="app/admin/clientes/publicacion.js?v=respaldo-1" defer></script>
-  <script src="app/admin/clientes/rutina-semanal.js?v=seguimiento-cliente-1" defer></script>
+  <script src="app/admin/clientes/rutina-semanal.js?v=panel-1" defer></script>
   <script src="app/admin/clientes/mensajes.js?v=respaldo-1" defer></script>
-  <script src="app/admin/clientes/fichas.js?v=redactar-mail-1" defer></script>
-  <script src="app/admin/clientes/gestion-rutinas.js?v=redactar-mail-1" defer></script>
+  <script src="app/admin/clientes/fichas.js?v=panel-1" defer></script>
+  <script src="app/admin/clientes/gestion-rutinas.js?v=panel-1" defer></script>
   <script src="app/admin/respaldo.js?v=respaldo-1" defer></script>
   <script src="app/admin/acceso.js?v=respaldo-1" defer></script>
   <script src="app/comun/chat-entrenadora.js?v=lista-chats-1" defer></script>
@@ -63,10 +64,10 @@
           <h1 id="titulo-resumen">Resumen</h1>
         </header>
         <dl class="indicadores">
-          <div class="panel"><dt>Clientes activos</dt><dd id="total-clientes-activos">0</dd></div>
-          <div class="panel"><dt>Rutinas creadas</dt><dd id="total-rutinas">0</dd></div>
-          <div class="panel"><dt>Seguimiento de rutinas</dt><dd id="seguimiento-resumen">—</dd></div>
-          <div class="panel"><dt>Ejercicios estándar</dt><dd id="total-ejercicios">0</dd></div>
+          <div class="panel"><dt>Marianitas</dt><dd id="total-clientes-activos">0</dd></div>
+          <div class="panel"><dt>Con rutina vigente</dt><dd id="total-con-rutina">0</dd></div>
+          <div class="panel"><dt>Necesitan rutina</dt><dd><span id="total-sin-rutina">0</span> <button id="ver-sin-rutina" class="enlace-ficha" type="button" hidden>Ver quiénes</button></dd></div>
+          <div class="panel"><dt>Ejercicios en el catálogo</dt><dd id="total-ejercicios">0</dd></div>
         </dl>
         <section class="panel" aria-labelledby="titulo-proximos-vencimientos">
           <h2 id="titulo-proximos-vencimientos">Rutinas que terminan pronto <span id="total-rutinas-proximas">(0)</span></h2>
@@ -96,25 +97,24 @@
               <button id="nuevo-cliente" class="accion" type="button">Agregar cliente</button>
             </div>
           </div>
+          <div id="controles-clientes" class="controles-clientes" hidden>
+            <label class="buscador-clientes">Buscar <input id="buscar-cliente" type="search" placeholder="Nombre o correo" autocomplete="off"></label>
+            <div id="filtros-clientes" class="filtros-segmentados" role="group" aria-label="Filtrar por rutina">
+              <button type="button" data-filtro="todas" aria-pressed="true">Todas <span></span></button>
+              <button type="button" data-filtro="vigente" aria-pressed="false">Con rutina vigente <span></span></button>
+              <button type="button" data-filtro="pronto" aria-pressed="false">Terminan pronto <span></span></button>
+              <button type="button" data-filtro="sin-rutina" aria-pressed="false">Necesitan rutina <span></span></button>
+            </div>
+          </div>
+          <p id="clientes-sin-resultados" hidden>Ninguna ficha coincide. Cambia la búsqueda o el filtro.</p>
           <p id="clientes-vacio">Agrega un cliente para crear su primera ficha.</p>
           <div id="tabla-clientes" class="tabla-clientes" role="region" aria-labelledby="titulo-fichas" tabindex="0" hidden>
             <table>
               <thead>
                 <tr>
-                  <th scope="col">Nombres</th>
-                  <th scope="col">Apellido paterno</th>
-                  <th scope="col">Apellido materno</th>
-                  <th scope="col">Edad</th>
-                  <th scope="col">Estatura (cm)</th>
-                  <th scope="col">Peso (kg)</th>
-                  <th scope="col">Entrenamientos por semana</th>
-                  <th scope="col">Tiempo por día</th>
-                  <th scope="col" class="columna-correo">Correo electrónico</th>
-                  <th scope="col" class="columna-telefono">Teléfono</th>
-                  <th scope="col">Objetivos específicos</th>
+                  <th scope="col">Marianita</th>
+                  <th scope="col">Entrena</th>
                   <th scope="col">Rutina</th>
-                  <th scope="col">Vista previa</th>
-                  <th scope="col">Seguimiento</th>
                   <th scope="col">Acciones</th>
                 </tr>
               </thead>
@@ -163,29 +163,69 @@
           </form>
         </dialog>
         <dialog id="gestion-rutinas" class="dialogo-ficha" aria-labelledby="titulo-gestion-rutinas">
-          <h2 id="titulo-gestion-rutinas">Gestión de rutinas</h2>
-          <p id="nombre-gestion-rutinas"></p>
-          <ul id="lista-gestion-rutinas"></ul>
+          <div class="barra-dialogo">
+            <div>
+              <h2 id="titulo-gestion-rutinas">Rutinas</h2>
+              <p id="nombre-gestion-rutinas"></p>
+            </div>
+            <form method="dialog"><button class="sesion" type="submit">Cerrar</button></form>
+          </div>
+          <button id="nueva-rutina-cliente" class="accion" type="button">Nueva rutina</button>
           <p id="estado-gestion-rutinas" role="status"></p>
-          <button id="nueva-rutina-cliente" class="accion" type="button">+ Nueva rutina</button>
-          <form method="dialog"><button class="sesion" type="submit">Cerrar</button></form>
+          <ul id="lista-gestion-rutinas"></ul>
+        </dialog>
+        <dialog id="copiar-rutina" class="dialogo-ficha" aria-labelledby="titulo-copiar-rutina">
+          <h2 id="titulo-copiar-rutina">Copiar rutina</h2>
+          <form id="formulario-copiar-rutina" class="formulario-gestion">
+            <label class="campo-mensaje">Para <select name="destino" required></select></label>
+            <label class="campo-mensaje">Nombre de la copia <input name="titulo" maxlength="80" required></label>
+            <label class="campo-mensaje">Fecha de inicio <input name="inicio" type="date" required></label>
+            <p id="error-copiar-rutina" role="status"></p>
+            <div class="acciones-dialogo">
+              <button class="accion" type="submit">Crear copia</button>
+              <button id="cerrar-copiar-rutina" class="sesion" type="button">Cancelar</button>
+            </div>
+          </form>
         </dialog>
         <dialog id="rutina-cliente" class="dialogo-ficha" aria-labelledby="titulo-rutina-cliente">
-          <h2 id="titulo-rutina-cliente">Rutina semanal</h2>
-          <p id="nombre-rutina-cliente"></p>
-          <div class="formulario-gestion campos-cliente">
+          <div class="barra-dialogo">
+            <div>
+              <h2 id="titulo-rutina-cliente">Rutina semanal</h2>
+              <p id="nombre-rutina-cliente"></p>
+            </div>
+          </div>
+          <div class="formulario-gestion campos-cliente datos-plan">
             <label>Nombre de la rutina <input id="nombre-plan-rutina" maxlength="80"></label>
-            <label>Duración en semanas <input id="semanas-plan-rutina" type="number" min="1" step="1"></label>
             <label>Fecha de inicio <input id="inicio-plan-rutina" type="date"></label>
+            <label>Duración en semanas <input id="semanas-plan-rutina" type="number" min="1" step="1"></label>
           </div>
           <p id="fin-plan-rutina" role="status"></p>
-          <section class="planificacion-rutina" aria-labelledby="titulo-planificacion-rutina">
-            <div class="barra-fichas">
-              <h3 id="titulo-planificacion-rutina">Planificación general</h3>
-              <button id="nuevo-ejercicio-desde-rutina" class="sesion" type="button">+ Crear ejercicio estándar</button>
-            </div>
-            <div id="mapa-planificacion"></div>
-            <form id="selector-catalogo-rutina" class="formulario-gestion">
+          <div class="editor-rutina">
+            <form id="formulario-rutina-semanal" class="semana-editor">
+              <fieldset class="selector-dias">
+                <legend>Semana</legend>
+                <div class="dias-semana dias-editor">
+                  <label><input type="radio" name="dia" value="lunes" aria-label="Lunes" checked><span aria-hidden="true">Lu<small></small></span></label>
+                  <label><input type="radio" name="dia" value="martes" aria-label="Martes"><span aria-hidden="true">Ma<small></small></span></label>
+                  <label><input type="radio" name="dia" value="miercoles" aria-label="Miércoles"><span aria-hidden="true">Mi<small></small></span></label>
+                  <label><input type="radio" name="dia" value="jueves" aria-label="Jueves"><span aria-hidden="true">Ju<small></small></span></label>
+                  <label><input type="radio" name="dia" value="viernes" aria-label="Viernes"><span aria-hidden="true">Vi<small></small></span></label>
+                  <label><input type="radio" name="dia" value="sabado" aria-label="Sábado"><span aria-hidden="true">Sá<small></small></span></label>
+                  <label><input type="radio" name="dia" value="domingo" aria-label="Domingo"><span aria-hidden="true">Do<small></small></span></label>
+                </div>
+              </fieldset>
+              <section aria-labelledby="titulo-dia-rutina">
+                <div class="cabecera-dia-editor">
+                  <h3 id="titulo-dia-rutina">Lunes</h3>
+                  <label class="copiar-dia" hidden>Copiar este día al <select id="copiar-dia-rutina"></select></label>
+                </div>
+                <p id="dia-rutina-vacio" class="dia-vacio">Día de descanso. Agrega un ejercicio para convertirlo en día de entrenamiento.</p>
+                <ol id="ejercicios-del-dia"></ol>
+              </section>
+            </form>
+            <section class="planificacion-rutina" aria-labelledby="titulo-planificacion-rutina">
+              <h3 id="titulo-planificacion-rutina">Agregar ejercicio</h3>
+              <form id="selector-catalogo-rutina" class="formulario-gestion">
               <label for="ejercicio-rutina">Ejercicio del catálogo</label>
               <div id="combo-ejercicio-rutina" class="combo-ejercicio">
                 <div class="combo-campo">
@@ -200,68 +240,56 @@
                   <p id="sin-sugerencias-rutina" hidden>No hay ejercicios que coincidan.</p>
                 </div>
               </div>
-              <fieldset class="selector-zonas">
-                <legend>Días en que se realizará</legend>
-                <div class="opciones-zonas">
-                  <label><input type="checkbox" name="dias" value="lunes"> Lunes</label>
-                  <label><input type="checkbox" name="dias" value="martes"> Martes</label>
-                  <label><input type="checkbox" name="dias" value="miercoles"> Miércoles</label>
-                  <label><input type="checkbox" name="dias" value="jueves"> Jueves</label>
-                  <label><input type="checkbox" name="dias" value="viernes"> Viernes</label>
-                  <label><input type="checkbox" name="dias" value="sabado"> Sábado</label>
-                  <label><input type="checkbox" name="dias" value="domingo"> Domingo</label>
+                <details class="zonas-editor">
+                  <summary>Filtrar por zona del cuerpo</summary>
+                  <div id="mapa-planificacion"></div>
+                </details>
+              <fieldset class="selector-dias">
+                <legend>Días</legend>
+                <div class="dias-semana">
+                  <label><input type="checkbox" name="dias" value="lunes" aria-label="Lunes"><span aria-hidden="true">Lu</span></label>
+                  <label><input type="checkbox" name="dias" value="martes" aria-label="Martes"><span aria-hidden="true">Ma</span></label>
+                  <label><input type="checkbox" name="dias" value="miercoles" aria-label="Miércoles"><span aria-hidden="true">Mi</span></label>
+                  <label><input type="checkbox" name="dias" value="jueves" aria-label="Jueves"><span aria-hidden="true">Ju</span></label>
+                  <label><input type="checkbox" name="dias" value="viernes" aria-label="Viernes"><span aria-hidden="true">Vi</span></label>
+                  <label><input type="checkbox" name="dias" value="sabado" aria-label="Sábado"><span aria-hidden="true">Sá</span></label>
+                  <label><input type="checkbox" name="dias" value="domingo" aria-label="Domingo"><span aria-hidden="true">Do</span></label>
                 </div>
               </fieldset>
               <div class="campos-cliente">
                 <label>Series <input name="series" type="number" min="1" step="1"></label>
                 <label>Repeticiones <input name="repeticiones" type="number" min="1" step="1"></label>
+                <label for="peso-rutina">Carga
+                  <select id="peso-rutina" name="peso">
+                    <option value="">Sin definir</option>
+                    <option>Liviano</option>
+                    <option>Cómodo</option>
+                    <option>Cómodo pesado</option>
+                    <option>Pesado</option>
+                  </select>
+                </label>
+                <label>Descanso (min) <input name="descansoMinutos" type="number" min="0" step="1"></label>
+                <label>Descanso (s) <input name="descansoSegundos" type="number" min="0" step="1"></label>
               </div>
-              <label for="peso-rutina">Peso</label>
-              <select id="peso-rutina" name="peso">
-                <option value="">Selecciona una opción</option>
-                <option>Liviano</option>
-                <option>Cómodo</option>
-                <option>Cómodo pesado</option>
-                <option>Pesado</option>
-              </select>
-              <fieldset class="selector-zonas">
-                <legend>Descanso entre series (opcional)</legend>
-                <div class="campos-cliente">
-                  <label>Minutos <input name="descansoMinutos" type="number" min="0" step="1"></label>
-                  <label>Segundos <input name="descansoSegundos" type="number" min="0" step="1"></label>
-                </div>
-              </fieldset>
               <label for="indicacion-rutina">Indicación personalizada (opcional)</label>
               <textarea id="indicacion-rutina" name="indicacion" rows="2" maxlength="500"></textarea>
-              <button id="agregar-ejercicio-rutina" class="sesion" type="submit">Agregar a los días marcados</button>
+              <button id="agregar-ejercicio-rutina" class="accion" type="submit">Agregar</button>
               <p id="estado-planificacion-rutina" role="status"></p>
             </form>
             <p id="catalogo-rutina-vacio">Todavía no hay ejercicios en el catálogo.</p>
-          </section>
-          <form id="formulario-rutina-semanal" class="formulario-gestion">
-            <fieldset class="selector-dias">
-              <legend>Día de entrenamiento</legend>
-              <div class="dias-semana">
-                <label><input type="radio" name="dia" value="lunes" aria-label="Lunes" checked><span aria-hidden="true">L</span></label>
-                <label><input type="radio" name="dia" value="martes" aria-label="Martes"><span aria-hidden="true">M</span></label>
-                <label><input type="radio" name="dia" value="miercoles" aria-label="Miércoles"><span aria-hidden="true">M</span></label>
-                <label><input type="radio" name="dia" value="jueves" aria-label="Jueves"><span aria-hidden="true">J</span></label>
-                <label><input type="radio" name="dia" value="viernes" aria-label="Viernes"><span aria-hidden="true">V</span></label>
-                <label><input type="radio" name="dia" value="sabado" aria-label="Sábado"><span aria-hidden="true">S</span></label>
-                <label><input type="radio" name="dia" value="domingo" aria-label="Domingo"><span aria-hidden="true">D</span></label>
-              </div>
-            </fieldset>
-            <section aria-labelledby="titulo-dia-rutina">
-              <h3 id="titulo-dia-rutina">Lunes</h3>
-              <p id="dia-rutina-vacio">Este día todavía no tiene ejercicios.</p>
-              <ol id="ejercicios-del-dia"></ol>
+            <button id="nuevo-ejercicio-desde-rutina" class="enlace-ficha" type="button">Crear un ejercicio nuevo en el catálogo</button>
             </section>
-            <p id="error-rutina-cliente" role="status"></p>
-            <div class="acciones-dialogo">
-              <button type="submit" class="accion">Guardar rutina</button>
-              <button type="button" class="sesion" data-cerrar>Cancelar</button>
+          </div>
+          <div class="pie-editor">
+            <div>
+              <p id="resumen-editor-rutina"></p>
+              <p id="error-rutina-cliente" role="status"></p>
             </div>
-          </form>
+            <div class="acciones-dialogo">
+              <button type="button" class="sesion" data-cerrar>Cancelar</button>
+              <button type="submit" class="accion" form="formulario-rutina-semanal">Guardar y publicar</button>
+            </div>
+          </div>
         </dialog>
       </section>
       <section id="ejercicios" data-vista aria-labelledby="titulo-catalogo" hidden>
@@ -471,29 +499,75 @@
           <span class="icono-cabecera-compacta" aria-hidden="true">📈</span>
           <h1 id="titulo-progreso">Progreso</h1>
         </header>
-        <div class="panel formulario-gestion">
-          <div class="campos-cliente">
-          <label>Mi Marianita <select id="cliente-progreso"></select></label>
-          <label>Rutina <select id="rutina-progreso" disabled><option value="">Todas las rutinas</option></select></label>
-          <label>Ejercicio <select id="ejercicio-progreso"><option value="">Todos los ejercicios</option></select></label>
-          <label>Agrupar por <select id="periodo-progreso"><option value="semana">Semana</option><option value="dia">Día</option></select></label>
-          <label>Gráfico de <select id="metrica-progreso"><option value="series">Series</option><option value="repeticiones">Repeticiones</option><option value="carga" disabled>Carga media (kg por serie)</option><option value="volumen" selected>Volumen (kg × rep)</option></select></label>
+        <section class="panel bloque-gestion" aria-labelledby="titulo-estado-grupo">
+          <div class="barra-fichas">
+            <h2 id="titulo-estado-grupo">Cómo van tus Marianitas</h2>
+            <button id="actualizar-progreso" class="sesion" type="button">Actualizar registros</button>
           </div>
-          <button id="actualizar-progreso" class="accion" type="button">Actualizar registros</button>
-        </div>
-        <p id="estado-progreso" role="status">Pulsa Actualizar registros para consultar el historial.</p>
-        <div id="paneles-progreso" class="indicadores"></div>
-        <section id="analisis-progreso" class="panel" hidden></section>
-        <div id="grafico-progreso" class="panel grafico-progreso" hidden></div>
-        <section id="historial-progreso" class="panel grafico-progreso" aria-labelledby="titulo-historial-progreso" hidden>
-          <h2 id="titulo-historial-progreso">Detalle de entrenamientos</h2>
-          <div class="formulario-gestion campos-cliente">
-            <label>Fecha del entrenamiento
-              <select id="fecha-progreso"><option value="">Todas las fechas</option></select>
-            </label>
+          <p id="estado-progreso" role="status"></p>
+          <div id="tabla-estado-grupo" class="tabla-clientes" role="region" aria-labelledby="titulo-estado-grupo" tabindex="0" hidden>
+            <table>
+              <thead><tr><th scope="col">Marianita</th><th scope="col">Estado</th><th scope="col">Último entrenamiento</th><th scope="col">Cumplimiento</th><th scope="col">Volumen</th></tr></thead>
+              <tbody id="filas-estado-grupo"></tbody>
+            </table>
+            <p class="nota-grafico">Cumplimiento: sesiones hechas sobre las planificadas en las últimas 4 semanas completas. Volumen: kg × repeticiones por semana, comparado con las 4 semanas anteriores.</p>
           </div>
-          <div id="detalle-historial-progreso"></div>
         </section>
+        <div id="detalle-progreso" hidden>
+          <section class="panel bloque-gestion" aria-labelledby="nombre-progreso">
+            <div class="barra-fichas">
+              <h2 id="nombre-progreso" tabindex="-1"></h2>
+              <div class="acciones-dialogo">
+                <button id="chat-progreso" class="sesion" type="button">Abrir chat</button>
+                <button id="rutinas-progreso" class="sesion" type="button">Ver rutinas</button>
+              </div>
+            </div>
+            <div class="formulario-gestion filtros-progreso">
+              <div class="campos-cliente">
+                <label>Marianita <select id="cliente-progreso"></select></label>
+                <label>Rutina <select id="rutina-progreso"></select></label>
+                <label>Ejercicio <select id="ejercicio-progreso"></select></label>
+                <label>Período <select id="periodo-progreso"><option value="4">Últimas 4 semanas</option><option value="12" selected>Últimas 12 semanas</option><option value="26">Últimas 26 semanas</option><option value="52">Último año</option></select></label>
+              </div>
+            </div>
+            <div id="indicadores-progreso" class="indicadores"></div>
+          </section>
+          <section class="panel bloque-gestion lectura-progreso" aria-labelledby="titulo-lectura-progreso">
+            <h2 id="titulo-lectura-progreso">Qué muestran los registros</h2>
+            <ul id="lectura-progreso"></ul>
+          </section>
+          <section id="panel-ejercicio-progreso" class="panel bloque-gestion" aria-labelledby="titulo-ejercicio-progreso" hidden></section>
+          <div class="paneles-analisis">
+            <section class="panel" aria-labelledby="titulo-semanas-progreso">
+              <div class="barra-fichas">
+                <h2 id="titulo-semanas-progreso">Semana a semana</h2>
+                <div id="metrica-progreso" class="filtros-segmentados" role="group" aria-label="Dato del gráfico">
+                  <button type="button" data-metrica="sesiones" aria-pressed="true">Sesiones</button>
+                  <button type="button" data-metrica="volumen" aria-pressed="false">Volumen</button>
+                  <button type="button" data-metrica="series" aria-pressed="false">Series</button>
+                </div>
+              </div>
+              <div id="grafico-semanas"></div>
+            </section>
+            <section class="panel" aria-labelledby="titulo-zonas-progreso">
+              <h2 id="titulo-zonas-progreso">Series por zona del cuerpo</h2>
+              <div id="zonas-progreso"></div>
+            </section>
+          </div>
+          <section class="panel bloque-gestion" aria-labelledby="titulo-calendario-progreso">
+            <h2 id="titulo-calendario-progreso">Calendario de entrenamientos</h2>
+            <div id="calendario-progreso"></div>
+          </section>
+          <section class="panel bloque-gestion" aria-labelledby="titulo-ejercicios-progreso">
+            <h2 id="titulo-ejercicios-progreso">Avance por ejercicio</h2>
+            <div id="tabla-ejercicios-progreso" class="tabla-clientes" role="region" aria-labelledby="titulo-ejercicios-progreso" tabindex="0"></div>
+          </section>
+          <details id="historial-progreso" class="panel bloque-gestion historial-progreso">
+            <summary>Ver todas las series registradas</summary>
+            <div class="formulario-gestion"><label>Fecha del entrenamiento <select id="fecha-progreso"></select></label></div>
+            <div id="detalle-historial-progreso" class="tabla-clientes"></div>
+          </details>
+        </div>
       </section>
     </main>
   </div>

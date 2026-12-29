@@ -911,3 +911,169 @@ dialog::backdrop { background: #30122188; }
   .semana-inicio { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
 }
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+
+/* Panel de administración: listas compactas, editor de rutinas y análisis. */
+.pagina-administracion :is(p, td, dd, dt, label, legend, input, select, textarea, .detalle-fila, .situacion-rutina, .nota-grafico, li) { font-family: "Nunito Sans", system-ui, sans-serif; }
+.pagina-administracion .formulario-gestion :is(input, select, textarea), .pagina-administracion .copiar-dia select { min-height: 44px; background: #fff; }
+.luz-seguimiento-gris { background: #cbb4c0; }
+.detalle-fila { display: block; color: var(--texto-suave); font-size: .9rem; line-height: 1.4; }
+.nombre-fila { min-height: 0; padding: 0; font-size: 1.05rem; font-weight: 600; line-height: 1.3; }
+.situacion-rutina { display: inline-flex; align-items: center; gap: .45rem; line-height: 1.3; }
+.situacion-rutina .luz-seguimiento { flex: none; margin: 0; }
+.avance-rutina { height: .45rem; margin-block: .4rem; border-radius: 1rem; background: #f8dfea; overflow: hidden; }
+.avance-rutina span { display: block; height: 100%; border-radius: inherit; background: var(--rosa); }
+.controles-clientes { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: .75rem 1.5rem; margin-top: 1rem; }
+.buscador-clientes { display: grid; gap: .3rem; flex: 1 1 15rem; max-width: 24rem; }
+.buscador-clientes input { min-height: 44px; padding: .5rem .8rem; border: 1px solid #b7849b; border-radius: .65rem; font-size: 1rem; color: inherit; }
+.filtros-segmentados { display: flex; flex-wrap: wrap; gap: .4rem; }
+.filtros-segmentados button { min-height: 40px; padding: .35rem .8rem; border: 1px solid #e3b4ca; border-radius: 2rem; background: #fff; color: inherit; font-weight: 500; letter-spacing: 0; text-transform: none; }
+.filtros-segmentados button:hover { background: #fce4ef; }
+.filtros-segmentados button[aria-pressed="true"] { border-color: var(--rosa); background: var(--rosa); color: #fff; }
+.filtros-segmentados button span { opacity: .8; font-variant-numeric: tabular-nums; }
+#tabla-clientes td { padding: .85rem .6rem; vertical-align: top; }
+#tabla-clientes th { padding-inline: .6rem; }
+#tabla-clientes .columna-rutina { width: 28%; }
+#tabla-clientes :is(.columna-rutina strong, td > .enlace-ficha:not(.nombre-fila)) { display: block; }
+#tabla-clientes .icono-ficha { width: 40px; min-height: 40px; }
+#tabla-clientes .enlace-ficha:not(.nombre-fila) { min-height: 32px; padding: 0; font-weight: 500; }
+#tabla-clientes .acciones-ficha { gap: .3rem; }
+#tabla-clientes .acciones-ficha .sesion { padding-inline: .75rem; font-size: .85rem; }
+#tabla-clientes .acciones-ficha .sesion { white-space: nowrap; }
+
+.barra-dialogo { display: flex; align-items: start; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
+.barra-dialogo h2 { margin: 0 !important; }
+.barra-dialogo p { margin: .15rem 0 0; color: var(--texto-suave); }
+#gestion-rutinas { width: min(48rem, calc(100% - 2rem)); max-width: none; }
+#gestion-rutinas .barra-dialogo form { margin: 0; }
+#estado-gestion-rutinas:empty, #error-copiar-rutina:empty, #resumen-editor-rutina:empty { display: none; }
+#estado-gestion-rutinas { margin: .85rem 0 0; }
+#lista-gestion-rutinas { gap: 1rem; margin: 1rem 0 0; }
+#lista-gestion-rutinas > li { padding: 1rem 1.15rem; border-radius: 1rem; }
+#lista-gestion-rutinas .rutina-terminada { background: #fdf7fa; }
+.cabecera-plan { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .35rem 1rem; }
+.cabecera-plan h3 { margin: 0; font-size: 1.3rem; overflow-wrap: anywhere; }
+.marca-publicacion { padding: .15rem .65rem; border: 1px solid #d9bccb; border-radius: 1rem; color: var(--texto-suave); font-size: .85rem; }
+.marca-publicada { border-color: #a9d3ba; background: #eaf6ef; color: #17613a; }
+#lista-gestion-rutinas .acciones-dialogo { gap: .35rem 1rem; }
+#lista-gestion-rutinas .acciones-dialogo > :first-child { min-height: 44px; }
+.borrar-plan { margin-inline-start: auto; color: #9b243b; }
+.tira-semana { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .3rem; margin: .8rem 0 1rem; padding: 0; list-style: none; }
+#lista-gestion-rutinas .tira-semana li { display: grid; justify-items: center; gap: .05rem; padding: .35rem 0; border: 1px solid #f1d8e4; border-radius: .55rem; color: var(--texto-suave); font-size: .9rem; }
+#lista-gestion-rutinas .tira-semana .dia-entrenamiento { border-color: #efb9d2; background: #f9dcea; color: var(--rosa); }
+
+#rutina-cliente { width: min(74rem, calc(100% - 2rem)); padding-bottom: 0; }
+#rutina-cliente .barra-dialogo { margin-bottom: .75rem; }
+.datos-plan { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); }
+#fin-plan-rutina { margin: .5rem 0 1rem; color: var(--texto-suave); }
+.editor-rutina { display: grid; gap: 1.5rem; }
+.editor-rutina h3 { margin: 0; font-size: 1.3rem; }
+#rutina-cliente .planificacion-rutina { margin: 0; padding: 1rem 1.15rem 1.15rem; border: 0; border-radius: 1rem; background: #fff4f8; align-self: start; }
+#rutina-cliente .planificacion-rutina form { margin-top: .75rem; }
+.dias-editor { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.dias-editor label span { width: 100%; height: 56px; align-content: center; gap: .1rem; border-radius: .75rem; line-height: 1.1; }
+.dias-editor small { min-height: 1em; font-size: .8rem; font-weight: 500; }
+.planificacion-rutina .dias-semana span { border-radius: .65rem; }
+.cabecera-dia-editor { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; margin-top: 1.25rem; }
+.copiar-dia { display: flex; align-items: center; gap: .5rem; color: var(--texto-suave); }
+.copiar-dia select { padding: .35rem .6rem; border: 1px solid #b7849b; border-radius: .65rem; font: inherit; color: inherit; }
+.dia-vacio { padding: 1.5rem; border: 1px dashed #e3b4ca; border-radius: .85rem; color: var(--texto-suave); text-align: center; }
+#ejercicios-del-dia { display: grid; gap: .65rem; margin: .85rem 0 0; padding: 0; list-style: none; }
+#ejercicios-del-dia li { margin: 0; padding: .7rem .85rem; border: 1px solid #f1d8e4; border-radius: .85rem; }
+#ejercicios-del-dia li:has(.ajustes-ejercicio) { border-color: #d385a7; background: #fffafc; }
+.cabecera-ejercicio-dia strong { font-size: 1.05rem; line-height: 1.3; }
+.detalle-ejercicio-dia { color: var(--texto-suave); }
+.nota-ejercicio-dia:empty { display: none; }
+.nota-ejercicio-dia { padding-inline-start: .65rem; border-inline-start: 3px solid #efb9d2; }
+.ajustes-ejercicio { grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr)); margin: .75rem 0; }
+.ajustes-ejercicio .campo-ancho { grid-column: 1 / -1; }
+.ajustes-ejercicio :is(input, select, textarea) { width: 100%; min-height: 44px; padding: .5rem .7rem; border: 1px solid #b7849b; border-radius: .65rem; background: #fff; font-size: 1rem; color: inherit; }
+.quitar-ejercicio { margin-inline-start: auto; }
+.zonas-editor summary { min-height: 44px; padding-block: .6rem; color: var(--rosa); cursor: pointer; }
+.zonas-editor .filtro-corporal { background: #fff; }
+.pie-editor { position: sticky; bottom: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1.5rem; margin: 1.25rem -1.5rem 0; padding: .85rem 1.5rem; border-top: 1px solid #f4d1e0; background: #fff; }
+.pie-editor p { margin: 0; }
+#resumen-editor-rutina { font-weight: 600; }
+
+.indicadores .enlace-ficha { min-height: 28px; padding: 0; font-size: .95rem; font-weight: 500; }
+.nota-grafico { margin: .85rem 0 0; color: var(--texto-suave); font-size: .9rem; line-height: 1.5; }
+#estado-progreso:empty { display: none; }
+#filas-estado-grupo tr[aria-current] { background: #fff4f8; }
+#filas-estado-grupo td { min-width: 8rem; }
+#filas-estado-grupo .avance-rutina { max-width: 9rem; }
+.filtros-progreso { margin-top: 1rem; }
+#nombre-progreso:focus, #titulo-ejercicio-progreso:focus { outline: none; }
+#indicadores-progreso { grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 1rem 1.5rem; margin-top: 1.25rem; padding-top: 1.25rem; border-top: 1px solid #f4d1e0; }
+#indicadores-progreso > div > span:first-child { font-family: "Nunito Sans", system-ui, sans-serif; }
+#indicadores-progreso strong { display: block; margin-block: .15rem; font-size: 2rem; font-weight: 600; line-height: 1.15; }
+.lectura-progreso ul { display: grid; gap: .5rem; margin: 0; padding-inline-start: 1.2rem; line-height: 1.5; }
+.lectura-progreso li { max-width: 80ch; }
+.lectura-progreso li::marker { color: var(--rosa); }
+.paneles-analisis { display: grid; gap: 1rem; margin-top: 1rem; }
+.paneles-analisis h2 { margin: 0; }
+.dato-grafico { min-height: 1.5em; margin: .75rem 0; font-weight: 600; }
+.barras-semanas { display: flex; align-items: stretch; height: 15rem; border-bottom: 0; }
+.barra-semana { display: flex; flex: 1 1 0; flex-direction: column; min-width: 0; padding: 0; border: 0; background: transparent; color: var(--texto-suave); }
+.barra-semana:hover .pista-semana, .barra-semana:focus-visible .pista-semana { background: #fff0f6; }
+.pista-semana { position: relative; flex: 1; width: 100%; border-bottom: 1px solid #d9a9bf; }
+.pista-semana > span { position: absolute; inset: auto 50% 0 auto; width: min(1.5rem, 72%); transform: translateX(50%); border-radius: 4px 4px 0 0; }
+.barra-plan, .marca-plan { background: #f3c9dc; }
+.barra-hecha { background: var(--rosa); }
+.pista-semana .barra-plan + .barra-hecha { width: min(.8rem, 40%); }
+.fecha-semana { height: 1.5rem; padding-top: .3rem; font: 400 .8rem/1 "Nunito Sans", system-ui, sans-serif; letter-spacing: 0; text-transform: none; white-space: nowrap; align-self: center; width: 0; display: flex; justify-content: center; }
+.leyenda-grafico { display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; margin: .85rem 0 0; padding: 0; list-style: none; color: var(--texto-suave); font-size: .9rem; }
+.leyenda-grafico li { display: flex; align-items: center; gap: .45rem; }
+.leyenda-grafico span { width: .9rem; height: .9rem; border-radius: .25rem; }
+.marca-hecha, .casilla-hecha { background: var(--rosa); }
+.marca-pendiente, .casilla-pendiente { border: 2px solid var(--rosa); background: #fff; }
+.marca-descanso, .casilla-calendario { background: #f8e6ee; }
+.barras-zonas { display: grid; gap: .8rem; margin: 1.1rem 0 0; padding: 0; list-style: none; }
+.barras-zonas li { display: grid; grid-template-columns: 5rem minmax(0, 1fr) 2.75rem; align-items: center; gap: .6rem; }
+.barras-zonas strong { text-align: end; font-variant-numeric: tabular-nums; }
+.pista-zona { height: .85rem; }
+.pista-zona span { display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--rosa); }
+.calendario-entrenamientos { display: flex; gap: .25rem; overflow-x: auto; padding-bottom: .4rem; }
+.calendario-entrenamientos > div { display: grid; flex: 0 0 auto; grid-template-rows: 1.3rem repeat(7, 1.35rem); gap: .25rem; }
+.dias-calendario { position: sticky; left: 0; padding-inline-end: .4rem; background: #fff; color: var(--texto-suave); font: .8rem/1.35rem "Nunito Sans", system-ui, sans-serif; }
+.mes-calendario { width: 0; color: var(--texto-suave); font: .8rem/1.3rem "Nunito Sans", system-ui, sans-serif; white-space: nowrap; }
+.casilla-calendario { width: 1.35rem; border-radius: .3rem; }
+.casilla-hecha { background: var(--rosa); }
+.casilla-pendiente { background: #fff; }
+.casilla-futura { background: transparent; }
+.tendencia { display: inline-block; white-space: nowrap; font-family: "Nunito Sans", system-ui, sans-serif; font-weight: 700; }
+.tendencia-sube { color: #17613a; }
+.tendencia-baja { color: #a32036; }
+.tendencia-estable, .tendencia-sin-datos { color: var(--texto-suave); }
+.tendencia-sin-datos { font-weight: 400; }
+.linea-tendencia { fill: none; stroke: var(--rosa); stroke-width: 2; stroke-linejoin: round; }
+.punto-tendencia { fill: var(--rosa); stroke: #fff; stroke-width: 2; }
+.guia-grafico { stroke: #f1dbe5; }
+.linea-ejercicio { overflow: hidden; }
+.linea-ejercicio svg { display: block; }
+.linea-ejercicio text { fill: var(--texto-suave); font: 13px "Nunito Sans", system-ui, sans-serif; }
+.punto-sesion:hover .punto-tendencia, .punto-sesion:focus .punto-tendencia { r: 6.5px; }
+#panel-ejercicio-progreso h3 { margin: 1.1rem 0 .25rem; }
+#panel-ejercicio-progreso ul { margin: 0; line-height: 1.6; }
+.historial-progreso summary { min-height: 32px; font-size: 1.15rem; font-weight: 600; cursor: pointer; }
+.historial-progreso .formulario-gestion { max-width: 20rem; margin-top: 1rem; }
+#historial-progreso td { font-variant-numeric: tabular-nums; }
+
+@media (min-width: 62rem) {
+  .editor-rutina { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+  .paneles-analisis { grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); }
+}
+@media (max-width: 48rem) {
+  .datos-plan { grid-template-columns: 1fr 1fr; }
+  .datos-plan label:first-child { grid-column: 1 / -1; }
+  #tabla-clientes, #tabla-estado-grupo, #tabla-ejercicios-progreso { overflow: visible; }
+  :is(#tabla-clientes, #tabla-estado-grupo, #tabla-ejercicios-progreso) :is(table, tbody, tr, td) { display: block; width: auto !important; }
+  :is(#tabla-clientes, #tabla-estado-grupo, #tabla-ejercicios-progreso) thead { display: none; }
+  :is(#tabla-clientes, #tabla-estado-grupo, #tabla-ejercicios-progreso) tr { padding: .85rem 0; border-bottom: 1px solid #f4d1e0; }
+  :is(#tabla-clientes, #tabla-estado-grupo, #tabla-ejercicios-progreso) td { min-width: 0; padding: .3rem 0 !important; border: 0; }
+  :is(#tabla-estado-grupo, #tabla-ejercicios-progreso) td:not(:first-child) { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); gap: .5rem; }
+  :is(#tabla-estado-grupo, #tabla-ejercicios-progreso) td:not(:first-child)::before { content: attr(data-titulo); color: var(--texto-suave); }
+  #filas-estado-grupo tr[aria-current] { background: none; }
+  .pagina-administracion .barra .cuenta { margin-inline-start: 0; }
+  .pagina-administracion .barra .sesion { padding-inline: .8rem; font-size: .85rem; }
+  .pie-editor .acciones-dialogo { flex-wrap: nowrap; gap: .5rem; }
+  .pie-editor button { padding-inline: .9rem; font-size: .9rem; }
+}
