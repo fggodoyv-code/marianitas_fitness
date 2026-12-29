@@ -32,19 +32,20 @@ El chat de ejemplo, sin sesión: `/mis-rutinas.html?demo-chat=1` (solo en local)
 | --- | --- |
 | Fichas, rutinas en edición y plantillas de mensajes | `localStorage` del navegador de la entrenadora |
 | Catálogo de ejercicios | `localStorage`; fotos y videos en IndexedDB |
+| Respaldo de los dos anteriores | Supabase `respaldo_panel` y carpeta `catalogo/` del bucket `rutinas-marianitas`; lo sincroniza `app/admin/respaldo.js` |
 | Solicitudes | Supabase `solicitudes_rutina`; el panel las copia a las fichas locales |
 | Rutinas publicadas | Supabase `rutinas_publicadas` + bucket privado `rutinas-marianitas` |
 | Series registradas | Supabase `registros_entrenamiento` |
 | Chat | Supabase `mensajes_entrenadora` y `cierres_chat_marianita` |
 | Foto de perfil | Bucket privado `perfiles-marianitas` |
 
-No cambies las claves `marianitas_fitness.*` ni sus formatos sin migrar los datos existentes.
+No cambies las claves `marianitas_fitness.*` ni sus formatos sin migrar los datos existentes. Después de guardar fichas, ejercicios o mensajes en `localStorage`, llama a `avisarDatosGuardados()` para que se respalden.
 
 ## Supabase
 
 - Proyecto `yhzkltwulvzrqkmpoqwz`, organización **Marianitas-Fitness**. Comprueba esta referencia antes de cualquier operación remota.
 - Dos cuentas distintas: el conector usa la cuenta del panel de Supabase dueña de la organización; `marianitasfitness@gmail.com` es la usuaria administradora **de la app** (Supabase Auth) y la remitente de Gmail.
-- Orden de los scripts en `supabase/`: `rutinas.sql` → `seguimiento.sql` → `chat.sql`; `solicitudes.sql` después de `rutinas.sql`; `perfiles.sql` es independiente. Todos se pueden volver a ejecutar.
+- Orden de los scripts en `supabase/`: `rutinas.sql` → `seguimiento.sql` → `chat.sql`; `solicitudes.sql` y `respaldo.sql` después de `rutinas.sql`; `perfiles.sql` es independiente. Todos se pueden volver a ejecutar.
 - El usuario administrador debe existir en Auth antes de ejecutar `rutinas.sql`.
 - Los permisos se aplican con RLS y `es_admin_marianitas()`. Ocultar algo en la interfaz no protege datos.
 - Toda tabla nueva lleva RLS, `revoke all` y permisos mínimos. Las funciones `security definer` llevan `set search_path = ''`, comprueban al usuario y revocan `public, anon`.
