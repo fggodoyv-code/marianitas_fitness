@@ -1,15 +1,18 @@
 function actualizarResumenClientes(clientes) {
-  const rutinas = clientes.flatMap(rutinasDeCliente);
-  document.querySelector("#total-clientes-activos").textContent = clientes.length;
-  document.querySelector("#total-rutinas").textContent = rutinas.filter(hayEjerciciosEnRutina).length;
   const hoy = fechaActualEnChile();
-  const estado = estadoFinRutina(rutinas, hoy);
-  const seguimiento = document.querySelector("#seguimiento-resumen");
-  seguimiento.replaceChildren();
-  if (estado) seguimiento.append(luzFinRutina(estado), estado.texto);
-  else seguimiento.textContent = "—";
+  const sinRutina = clientes.filter((cliente) => necesitaRutina(cliente, hoy)).length;
+  document.querySelector("#total-clientes-activos").textContent = clientes.length;
+  document.querySelector("#total-con-rutina").textContent = clientes.filter((cliente) =>
+    rutinaPrincipal(rutinasDeCliente(cliente), hoy)?.situacion.clave === "vigente").length;
+  document.querySelector("#total-sin-rutina").textContent = sinRutina;
+  document.querySelector("#ver-sin-rutina").hidden = sinRutina === 0;
   actualizarRutinasProximas(clientes, hoy);
 }
+
+document.querySelector("#ver-sin-rutina").addEventListener("click", () => {
+  navegarVista("#clientes");
+  filtrarClientes("sin-rutina");
+});
 
 function actualizarRutinasProximas(clientes, hoy) {
   const proximas = [];
@@ -18,6 +21,8 @@ function actualizarRutinasProximas(clientes, hoy) {
       if (!hayEjerciciosEnRutina(rutina)) continue;
       const fin = calcularFinRutina(rutina.inicio, rutina.semanas);
       if (!fin) continue;
+      // Si ya hay otra rutina preparada para después, no hace falta avisar.
+      if (rutinasDeCliente(cliente).some((otra) => hayEjerciciosEnRutina(otra) && interpretarFechaRutina(otra.inicio) > fin)) continue;
       const dias = (fin - hoy) / 86_400_000;
       if (dias >= 0 && dias < 14) proximas.push({ cliente, rutina, fin, dias, indiceCliente, indiceRutina });
     }

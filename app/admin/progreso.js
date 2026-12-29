@@ -1,112 +1,334 @@
 const clienteProgreso = document.querySelector("#cliente-progreso");
 const rutinaProgreso = document.querySelector("#rutina-progreso");
+const ejercicioProgreso = document.querySelector("#ejercicio-progreso");
 const periodoProgreso = document.querySelector("#periodo-progreso");
 const metricaProgreso = document.querySelector("#metrica-progreso");
 const actualizarProgreso = document.querySelector("#actualizar-progreso");
 const estadoProgreso = document.querySelector("#estado-progreso");
-const panelesProgreso = document.querySelector("#paneles-progreso");
-const graficoProgreso = document.querySelector("#grafico-progreso");
-const analisisProgreso = document.querySelector("#analisis-progreso");
-const historialProgreso = document.querySelector("#historial-progreso");
-const detalleHistorialProgreso = document.querySelector("#detalle-historial-progreso");
+const detalleProgreso = document.querySelector("#detalle-progreso");
+const filasEstadoGrupo = document.querySelector("#filas-estado-grupo");
 const fechaProgreso = document.querySelector("#fecha-progreso");
-const ejercicioProgreso = document.querySelector("#ejercicio-progreso");
+const detalleHistorialProgreso = document.querySelector("#detalle-historial-progreso");
+const panelEjercicioProgreso = document.querySelector("#panel-ejercicio-progreso");
 
-const metricasProgreso = { series: "Series", repeticiones: "Repeticiones", volumen: "Volumen (kg × rep)" };
+const fechaCortaProgreso = new Intl.DateTimeFormat("es-CL", { day: "numeric", month: "short", timeZone: "UTC" });
+const metricasSemana = {
+  sesiones: { texto: ({ sesiones, planificadas }) => planificadas ? `${sesiones} de ${planificadas} sesiones planificadas` : `${sesiones} ${sesiones === 1 ? "sesión" : "sesiones"}` },
+  volumen: { texto: ({ volumen }) => `${numeroProgreso.format(Math.round(volumen))} kg × rep` },
+  series: { texto: ({ series }) => `${series} series` },
+};
 let clientesProgreso = new Map();
 let registrosHistorialProgreso = [];
+let metricaSemana = "sesiones";
+let hoyProgreso = "";
 
-function cargarRutinasProgreso(conservar = false) {
-  const anterior = conservar ? rutinaProgreso.value : "";
-  const rutinas = clientesProgreso.get(clienteProgreso.value)?.rutinas ?? new Map();
-  rutinaProgreso.replaceChildren(new Option("Todas las rutinas", ""),
-    ...[...rutinas].map(([numero, nombre]) => new Option(`${nombre} · #${numero}`, numero)));
-  rutinaProgreso.value = rutinas.has(Number(anterior)) ? anterior : "";
-  rutinaProgreso.disabled = rutinas.size === 0;
+function fechaCorta(fecha) {
+  return fechaCortaProgreso.format(interpretarFechaRutina(fecha));
 }
 
-function registrosDeRutinaProgreso(cliente) {
-  const numero = rutinaProgreso.value;
-  return numero ? cliente.registros.filter((registro) => String(registro.rutina) === numero) : cliente.registros;
+function cambioConSigno(valor) {
+  return `${valor > 0 ? "+" : valor < 0 ? "−" : ""}${numeroProgreso.format(Math.abs(valor))} %`;
 }
 
-function cargarEjerciciosProgreso(conservar = false) {
-  const anterior = conservar ? ejercicioProgreso.value : "";
-  const cliente = clientesProgreso.get(clienteProgreso.value);
-  const registros = cliente ? registrosDeRutinaProgreso(cliente) : [];
-  const nombres = [...new Set(registros.map(({ nombreEjercicio }) => nombreEjercicio))].sort((a, b) => a.localeCompare(b, "es"));
-  ejercicioProgreso.replaceChildren(new Option("Todos los ejercicios", ""), ...nombres.map((nombre) => new Option(nombre, nombre)));
-  ejercicioProgreso.value = nombres.includes(anterior) ? anterior : "";
+function etiquetaEstadoProgreso({ color, texto }) {
+  const etiqueta = document.createElement("span");
+  etiqueta.className = "situacion-rutina";
+  const luz = document.createElement("span");
+  luz.className = `luz-seguimiento luz-seguimiento-${color}`;
+  luz.setAttribute("aria-hidden", "true");
+  etiqueta.append(luz, texto);
+  return etiqueta;
 }
 
-function pintarHistorialProgreso() {
-  const fecha = fechaProgreso.value;
-  const registros = fecha
-    ? registrosHistorialProgreso.filter((registro) => registro.fecha === fecha)
-    : registrosHistorialProgreso;
+function textoUltimoEntrenamiento({ ultima, diasSinEntrenar }) {
+  if (!ultima) return "Sin registros";
+  return diasSinEntrenar === 0 ? "Hoy" : diasSinEntrenar === 1 ? "Ayer" : `Hace ${diasSinEntrenar} días`;
+}
+
+function pintarEstadoGrupo() {
+  const filas = [...clientesProgreso].sort(([, a], [, b]) =>
+    a.analisis.estado.prioridad - b.analisis.estado.prioridad || a.nombre.localeCompare(b.nombre, "es"));
+  filasEstadoGrupo.replaceChildren(...filas.map(([correo, { nombre, analisis }]) => {
+    const fila = document.createElement("tr");
+    if (correo === clienteProgreso.value) fila.setAttribute("aria-current", "true");
+    const abrir = botonCliente(nombre, `Ver el progreso de ${nombre}`, () => {
+      clienteProgreso.value = correo;
+      cambiarClienteProgreso();
+      document.querySelector("#nombre-progreso").focus();
+    });
+    abrir.classList.add("nombre-fila");
+    const cumplimiento = document.createElement("div");
+    if (analisis.cumplimiento) {
+      const { porcentaje, hechas, planificadas } = analisis.cumplimiento;
+      const barra = barraAvanceRutina({ avance: porcentaje / 100 });
+      cumplimiento.append(`${porcentaje} %`, lineaDetalle(`${hechas} de ${planificadas} sesiones`), barra);
+    } else {
+      cumplimiento.textContent = "Sin plan en ese período";
+    }
+    for (const [titulo, contenido] of [
+      ["Marianita", abrir], ["Estado", etiquetaEstadoProgreso(analisis.estado)],
+      ["Último entrenamiento", textoUltimoEntrenamiento(analisis)], ["Cumplimiento", cumplimiento],
+      ["Volumen", analisis.volumen ? cambioConSigno(analisis.volumen.porcentaje) : "Faltan semanas para comparar"],
+    ]) {
+      const celda = fila.insertCell();
+      celda.dataset.titulo = titulo;
+      celda.append(contenido);
+    }
+    return fila;
+  }));
+  document.querySelector("#tabla-estado-grupo").hidden = filas.length === 0;
+}
+
+function pintarIndicadoresProgreso(cliente, ejercicios) {
+  const { cumplimiento, volumen, seguidas } = cliente.analisis;
+  const suben = ejercicios.filter(({ tendencia }) => tendencia === "sube").length;
+  const comparables = ejercicios.filter(({ tendencia }) => tendencia).length;
+  document.querySelector("#indicadores-progreso").replaceChildren(...[
+    ["Cumplimiento, 4 semanas", cumplimiento ? `${cumplimiento.porcentaje} %` : "—", cumplimiento ? `${cumplimiento.hechas} de ${cumplimiento.planificadas} sesiones planificadas` : "No había rutina planificada"],
+    ["Semanas seguidas entrenando", String(seguidas), textoUltimoEntrenamiento(cliente.analisis) === "Sin registros" ? "Sin registros" : `Último registro: ${textoUltimoEntrenamiento(cliente.analisis).toLowerCase()}`],
+    ["Volumen semanal", volumen ? cambioConSigno(volumen.porcentaje) : "—", volumen ? `${numeroProgreso.format(Math.round(volumen.ahora))} kg × rep, antes ${numeroProgreso.format(Math.round(volumen.antes))}` : "Faltan semanas para comparar"],
+    ["Ejercicios que suben", comparables ? `${suben} de ${comparables}` : "—", comparables ? "Con 4 o más sesiones en el período" : "Hacen falta 4 sesiones por ejercicio"],
+  ].map(([titulo, valor, detalle]) => {
+    const dato = document.createElement("div");
+    dato.append(textoProgreso("span", titulo), textoProgreso("strong", valor), lineaDetalle(detalle));
+    return dato;
+  }));
+}
+
+function pintarLecturaProgreso(cliente, ejercicios, zonas) {
+  const { cumplimiento, volumen, vigente, diasSinEntrenar, estado } = cliente.analisis;
+  const frases = [];
+  if (estado.prioridad === 0) {
+    frases.push(diasSinEntrenar === null
+      ? "Tiene una rutina vigente y todavía no registra entrenamientos. Conviene preguntarle si pudo abrirla."
+      : `Lleva ${diasSinEntrenar} días sin registrar con una rutina vigente. Conviene escribirle.`);
+  }
+  if (!vigente) frases.push("No tiene una rutina publicada para hoy.");
+  if (cumplimiento) {
+    const faltan = cumplimiento.planificadas - cumplimiento.hechas;
+    frases.push(faltan === 0
+      ? "Completó todas las sesiones planificadas en las últimas 4 semanas."
+      : `Le faltaron ${faltan} de ${cumplimiento.planificadas} sesiones planificadas en las últimas 4 semanas.`);
+  }
+  const conCambio = ejercicios.filter(({ tendencia }) => tendencia).sort((a, b) => b.cambio - a.cambio);
+  const mejor = conCambio[0];
+  if (mejor?.tendencia === "sube") {
+    frases.push(`Su mayor avance está en ${mejor.nombre}: ${medidasEjercicio[mejor.medida].nombre.toLowerCase()} ${cambioConSigno(mejor.cambio)} entre el inicio y el final del período.`);
+  }
+  const bajan = conCambio.filter(({ tendencia }) => tendencia === "baja").map(({ nombre }) => nombre);
+  if (bajan.length) frases.push(`${bajan.length === 1 ? "Bajó" : "Bajaron"} en el período: ${bajan.join(", ")}. Revisa la carga, el descanso o si tuvo molestias.`);
+  if (volumen && Math.abs(volumen.porcentaje) >= 25) {
+    frases.push(`Su volumen semanal ${volumen.porcentaje > 0 ? "subió" : "bajó"} ${numeroProgreso.format(Math.abs(volumen.porcentaje))} % frente a las 4 semanas anteriores. Es un cambio grande: revisa si estaba previsto.`);
+  }
+  if (zonas.length >= 2) frases.push(`Trabajó más ${zonas[0][0].toLowerCase()} (${zonas[0][1]} series) y menos ${zonas.at(-1)[0].toLowerCase()} (${zonas.at(-1)[1]} series).`);
+  const fin = vigente && calcularFinRutina(vigente.semana._plan.inicio, vigente.semana._plan.semanas);
+  if (fin && (fin - interpretarFechaRutina(hoyProgreso)) / milisegundosDia < 14) frases.push(`Su rutina «${vigente.semana._plan.titulo}» termina el ${mostrarFechaRutina(fin)}.`);
+  document.querySelector("#lectura-progreso").replaceChildren(
+    ...(frases.length ? frases : ["Todavía no hay registros suficientes para leer una tendencia."]).map((frase) => textoProgreso("li", frase)));
+}
+
+function lecturaGrafico(texto) {
+  const lectura = textoProgreso("p", texto);
+  lectura.className = "dato-grafico";
+  lectura.setAttribute("aria-live", "polite");
+  return lectura;
+}
+
+function mostrarDatoAlPasar(nodo, lectura, texto) {
+  const inicial = lectura.textContent;
+  for (const evento of ["pointerenter", "focus", "click"]) nodo.addEventListener(evento, () => { lectura.textContent = texto; });
+  for (const evento of ["pointerleave", "blur"]) nodo.addEventListener(evento, () => { lectura.textContent = inicial; });
+}
+
+function pintarSemanasProgreso(semanas) {
+  const zona = document.querySelector("#grafico-semanas");
+  const { texto } = metricasSemana[metricaSemana];
+  const conPlan = metricaSemana === "sesiones";
+  const maximo = Math.max(1, ...semanas.map((semana) => Math.max(semana[metricaSemana], conPlan ? semana.planificadas : 0)));
+  const ultima = semanas.at(-1);
+  const lectura = lecturaGrafico(`Esta semana, hasta hoy: ${texto(ultima)}`);
+  const grafico = document.createElement("div");
+  grafico.className = "barras-semanas";
+  const cada = Math.ceil(semanas.length / 6);
+  semanas.forEach((semana, indice) => {
+    const columna = document.createElement("button");
+    columna.type = "button";
+    columna.className = "barra-semana";
+    const detalle = `Semana del ${fechaCorta(semana.inicio)}${semana.enCurso ? ", hasta hoy" : ""}: ${texto(semana)}`;
+    columna.setAttribute("aria-label", detalle);
+    const pista = document.createElement("span");
+    pista.className = "pista-semana";
+    if (conPlan && semana.planificadas) {
+      const plan = document.createElement("span");
+      plan.className = "barra-plan";
+      plan.style.height = `${semana.planificadas / maximo * 100}%`;
+      pista.append(plan);
+    }
+    const hecho = document.createElement("span");
+    hecho.className = "barra-hecha";
+    hecho.style.height = `${semana[metricaSemana] / maximo * 100}%`;
+    pista.append(hecho);
+    const fecha = textoProgreso("span", (semanas.length - 1 - indice) % cada === 0 ? fechaCorta(semana.inicio) : "");
+    fecha.className = "fecha-semana";
+    columna.append(pista, fecha);
+    mostrarDatoAlPasar(columna, lectura, detalle);
+    grafico.append(columna);
+  });
+  const tope = textoProgreso("p", `Máximo del gráfico: ${numeroProgreso.format(Math.round(maximo))}${metricaSemana === "volumen" ? " kg × rep" : ` ${metricaSemana}`}`);
+  tope.className = "nota-grafico";
+  zona.replaceChildren(lectura, grafico);
+  if (conPlan) zona.append(leyendaProgreso([["marca-hecha", "Hechas"], ["marca-plan", "Planificadas"]]));
+  zona.append(tope);
+}
+
+function leyendaProgreso(marcas) {
+  const leyenda = document.createElement("ul");
+  leyenda.className = "leyenda-grafico";
+  for (const [clase, texto] of marcas) {
+    const fila = document.createElement("li");
+    const marca = document.createElement("span");
+    marca.className = clase;
+    marca.setAttribute("aria-hidden", "true");
+    fila.append(marca, texto);
+    leyenda.append(fila);
+  }
+  return leyenda;
+}
+
+function pintarZonasProgreso({ zonas, sinZona }) {
+  const contenedor = document.querySelector("#zonas-progreso");
+  if (!zonas.length) {
+    contenedor.replaceChildren(textoProgreso("p", "Todavía no hay series con una zona asignada en el catálogo."));
+    return;
+  }
+  const lista = document.createElement("ul");
+  lista.className = "barras-zonas";
+  for (const [zona, series] of zonas) {
+    const fila = document.createElement("li");
+    const pista = document.createElement("span");
+    pista.className = "pista-zona";
+    pista.setAttribute("aria-hidden", "true");
+    const barra = document.createElement("span");
+    barra.style.width = `${series / zonas[0][1] * 100}%`;
+    pista.append(barra);
+    fila.append(textoProgreso("span", zona), pista, textoProgreso("strong", numeroProgreso.format(series)));
+    lista.append(fila);
+  }
+  const nota = textoProgreso("p", `Un ejercicio puede sumar en más de una zona.${sinZona ? ` ${sinZona} series son de ejercicios sin zona en tu catálogo.` : ""}`);
+  nota.className = "nota-grafico";
+  contenedor.replaceChildren(lista, nota);
+}
+
+function pintarCalendarioProgreso(registros, planificadas, semanas) {
+  const porFecha = new Map();
+  for (const { fecha, series } of registros) porFecha.set(fecha, (porFecha.get(fecha) ?? 0) + series);
+  const lectura = lecturaGrafico("Pasa por un día para ver el detalle.");
+  const calendario = document.createElement("div");
+  calendario.className = "calendario-entrenamientos";
+  const dias = document.createElement("div");
+  dias.className = "dias-calendario";
+  dias.append(document.createElement("span"), ...diasDeportista.map(([, nombre]) => textoProgreso("span", nombre.slice(0, 2))));
+  calendario.append(dias);
+  let mesAnterior = "";
+  for (const { inicio } of semanas) {
+    const columna = document.createElement("div");
+    const mes = new Intl.DateTimeFormat("es-CL", { month: "short", timeZone: "UTC" }).format(interpretarFechaRutina(inicio));
+    const titulo = textoProgreso("span", mes === mesAnterior ? "" : mes);
+    titulo.className = "mes-calendario";
+    mesAnterior = mes;
+    columna.append(titulo);
+    for (let dia = 0; dia < 7; dia += 1) {
+      const fecha = moverFecha(inicio, dia);
+      const casilla = document.createElement("span");
+      casilla.className = "casilla-calendario";
+      if (fecha > hoyProgreso) casilla.classList.add("casilla-futura");
+      else {
+        const series = porFecha.get(fecha);
+        const estado = series ? `${series} series registradas` : planificadas.has(fecha)
+          ? fecha === hoyProgreso ? "entrenamiento planificado para hoy" : "planificado, sin registro" : "descanso";
+        if (series) casilla.classList.add("casilla-hecha");
+        else if (planificadas.has(fecha)) casilla.classList.add("casilla-pendiente");
+        const detalle = `${fechaInicioRutina(fecha)}: ${estado}`;
+        casilla.title = detalle;
+        casilla.setAttribute("role", "img");
+        casilla.setAttribute("aria-label", detalle);
+        mostrarDatoAlPasar(casilla, lectura, detalle);
+      }
+      columna.append(casilla);
+    }
+    calendario.append(columna);
+  }
+  document.querySelector("#calendario-progreso").replaceChildren(lectura, calendario,
+    leyendaProgreso([["marca-hecha", "Entrenó"], ["marca-pendiente", "Planificado, sin registro"], ["marca-descanso", "Descanso"]]));
+  calendario.scrollLeft = calendario.scrollWidth;
+}
+
+function nodoSvgProgreso(etiqueta, atributos) {
+  const nodo = document.createElementNS("http://www.w3.org/2000/svg", etiqueta);
+  for (const [clave, valor] of Object.entries(atributos)) nodo.setAttribute(clave, valor);
+  return nodo;
+}
+
+function miniaturaTendencia(valores) {
+  const svg = nodoSvgProgreso("svg", { viewBox: "0 0 96 28", width: 96, height: 28, "aria-hidden": "true" });
+  const [minimo, maximo] = [Math.min(...valores), Math.max(...valores)];
+  const puntos = valores.map((valor, indice) => [
+    4 + (valores.length > 1 ? indice / (valores.length - 1) : 0.5) * 88,
+    maximo === minimo ? 14 : 24 - (valor - minimo) / (maximo - minimo) * 20,
+  ]);
+  if (puntos.length > 1) svg.append(nodoSvgProgreso("polyline", { points: puntos.map((punto) => punto.join(",")).join(" "), class: "linea-tendencia" }));
+  const [cx, cy] = puntos.at(-1);
+  svg.append(nodoSvgProgreso("circle", { cx, cy, r: 3.5, class: "punto-tendencia" }));
+  return svg;
+}
+
+function etiquetaTendencia({ tendencia, cambio }) {
+  const etiqueta = document.createElement("span");
+  etiqueta.className = `tendencia tendencia-${tendencia || "sin-datos"}`;
+  etiqueta.textContent = tendencia
+    ? `${{ sube: "▲ Sube", baja: "▼ Baja", estable: "● Estable" }[tendencia]} ${cambioConSigno(cambio)}`
+    : "Faltan sesiones";
+  return etiqueta;
+}
+
+function pintarEjerciciosProgreso(ejercicios) {
+  const contenedor = document.querySelector("#tabla-ejercicios-progreso");
+  if (!ejercicios.length) {
+    contenedor.replaceChildren(textoProgreso("p", "No hay ejercicios registrados en este período."));
+    return;
+  }
   const tabla = document.createElement("table");
   const cabecera = tabla.createTHead().insertRow();
-  for (const titulo of ["Fecha", "Rutina", "Ejercicio", "Carga indicada", "Serie", "Reps. por serie", "Peso usado"]) {
+  for (const titulo of ["Ejercicio", "Sesiones", "Última vez", "Mejor marca", "Tendencia", "Evolución"]) {
     const celda = textoProgreso("th", titulo);
     celda.scope = "col";
     cabecera.append(celda);
   }
   const cuerpo = tabla.createTBody();
-  const cantidades = new Map();
-  const ordenados = [...registros].sort((a, b) => b.fecha.localeCompare(a.fecha) ||
-    a.rutina - b.rutina || a.ejercicio.localeCompare(b.ejercicio) || a.numero_serie - b.numero_serie);
-  for (const registro of ordenados) {
-    const clave = JSON.stringify([registro.fecha, registro.rutina, registro.ejercicio]);
-    const numero = (cantidades.get(clave) ?? 0) + 1;
-    if (registro.numero_serie) cantidades.set(clave, numero);
+  for (const ejercicio of ejercicios) {
+    const ultima = ejercicio.sesiones.at(-1);
+    const { nombre: medida, unidad } = medidasEjercicio[ejercicio.medida];
+    const ver = botonCliente(ejercicio.nombre, `Ver el detalle de ${ejercicio.nombre}`, () => {
+      ejercicioProgreso.value = ejercicio.nombre;
+      pintarProgreso();
+      panelEjercicioProgreso.querySelector("h2").focus();
+    });
+    ver.classList.add("nombre-fila");
+    const marca = document.createElement("div");
+    marca.append(`${numeroProgreso.format(Math.round(ejercicio.marca * 10) / 10)} ${unidad}`, lineaDetalle(medida));
+    const vez = document.createElement("div");
+    vez.append(`${ultima.mejor.repeticiones} rep con ${numeroProgreso.format(ultima.peso)} kg`, lineaDetalle(fechaCorta(ultima.fecha)));
     const fila = cuerpo.insertRow();
-    for (const valor of [
-      fechaInicioRutina(registro.fecha), registro.nombreRutina, registro.nombreEjercicio,
-      registro.carga_indicada || (registro.cargaIndicada ? `${registro.cargaIndicada} (plan actual)` : "—"),
-      registro.numero_serie ? String(numero) : `${registro.series} (registro agrupado)`,
-      numeroProgreso.format(registro.repeticiones), `${numeroProgreso.format(registro.peso_kg)} kg`,
-    ]) fila.insertCell().textContent = valor;
-  }
-  detalleHistorialProgreso.replaceChildren(tabla);
-}
-
-function compararSemanasProgreso(registros, hoy) {
-  const actual = new Date(hoy);
-  actual.setUTCDate(actual.getUTCDate() - (actual.getUTCDay() + 6) % 7);
-  const anterior = new Date(actual);
-  anterior.setUTCDate(anterior.getUTCDate() - 7);
-  const previa = new Date(anterior);
-  previa.setUTCDate(previa.getUTCDate() - 7);
-  return [previa, anterior].map((inicio) => {
-    const fin = new Date(inicio);
-    fin.setUTCDate(fin.getUTCDate() + 7);
-    const desde = inicio.toISOString().slice(0, 10);
-    const hasta = fin.toISOString().slice(0, 10);
-    const filas = registros.filter(({ fecha }) => fecha >= desde && fecha < hasta);
-    return {
-      inicio: desde,
-      dias: new Set(filas.map(({ fecha }) => fecha)).size,
-      ...agruparProgreso(filas, "semana").get(desde),
-    };
-  });
-}
-
-function compararCargaProgreso(registros) {
-  const fechas = [...new Set(registros.map(({ fecha }) => fecha))].sort().reverse();
-  if (fechas.length < 2) return null;
-  const mejores = (fecha) => {
-    const cargas = new Map();
-    for (const registro of registros) {
-      if (registro.fecha !== fecha) continue;
-      const reps = registro.repeticiones;
-      cargas.set(reps, Math.max(cargas.get(reps) ?? 0, Number(registro.peso_kg)));
+    for (const [titulo, contenido] of [["Ejercicio", ver], ["Sesiones", String(ejercicio.sesiones.length)], ["Última vez", vez],
+      ["Mejor marca", marca], ["Tendencia", etiquetaTendencia(ejercicio)], ["Evolución", miniaturaTendencia(ejercicio.valores)]]) {
+      const celda = fila.insertCell();
+      celda.dataset.titulo = titulo;
+      celda.append(contenido);
     }
-    return cargas;
-  };
-  const reciente = mejores(fechas[0]);
-  const anterior = mejores(fechas[1]);
-  const comparables = [...reciente.keys()].filter((reps) => anterior.has(reps)).sort((a, b) => b - a);
-  return comparables.map((reps) => ({ reps, anterior: anterior.get(reps), reciente: reciente.get(reps) }));
+  }
+  const nota = textoProgreso("p", "La fuerza estimada calcula cuánto podría levantar en una repetición, según el peso y las repeticiones registradas (fórmula de Epley, hasta 12 repeticiones). Es una referencia, no una prueba. La tendencia compara sus dos primeras y sus dos últimas sesiones del período.");
+  nota.className = "nota-grafico";
+  contenedor.replaceChildren(tabla, nota);
 }
 
 function medianaCargaProgreso(valores) {
@@ -133,118 +355,154 @@ function referenciasCargaProgreso(registros) {
     });
 }
 
-function pintarAnalisisProgreso(registros, ejercicio) {
-  const lista = document.createElement("ul");
-  const [previa, ultima] = compararSemanasProgreso(registros, fechaActualEnChile());
-  const semanas = `Semanas del ${fechaInicioRutina(previa.inicio)} y del ${fechaInicioRutina(ultima.inicio)}`;
-  if (previa.dias && ultima.dias) {
-    const cambio = ultima.series - previa.series;
-    lista.append(textoProgreso("li", `${semanas}: ${previa.dias} → ${ultima.dias} días registrados y ${previa.series} → ${ultima.series} series. ${cambio === 0 ? "Se mantuvo el número de series." : `Se registraron ${Math.abs(cambio)} series ${cambio > 0 ? "más" : "menos"}.`}`));
-    lista.append(textoProgreso("li", `En esas semanas, las repeticiones pasaron de ${numeroProgreso.format(previa.repeticiones)} a ${numeroProgreso.format(ultima.repeticiones)} y el volumen registrado de ${numeroProgreso.format(previa.volumen)} a ${numeroProgreso.format(ultima.volumen)} kg × rep.`));
-  } else {
-    lista.append(textoProgreso("li", `${semanas}: ${previa.dias} → ${ultima.dias} días registrados. Hace falta historial en ambas semanas para comparar.`));
-  }
-  if (ejercicio) {
-    const cargas = compararCargaProgreso(registros);
-    if (cargas?.length) {
-      for (const { reps, anterior, reciente } of cargas) {
-        lista.append(textoProgreso("li", `Últimos dos días del ejercicio: a ${reps} repeticiones, el mayor peso registrado pasó de ${numeroProgreso.format(anterior)} a ${numeroProgreso.format(reciente)} kg.`));
-      }
-    } else {
-      lista.append(textoProgreso("li", "Para comparar la carga hacen falta dos días del ejercicio con alguna serie que tenga las mismas repeticiones."));
-    }
-  } else {
-    lista.append(textoProgreso("li", "Elige un ejercicio para comparar el peso usado a las mismas repeticiones en sus dos últimos días registrados."));
-  }
-  analisisProgreso.replaceChildren(textoProgreso("h2", "Lectura del entrenamiento"), lista,
-    textoProgreso("p", "Los resultados describen lo registrado. La carga, por sí sola, no indica cómo se sintió la sesión ni cuánto músculo ganó la persona."));
-  if (ejercicio) {
-    const referencias = referenciasCargaProgreso(registros);
-    const detalle = document.createElement("ul");
+function pintarDetalleEjercicio(ejercicio, registros) {
+  panelEjercicioProgreso.hidden = !ejercicio;
+  if (!ejercicio) return;
+  const { nombre: medida, unidad } = medidasEjercicio[ejercicio.medida];
+  const titulo = textoProgreso("h2", ejercicio.nombre);
+  titulo.id = "titulo-ejercicio-progreso";
+  titulo.tabIndex = -1;
+  const cabecera = document.createElement("div");
+  cabecera.className = "barra-fichas";
+  const todos = document.createElement("button");
+  todos.type = "button";
+  todos.className = "sesion";
+  todos.textContent = "Ver todos los ejercicios";
+  todos.addEventListener("click", () => {
+    ejercicioProgreso.value = "";
+    pintarProgreso();
+    ejercicioProgreso.focus();
+  });
+  cabecera.append(titulo, todos);
+  const describir = (sesion) => `${fechaCorta(sesion.fecha)}: ${numeroProgreso.format(Math.round(sesion[ejercicio.medida] * 10) / 10)} ${unidad} (${sesion.mejor.repeticiones} rep con ${numeroProgreso.format(sesion.peso)} kg, ${sesion.series} series)`;
+  const lectura = lecturaGrafico(describir(ejercicio.sesiones.at(-1)));
+  const lienzo = document.createElement("div");
+  lienzo.className = "linea-ejercicio";
+  panelEjercicioProgreso.replaceChildren(cabecera, etiquetaTendencia(ejercicio), textoProgreso("h3", `${medida} por sesión (${unidad})`), lectura, lienzo);
+  dibujarLineaEjercicio(lienzo, ejercicio, lectura, describir);
+
+  const referencias = referenciasCargaProgreso(registros);
+  if (referencias.length) {
+    const lista = document.createElement("ul");
     for (const { nivel, repeticiones, dias, peso, min, max } of referencias) {
-      const etiqueta = `${nivelesCargaRutina[nivel]} (${nivel}) · ${repeticiones} rep`;
-      detalle.append(textoProgreso("li", dias >= 2
-        ? `${etiqueta}: referencia de ${numeroProgreso.format(peso)} kg, rango observado de ${numeroProgreso.format(min)} a ${numeroProgreso.format(max)} kg en ${dias} días.`
-        : `${etiqueta}: ${numeroProgreso.format(peso)} kg en un solo día. Aún falta una segunda fecha para estimar la referencia.`));
+      lista.append(textoProgreso("li", `${nivelesCargaRutina[nivel]}, ${repeticiones} repeticiones: ${numeroProgreso.format(peso)} kg${dias >= 2 ? `, entre ${numeroProgreso.format(min)} y ${numeroProgreso.format(max)} kg en ${dias} días` : ". Solo hay un día registrado"}.`));
     }
-    analisisProgreso.append(textoProgreso("h3", "Referencia de carga por ejercicio"),
-      textoProgreso("p", "Se usa la mediana de los pesos por día para el mismo nivel indicado y las mismas repeticiones. Solo entran las series guardadas con su indicación original."),
-      referencias.length ? detalle : textoProgreso("p", "Aún no hay series con la carga indicada guardada en este ejercicio."));
+    panelEjercicioProgreso.append(textoProgreso("h3", "Qué peso usa según la carga indicada"), lista);
   }
-  analisisProgreso.hidden = false;
+}
+
+function dibujarLineaEjercicio(lienzo, { sesiones, valores }, lectura, describir) {
+  const ancho = Math.max(260, lienzo.clientWidth);
+  const alto = 220;
+  const [bajo, tope] = [Math.min(...valores), Math.max(...valores)];
+  const margen = Math.max((tope - bajo) * 0.15, tope * 0.03, 0.5);
+  const [minimo, maximo] = [Math.max(0, bajo - margen), tope + margen];
+  const izquierda = 46;
+  const lapso = diasEntreFechas(sesiones[0].fecha, sesiones.at(-1).fecha);
+  const x = (fecha) => lapso ? izquierda + 10 + diasEntreFechas(sesiones[0].fecha, fecha) / lapso * (ancho - izquierda - 26) : (izquierda + ancho) / 2;
+  const y = (valor) => 184 - (valor - minimo) / (maximo - minimo) * 168;
+  const svg = nodoSvgProgreso("svg", { width: ancho, height: alto, role: "group", "aria-label": "Evolución por sesión" });
+  for (const fraccion of [0, 0.5, 1]) {
+    const valor = minimo + (maximo - minimo) * fraccion;
+    svg.append(nodoSvgProgreso("line", { x1: izquierda, x2: ancho - 8, y1: y(valor), y2: y(valor), class: "guia-grafico" }));
+    const texto = nodoSvgProgreso("text", { x: izquierda - 8, y: y(valor) + 4, "text-anchor": "end" });
+    texto.textContent = numeroProgreso.format(Math.round(valor * 10) / 10);
+    svg.append(texto);
+  }
+  const puntos = sesiones.map((sesion, indice) => [x(sesion.fecha), y(valores[indice])]);
+  svg.append(nodoSvgProgreso("polyline", { points: puntos.map((punto) => punto.join(",")).join(" "), class: "linea-tendencia" }));
+  puntos.forEach(([cx, cy], indice) => {
+    const grupo = nodoSvgProgreso("g", { tabindex: 0, role: "img", "aria-label": describir(sesiones[indice]), class: "punto-sesion" });
+    grupo.append(nodoSvgProgreso("circle", { cx, cy, r: 14, fill: "transparent" }), nodoSvgProgreso("circle", { cx, cy, r: 4.5, class: "punto-tendencia" }));
+    mostrarDatoAlPasar(grupo, lectura, describir(sesiones[indice]));
+    svg.append(grupo);
+  });
+  for (const [indice, ancla] of [[0, "start"], ...(lapso ? [[sesiones.length - 1, "end"]] : [])]) {
+    const texto = nodoSvgProgreso("text", { x: puntos[indice][0], y: 210, "text-anchor": lapso ? ancla : "middle" });
+    texto.textContent = fechaCorta(sesiones[indice].fecha);
+    svg.append(texto);
+  }
+  lienzo.replaceChildren(svg);
+}
+
+function pintarHistorialProgreso() {
+  const registros = registrosHistorialProgreso.filter(({ fecha }) => !fechaProgreso.value || fecha === fechaProgreso.value);
+  const tabla = document.createElement("table");
+  const cabecera = tabla.createTHead().insertRow();
+  for (const titulo of ["Fecha", "Rutina", "Ejercicio", "Carga indicada", "Serie", "Reps. por serie", "Peso usado"]) {
+    const celda = textoProgreso("th", titulo);
+    celda.scope = "col";
+    cabecera.append(celda);
+  }
+  const cuerpo = tabla.createTBody();
+  const cantidades = new Map();
+  const ordenados = [...registros].sort((a, b) => b.fecha.localeCompare(a.fecha) ||
+    a.rutina - b.rutina || a.ejercicio.localeCompare(b.ejercicio) || a.numero_serie - b.numero_serie);
+  for (const registro of ordenados) {
+    const clave = JSON.stringify([registro.fecha, registro.rutina, registro.ejercicio]);
+    const numero = (cantidades.get(clave) ?? 0) + 1;
+    if (registro.numero_serie) cantidades.set(clave, numero);
+    const fila = cuerpo.insertRow();
+    for (const valor of [
+      fechaInicioRutina(registro.fecha), registro.nombreRutina, registro.nombreEjercicio,
+      registro.carga_indicada || (registro.cargaIndicada ? `${registro.cargaIndicada} (plan actual)` : "—"),
+      registro.numero_serie ? String(numero) : `${registro.series} (registro agrupado)`,
+      numeroProgreso.format(registro.repeticiones), `${numeroProgreso.format(registro.peso_kg)} kg`,
+    ]) fila.insertCell().textContent = valor;
+  }
+  detalleHistorialProgreso.replaceChildren(tabla);
+}
+
+function llenarOpciones(selector, inicial, opciones, conservar) {
+  const anterior = conservar ? selector.value : "";
+  selector.replaceChildren(new Option(inicial, ""), ...opciones.map(([valor, texto]) => new Option(texto, valor)));
+  selector.value = opciones.some(([valor]) => String(valor) === anterior) ? anterior : "";
+}
+
+function cambiarClienteProgreso(conservar = false) {
+  const cliente = clientesProgreso.get(clienteProgreso.value);
+  if (!cliente) return;
+  llenarOpciones(rutinaProgreso, "Todas las rutinas", cliente.rutinas.map(({ numero, nombre }) => [numero, `${nombre} (#${numero})`]), conservar);
+  if (!conservar) ejercicioProgreso.value = "";
+  pintarProgreso();
+}
+
+function zonasDelCatalogo(nombre) {
+  const buscado = normalizarNombreEjercicio(nombre ?? "");
+  return ejerciciosGuardados.find((ejercicio) => normalizarNombreEjercicio(ejercicio.nombre) === buscado)?.zonas ?? [];
 }
 
 function pintarProgreso() {
-  panelesProgreso.replaceChildren();
-  graficoProgreso.replaceChildren();
-  graficoProgreso.hidden = true;
-  analisisProgreso.hidden = true;
-  historialProgreso.hidden = true;
-  const ejercicio = ejercicioProgreso.value;
-  metricaProgreso.querySelector('[value="carga"]').disabled = !ejercicio;
-  if (!ejercicio && metricaProgreso.value === "carga") metricaProgreso.value = "series";
   const cliente = clientesProgreso.get(clienteProgreso.value);
-  if (!cliente) {
-    if (clientesProgreso.size) estadoProgreso.textContent = "Selecciona un cliente para ver sus entrenamientos.";
-    return;
-  }
-  const periodo = periodoProgreso.value;
-  const metrica = metricaProgreso.value;
-  const registrosRutina = registrosDeRutinaProgreso(cliente);
-  const registros = ejercicio ? registrosRutina.filter((registro) => registro.nombreEjercicio === ejercicio) : registrosRutina;
-  const dias = agruparProgreso(registros, "dia");
-  const grupo = periodo === "dia" ? dias : agruparProgreso(registros, periodo);
-  const etiquetaMetrica = metrica === "carga" ? "Carga media (kg por serie)" : metricasProgreso[metrica];
-  const panel = document.createElement("article");
-  panel.className = "panel";
-  panel.append(textoProgreso("h2", cliente.nombre));
-  const ficha = clientes.find((ficha) => valorFicha(ficha, "correo")?.trim().toLowerCase() === clienteProgreso.value);
-  const datosFicha = [ficha?.peso && `Peso corporal: ${ficha.peso} kg`, ficha?.estatura && `Estatura: ${ficha.estatura} cm`].filter(Boolean);
-  if (datosFicha.length) panel.append(textoProgreso("p", `Datos de la ficha · ${datosFicha.join(" · ")}`));
-  panel.append(textoProgreso("p", `${dias.size} días con entrenamiento registrado`));
-  for (const [clave, etiqueta] of Object.entries(metricasProgreso)) {
-    const total = [...dias.values()].reduce((suma, dia) => suma + dia[clave], 0);
-    panel.append(textoProgreso("p", `${etiqueta}: ${numeroProgreso.format(total)}`));
-  }
-  panelesProgreso.append(panel);
-  const fechas = [...grupo.keys()].sort();
-  estadoProgreso.textContent = fechas.length ? "" : "Todavía no hay entrenamientos registrados para esta selección.";
-  if (!fechas.length) return;
-  pintarAnalisisProgreso(registros, ejercicio);
-  const maximo = fechas.reduce((max, fecha) => Math.max(max, grupo.get(fecha)[metrica]), 1);
-  const tabla = document.createElement("table");
-  const cabecera = tabla.createTHead().insertRow();
-  for (const titulo of [periodo === "semana" ? "Semana del" : "Fecha", etiquetaMetrica]) {
-    const encabezado = textoProgreso("th", titulo);
-    encabezado.scope = "col";
-    cabecera.append(encabezado);
-  }
-  const cuerpo = tabla.createTBody();
-  for (const fecha of fechas) {
-    const fila = cuerpo.insertRow();
-    const etiqueta = textoProgreso("th", fechaInicioRutina(fecha));
-    etiqueta.scope = "row";
-    fila.append(etiqueta);
-    const valor = grupo.get(fecha)[metrica];
-    const celda = fila.insertCell();
-    const barra = document.createElement("div");
-    barra.className = "barra-progreso";
-    barra.style.width = `${valor / maximo * 100}%`;
-    barra.setAttribute("aria-hidden", "true");
-    celda.append(textoProgreso("span", numeroProgreso.format(valor)), barra);
-  }
-  const tituloGrafico = `${etiquetaMetrica} por ${periodo === "dia" ? "día" : "semana"}`;
-  graficoProgreso.append(textoProgreso("h2", tituloGrafico), pintarCurvaProgreso(fechas, grupo, metrica, maximo, tituloGrafico),
-    textoProgreso("p", "Cada punto representa un período con registros."), tabla);
-  graficoProgreso.hidden = false;
+  detalleProgreso.hidden = !cliente;
+  if (!cliente) return;
+  pintarEstadoGrupo();
+  document.querySelector("#nombre-progreso").textContent = cliente.nombre;
+  const cantidad = Number(periodoProgreso.value);
+  const desde = moverFecha(lunesDeFecha(hoyProgreso), -(cantidad - 1) * 7);
+  const numero = rutinaProgreso.value;
+  const delPeriodo = cliente.registros.filter((registro) => registro.fecha >= desde && (!numero || String(registro.rutina) === numero));
+  const planificadas = numero
+    ? fechasPlanificadas(cliente.rutinas.filter((rutina) => String(rutina.numero) === numero), hoyProgreso)
+    : cliente.analisis.planificadas;
+  const ejercicios = analizarEjercicios(delPeriodo);
+  llenarOpciones(ejercicioProgreso, "Todos los ejercicios",
+    ejercicios.map(({ nombre }) => [nombre, nombre]).sort((a, b) => a[0].localeCompare(b[0], "es")), true);
+  const elegido = ejercicios.find(({ nombre }) => nombre === ejercicioProgreso.value);
+  const registros = elegido ? delPeriodo.filter(({ nombreEjercicio }) => nombreEjercicio === elegido.nombre) : delPeriodo;
+  const semanas = semanasProgreso(delPeriodo, planificadas, hoyProgreso, cantidad);
+  const zonas = seriesPorZona(delPeriodo, zonasDelCatalogo);
+  pintarIndicadoresProgreso(cliente, ejercicios);
+  pintarLecturaProgreso(cliente, ejercicios, zonas.zonas);
+  pintarDetalleEjercicio(elegido, registros);
+  pintarSemanasProgreso(semanas);
+  pintarZonasProgreso(zonas);
+  pintarCalendarioProgreso(delPeriodo, planificadas, semanas);
+  pintarEjerciciosProgreso(ejercicios);
   registrosHistorialProgreso = registros;
-  const fechaElegida = fechaProgreso.value;
-  const fechasHistorial = [...dias.keys()].sort().reverse();
-  fechaProgreso.replaceChildren(new Option("Todas las fechas", ""),
-    ...fechasHistorial.map((fecha) => new Option(fechaInicioRutina(fecha), fecha)));
-  fechaProgreso.value = fechasHistorial.includes(fechaElegida) ? fechaElegida : "";
+  llenarOpciones(fechaProgreso, "Todas las fechas",
+    [...new Set(registros.map(({ fecha }) => fecha))].sort().reverse().map((fecha) => [fecha, fechaInicioRutina(fecha)]), true);
   pintarHistorialProgreso();
-  historialProgreso.hidden = false;
 }
 
 async function cargarProgreso() {
@@ -262,11 +520,11 @@ async function cargarProgreso() {
     const porRutina = new Map();
     for (const { numero, correo, nombre, semana } of rutinas) {
       if (!clientesProgreso.has(correo)) {
-        clientesProgreso.set(correo, { nombre: nombre?.trim() || "Cliente sin nombre", rutinas: new Map(), registros: [] });
+        clientesProgreso.set(correo, { nombre: nombre?.trim() || "Cliente sin nombre", rutinas: [], registros: [] });
       }
       const cliente = clientesProgreso.get(correo);
       const nombreRutina = semana?._plan?.titulo || `Rutina ${numero}`;
-      cliente.rutinas.set(numero, nombreRutina);
+      cliente.rutinas.push({ numero, nombre: nombreRutina, semana });
       const ejercicios = new Map();
       for (const [dia] of diasDeportista) {
         const lista = semana?.[dia];
@@ -288,20 +546,23 @@ async function cargarProgreso() {
           // El identificador no contiene un nombre de ejercicio recuperable.
         }
       }
-      const nombreEjercicio = nombre ? [nombre, equipo].filter(Boolean).join(" · ") : `Ejercicio sin nombre (${registro.ejercicio})`;
-      plan.cliente.registros.push({ ...registro, nombreEjercicio, nombreRutina: plan.nombreRutina, cargaIndicada: ejercicio?.peso });
+      const repetido = equipo && normalizarNombreEjercicio(nombre ?? "").includes(normalizarNombreEjercicio(equipo));
+      const nombreEjercicio = nombre ? equipo && !repetido ? `${nombre} (${equipo.toLowerCase()})` : nombre : `Ejercicio sin nombre (${registro.ejercicio})`;
+      plan.cliente.registros.push({ ...registro, nombreEjercicio, nombreBase: nombre, nombreRutina: plan.nombreRutina, cargaIndicada: ejercicio?.peso });
     }
-    const opciones = [...clientesProgreso].sort((a, b) => a[1].nombre.localeCompare(b[1].nombre, "es"));
+    hoyProgreso = fechaActualEnChile().toISOString().slice(0, 10);
+    for (const cliente of clientesProgreso.values()) cliente.analisis = analizarCliente(cliente, hoyProgreso);
     const anterior = clienteProgreso.value;
-    clienteProgreso.replaceChildren(new Option("Selecciona un cliente", ""),
-      ...opciones.map(([correo, cliente]) => new Option(cliente.nombre, correo)));
-    if (clientesProgreso.has(anterior)) clienteProgreso.value = anterior;
-    if (!clienteProgreso.value) clienteProgreso.value = opciones.find(([, cliente]) => cliente.registros.length)?.[0] ?? opciones[0]?.[0] ?? "";
-    estadoProgreso.textContent = opciones.length ? "" : "Todavía no hay clientes con rutinas publicadas.";
-    const mismoCliente = clienteProgreso.value === anterior;
-    cargarRutinasProgreso(mismoCliente);
-    cargarEjerciciosProgreso(mismoCliente);
-    pintarProgreso();
+    const opciones = [...clientesProgreso].sort((a, b) => a[1].nombre.localeCompare(b[1].nombre, "es"));
+    clienteProgreso.replaceChildren(...opciones.map(([correo, { nombre }]) => new Option(nombre, correo)));
+    const conDatos = opciones.find(([, { registros: propios }]) => propios.length) ?? opciones[0];
+    clienteProgreso.value = clientesProgreso.has(anterior) ? anterior : conDatos?.[0] ?? "";
+    estadoProgreso.textContent = opciones.length ? "" : "Cuando publiques una rutina, aquí verás cómo avanza cada Marianita.";
+    if (!opciones.length) {
+      detalleProgreso.hidden = true;
+      document.querySelector("#tabla-estado-grupo").hidden = true;
+    }
+    cambiarClienteProgreso(clienteProgreso.value === anterior);
   } catch {
     estadoProgreso.textContent = "No se pudo cargar el seguimiento. Revisa la conexión y la configuración de Supabase.";
   } finally {
@@ -309,19 +570,36 @@ async function cargarProgreso() {
   }
 }
 
-actualizarProgreso.addEventListener("click", cargarProgreso);
-clienteProgreso.addEventListener("change", () => {
-  fechaProgreso.value = "";
-  cargarRutinasProgreso();
-  cargarEjerciciosProgreso();
-  pintarProgreso();
-});
-rutinaProgreso.addEventListener("change", () => {
-  fechaProgreso.value = "";
-  cargarEjerciciosProgreso(true);
-  pintarProgreso();
-});
-fechaProgreso.addEventListener("change", pintarHistorialProgreso);
-for (const selector of [ejercicioProgreso, periodoProgreso, metricaProgreso]) {
-  selector.addEventListener("change", pintarProgreso);
+function fichaDeProgreso() {
+  const indice = clientes.findIndex((ficha) => valorFicha(ficha, "correo")?.trim().toLowerCase() === clienteProgreso.value);
+  if (indice < 0) estadoProgreso.textContent = "Esta Marianita no tiene una ficha en este navegador.";
+  return indice;
 }
+
+document.querySelector("#rutinas-progreso").addEventListener("click", () => {
+  const indice = fichaDeProgreso();
+  if (indice < 0) return;
+  navegarVista("#clientes");
+  abrirGestionRutinas(clientes[indice], indice);
+});
+document.querySelector("#chat-progreso").addEventListener("click", () => {
+  abrirChatConCliente(clienteProgreso.value, clientesProgreso.get(clienteProgreso.value).nombre);
+});
+actualizarProgreso.addEventListener("click", cargarProgreso);
+clienteProgreso.addEventListener("change", () => cambiarClienteProgreso());
+for (const selector of [rutinaProgreso, ejercicioProgreso, periodoProgreso]) selector.addEventListener("change", pintarProgreso);
+fechaProgreso.addEventListener("change", pintarHistorialProgreso);
+for (const boton of metricaProgreso.querySelectorAll("button")) {
+  boton.addEventListener("click", () => {
+    metricaSemana = boton.dataset.metrica;
+    for (const otro of metricaProgreso.querySelectorAll("button")) otro.setAttribute("aria-pressed", String(otro === boton));
+    pintarProgreso();
+  });
+}
+let ajusteAnchoProgreso;
+window.addEventListener("resize", () => {
+  clearTimeout(ajusteAnchoProgreso);
+  ajusteAnchoProgreso = setTimeout(() => {
+    if (!panelEjercicioProgreso.hidden && !detalleProgreso.closest("[hidden]")) pintarProgreso();
+  }, 200);
+});

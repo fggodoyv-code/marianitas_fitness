@@ -26,6 +26,7 @@ Para probar la lista de chats cerrados y abrir conversaciones ficticias sin inic
 | Solicitud de rutina | [solicitud.html](solicitud.html) y [su formulario](app/solicitudes/formulario.js) |
 | Menú y Resumen | [administracion.html](administracion.html), [menú](app/admin/menu.js) y [contadores](app/admin/resumen.js) |
 | Mis Marianitas | [Fichas, planificación, publicación y mensajes](app/admin/clientes/) |
+| Progreso | [Cálculos](app/admin/analisis-progreso.js) y [pantalla](app/admin/progreso.js) |
 | Ejercicios | [Catálogo, filtros y vista de archivos](app/admin/ejercicios/) |
 | Vista del deportista | [rutina-cliente.html](rutina-cliente.html) y [su aplicación](app/cliente/vista-rutina.js) |
 | Código compartido | [Fichas locales, archivos e interpretación de enlaces](app/comun/) |

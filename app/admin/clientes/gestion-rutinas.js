@@ -36,38 +36,182 @@ function mostrarGestionRutinas() {
     return;
   }
   const hoy = fechaActualEnChile();
-  rutinas.forEach((rutina, indice) => {
+  const orden = ["vigente", "proxima", "sin-fecha", "borrador", "terminada"];
+  const planes = rutinas.map((rutina, indice) => ({ rutina, indice, situacion: situacionRutina(rutina, hoy) }))
+    .sort((a, b) => orden.indexOf(a.situacion.clave) - orden.indexOf(b.situacion.clave) ||
+      (b.rutina.inicio ?? "").localeCompare(a.rutina.inicio ?? ""));
+  for (const { rutina, indice, situacion } of planes) {
+    const conEjercicios = hayEjerciciosEnRutina(rutina);
     const item = document.createElement("li");
-    const titulo = document.createElement("strong");
-    titulo.textContent = rutina.titulo;
-    const detalle = document.createElement("p");
-    detalle.textContent = [
-      `Duración: ${duracionRutina(rutina.semanas)}`,
-      `Inicio: ${fechaInicioRutina(rutina.inicio)}`,
-      `Fin de rutina: ${fechaFinRutina(rutina.inicio, rutina.semanas)}`,
-      rutina.enlaceRutina && hayEjerciciosEnRutina(rutina) ? "Disponible para el cliente" : "Borrador",
-    ].join(" · ");
+    item.classList.toggle("rutina-terminada", situacion.clave === "terminada");
+    const cabecera = document.createElement("div");
+    cabecera.className = "cabecera-plan";
+    const titulo = document.createElement("h3");
+    titulo.textContent = rutina.titulo || "Rutina semanal";
+    const publicada = document.createElement("span");
+    publicada.className = "marca-publicacion";
+    publicada.textContent = rutina.enlaceRutina && conEjercicios ? "Publicada" : "Sin publicar";
+    publicada.classList.toggle("marca-publicada", Boolean(rutina.enlaceRutina && conEjercicios));
+    cabecera.append(titulo, publicada);
+    const fechas = document.createElement("p");
+    fechas.textContent = situacion.fin
+      ? `Del ${fechaInicioRutina(rutina.inicio)} al ${mostrarFechaRutina(situacion.fin)}, ${duracionRutina(rutina.semanas)}`
+      : `Duración: ${duracionRutina(rutina.semanas)}`;
+    item.append(cabecera, fechas);
+    if (situacion.clave === "vigente") item.append(barraAvanceRutina(situacion));
+    item.append(etiquetaSituacion(situacion), tiraSemanaRutina(rutina));
+
     const acciones = document.createElement("div");
     acciones.className = "acciones-dialogo";
-    acciones.append(botonCliente("Editar semana", `Editar ${rutina.titulo}`, () => editarPlanRutina(indice)));
-    if (hayEjerciciosEnRutina(rutina)) {
+    const editar = botonCliente("Editar", `Editar ${rutina.titulo}`, () => editarPlanRutina(indice));
+    editar.className = "accion";
+    acciones.append(editar);
+    if (conEjercicios) {
+      if (!rutina.enlaceRutina) {
+        const publicar = botonCliente("Publicar", `Publicar ${rutina.titulo}`, () => publicarGuardada(indice));
+        publicar.className = "sesion";
+        acciones.append(publicar);
+      }
       acciones.append(
         botonCliente("Vista previa", `Ver ${rutina.titulo}`, () => verPlanRutina(indice)),
+        botonCliente("Copiar", `Copiar ${rutina.titulo}`, () => abrirCopiaRutina(rutina)),
         botonCliente("Mandar mail", `Mandar mail con ${rutina.titulo}`, () => abrirCorreoRutina(fichaGestionRutinas, rutina)),
         botonCliente("WhatsApp", `Enviar ${rutina.titulo} por WhatsApp`, () => {
           estadoGestionRutinas.textContent = abrirWhatsAppRutina(fichaGestionRutinas, rutina);
-        })
+        }),
       );
     }
-    const cabecera = document.createElement("div");
-    cabecera.className = "titulo-seguimiento-rutina";
-    cabecera.append(titulo);
-    const estado = estadoFinRutina([rutina], hoy);
-    if (estado) cabecera.append(luzFinRutina(estado));
-    item.append(cabecera, detalle, acciones);
+    const borrar = botonCliente("Borrar", `Borrar ${rutina.titulo}`, () => borrarPlanRutina(indice));
+    borrar.classList.add("borrar-plan");
+    acciones.append(borrar);
+    item.append(acciones);
     listaGestionRutinas.append(item);
-  });
+  }
 }
+
+function tiraSemanaRutina(rutina) {
+  const lista = document.createElement("ul");
+  lista.className = "tira-semana";
+  for (const { value, etiqueta } of diasSemanaRutina) {
+    const total = Array.isArray(rutina.rutinaSemanal?.[value]) ? rutina.rutinaSemanal[value].length : 0;
+    const dia = document.createElement("li");
+    dia.classList.toggle("dia-entrenamiento", total > 0);
+    const nombre = document.createElement("span");
+    nombre.textContent = etiqueta.slice(0, 2);
+    const cantidad = document.createElement("strong");
+    cantidad.textContent = total || "–";
+    dia.append(nombre, cantidad);
+    dia.setAttribute("aria-label", `${etiqueta}: ${total ? `${total} ${total === 1 ? "ejercicio" : "ejercicios"}` : "descanso"}`);
+    lista.append(dia);
+  }
+  return lista;
+}
+
+// Devuelve las fichas guardadas solo si la ficha abierta sigue al día.
+function fichasParaCambiarPlan() {
+  const registros = leerClientes();
+  if (JSON.stringify(registros[indiceGestionRutinas]) === JSON.stringify(fichaGestionRutinas)) return registros;
+  estadoGestionRutinas.textContent = "La ficha cambió. Cierra y vuelve a abrir sus rutinas.";
+  return null;
+}
+
+function guardarFichasPlanes(registros) {
+  escribirClientes(registros);
+  clientes = registros;
+  mostrarClientes();
+}
+
+function publicarGuardada(indice) {
+  const registros = fichasParaCambiarPlan();
+  if (!registros) return;
+  const planes = rutinasDeCliente(fichaGestionRutinas).map((plan) => ({ ...plan }));
+  planes[indice].idRutina ??= crypto.randomUUID();
+  registros[indiceGestionRutinas] = { ...fichaGestionRutinas, rutinas: planes };
+  guardarFichasPlanes(registros);
+  fichaGestionRutinas = registros[indiceGestionRutinas];
+  publicarPlanRutina(fichaGestionRutinas, planes[indice]);
+}
+
+async function borrarPlanRutina(indice) {
+  const rutina = rutinasDeCliente(fichaGestionRutinas)[indice];
+  if (publicacionesEnCurso.has(rutina.idRutina)) {
+    estadoGestionRutinas.textContent = "Espera a que termine la publicación en curso.";
+    return;
+  }
+  const aviso = rutina.numeroRutina
+    ? "\n\nLa clienta dejará de verla y se borrarán los entrenamientos que registró en ella. No se puede deshacer."
+    : "\n\nNo se puede deshacer.";
+  if (!window.confirm(`¿Borrar «${rutina.titulo}»?${aviso}`) || !fichasParaCambiarPlan()) return;
+  try {
+    if (rutina.numeroRutina) {
+      estadoGestionRutinas.textContent = "Borrando rutina…";
+      await retirarSemanaRutina([rutina]);
+    }
+    const registros = fichasParaCambiarPlan();
+    if (!registros) return;
+    const planes = rutinasDeCliente(fichaGestionRutinas).filter((_, posicion) => posicion !== indice);
+    registros[indiceGestionRutinas] = { ...fichaGestionRutinas, rutinas: planes };
+    guardarFichasPlanes(registros);
+    fichaGestionRutinas = registros[indiceGestionRutinas];
+    estadoGestionRutinas.textContent = "Rutina borrada.";
+    mostrarGestionRutinas();
+    document.querySelector("#nueva-rutina-cliente").focus();
+  } catch (error) {
+    estadoGestionRutinas.textContent = error.message || "No se pudo borrar la rutina.";
+  }
+}
+
+const dialogoCopiaRutina = document.querySelector("#copiar-rutina");
+const formularioCopiaRutina = document.querySelector("#formulario-copiar-rutina");
+let rutinaPorCopiar;
+
+function inicioSugeridoCopia(rutina) {
+  const hoy = fechaActualEnChile();
+  const fin = calcularFinRutina(rutina.inicio, rutina.semanas);
+  const inicio = new Date(Math.max(hoy, fin ? fin.getTime() + milisegundosDia : 0));
+  inicio.setUTCDate(inicio.getUTCDate() + (8 - inicio.getUTCDay()) % 7);
+  return inicio.toISOString().slice(0, 10);
+}
+
+function abrirCopiaRutina(rutina) {
+  rutinaPorCopiar = rutina;
+  const campos = formularioCopiaRutina.elements;
+  campos.destino.replaceChildren(...clientes.map((cliente, indice) => new Option(nombreCompleto(cliente), indice)));
+  campos.destino.value = indiceGestionRutinas;
+  campos.titulo.value = `${rutina.titulo} (copia)`.slice(0, 80);
+  campos.inicio.value = inicioSugeridoCopia(rutina);
+  document.querySelector("#error-copiar-rutina").textContent = "";
+  dialogoCopiaRutina.showModal();
+}
+
+document.querySelector("#cerrar-copiar-rutina").addEventListener("click", () => dialogoCopiaRutina.close());
+formularioCopiaRutina.addEventListener("submit", (evento) => {
+  evento.preventDefault();
+  const { destino, titulo, inicio } = formularioCopiaRutina.elements;
+  const indice = Number(destino.value);
+  const registros = leerClientes();
+  if (JSON.stringify(registros[indice]) !== JSON.stringify(clientes[indice])) {
+    document.querySelector("#error-copiar-rutina").textContent = "Las fichas cambiaron. Cierra esta ventana y vuelve a intentarlo.";
+    return;
+  }
+  const rutinaSemanal = Object.fromEntries(Object.entries(rutinaPorCopiar.rutinaSemanal).map(([dia, ejercicios]) =>
+    [dia, ejercicios.map((ejercicio) => ({ ...ejercicio, idSeguimiento: crypto.randomUUID() }))]));
+  const copia = {
+    titulo: titulo.value.trim() || "Rutina semanal", semanas: rutinaPorCopiar.semanas ?? 1, inicio: inicio.value,
+    rutinaSemanal, idRutina: crypto.randomUUID(), enlaceRutina: "",
+  };
+  registros[indice] = { ...registros[indice], rutinas: [...rutinasDeCliente(registros[indice]), copia] };
+  try {
+    guardarFichasPlanes(registros);
+  } catch {
+    document.querySelector("#error-copiar-rutina").textContent = "No se pudo guardar la copia en este navegador.";
+    return;
+  }
+  dialogoCopiaRutina.close();
+  dialogoGestionRutinas.close();
+  abrirGestionRutinas(clientes[indice], indice);
+  estadoGestionRutinas.textContent = "Copia creada. Revísala y pulsa Publicar cuando esté lista.";
+});
 
 function editarPlanRutina(indice) {
   const cliente = fichaGestionRutinas;

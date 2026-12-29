@@ -77,7 +77,9 @@ function botonCliente(texto, etiqueta, alPulsar) {
 
 async function borrarCliente(cliente, indice) {
   const nombre = nombreCompleto(cliente);
-  if (!window.confirm(`¿Borrar la ficha de ${nombre} y sus respuestas guardadas?`)) return;
+  const conHistorial = rutinasDeCliente(cliente).some((rutina) => rutina.numeroRutina);
+  const aviso = conHistorial ? "\n\nTambién se borrarán sus rutinas publicadas y todos los entrenamientos que registró. No se puede deshacer." : "";
+  if (!window.confirm(`¿Borrar la ficha de ${nombre} y sus respuestas guardadas?${aviso}`)) return;
   try {
     let registros = leerClientes();
     if (JSON.stringify(registros[indice]) !== JSON.stringify(cliente)) {
@@ -117,36 +119,72 @@ async function borrarCliente(cliente, indice) {
   document.querySelector("#nuevo-cliente").focus();
 }
 
-function mostrarSeguimientoCliente(celda, rutinas, hoy) {
-  const estado = estadoFinRutina(rutinas, hoy);
-  if (estado) celda.append(luzFinRutina(estado));
-  else celda.textContent = "—";
+const buscarCliente = document.querySelector("#buscar-cliente");
+const filtrosClientes = document.querySelector("#filtros-clientes");
+let filtroClientes = "todas";
+
+const pruebasFiltroClientes = {
+  todas: () => true,
+  vigente: (cliente, hoy) => rutinaPrincipal(rutinasDeCliente(cliente), hoy)?.situacion.clave === "vigente",
+  "sin-rutina": necesitaRutina,
+  pronto: (cliente, hoy) => {
+    const situacion = rutinaPrincipal(rutinasDeCliente(cliente), hoy)?.situacion;
+    return situacion?.clave === "vigente" && situacion.restantes < 14;
+  },
+};
+
+function filtrarClientes(filtro) {
+  filtroClientes = filtro;
+  mostrarClientes();
+}
+
+function celdaTexto(fila, titulo) {
+  const celda = fila.insertCell();
+  celda.dataset.titulo = titulo;
+  return celda;
+}
+
+function lineaDetalle(texto) {
+  const linea = document.createElement("span");
+  linea.className = "detalle-fila";
+  linea.textContent = texto;
+  return linea;
 }
 
 function mostrarClientes() {
   actualizarResumenClientes(clientes);
   const hoy = fechaActual();
   const hoyEnChile = fechaActualEnChile();
+  const busqueda = normalizarNombreEjercicio(buscarCliente.value);
   filasClientes.replaceChildren();
-  tablaClientes.hidden = clientes.length === 0;
   clientesVacio.hidden = clientes.length > 0;
+  document.querySelector("#controles-clientes").hidden = clientes.length === 0;
+  for (const boton of filtrosClientes.querySelectorAll("button")) {
+    const total = clientes.filter((cliente) => pruebasFiltroClientes[boton.dataset.filtro](cliente, hoyEnChile)).length;
+    boton.setAttribute("aria-pressed", String(boton.dataset.filtro === filtroClientes));
+    boton.querySelector("span").textContent = total;
+  }
 
   clientes.forEach((cliente, indice) => {
-    const fila = filasClientes.insertRow();
     const nombre = nombreCompleto(cliente);
-    fila.insertCell().textContent = cliente.nombres;
-    for (const campo of camposCliente.slice(1)) {
-      let valor = valorFicha(cliente, campo);
-      if (campo === "nacimiento") valor = edadCliente(cliente, hoy);
-      if (campo === "sesiones") valor = valor || cliente.solicitud?.frecuencia;
-      if (campo === "horas") valor = valor ? `${valor} h` : cliente.solicitud?.duracion;
-      const celda = fila.insertCell();
-      if (campo === "telefono") celda.className = "columna-telefono";
-      if (campo === "correo") celda.className = "columna-correo";
-      celda.textContent = valor === "" || valor == null ? "—" : valor;
-    }
-    const textoObjetivos = cliente.objetivos ? "Ver o editar" : "Escribir";
-    fila.insertCell().append(botonCliente(textoObjetivos, `Objetivos específicos de ${nombre}`, () => {
+    const correoCuenta = valorFicha(cliente, "correo")?.trim();
+    if (!pruebasFiltroClientes[filtroClientes](cliente, hoyEnChile) ||
+        !normalizarNombreEjercicio(`${nombre} ${correoCuenta ?? ""}`).includes(busqueda)) return;
+    const fila = filasClientes.insertRow();
+    fila.dataset.indice = indice;
+
+    const persona = celdaTexto(fila, "Marianita");
+    const ver = botonCliente(nombre, `Abrir la ficha de ${nombre}`, () => abrirFicha(indice));
+    ver.classList.add("nombre-fila");
+    const edad = edadCliente(cliente, hoy);
+    persona.append(ver, lineaDetalle([edad && `${edad} años`, correoCuenta || "Sin correo"].filter(Boolean).join(", ")));
+
+    const entrena = celdaTexto(fila, "Entrena");
+    const veces = cliente.sesiones || cliente.solicitud?.frecuencia;
+    const tiempo = cliente.horas ? `${cliente.horas} h` : cliente.solicitud?.duracion;
+    entrena.append(veces ? `${veces} por semana` : "Sin definir");
+    if (tiempo) entrena.append(lineaDetalle(`${tiempo} por día`));
+    const objetivos = botonCliente(cliente.objetivos ? "Ver objetivo" : "Escribir objetivo", `Objetivos específicos de ${nombre}`, () => {
       indiceCliente = indice;
       clienteEnEdicion = cliente;
       errorObjetivos.textContent = "";
@@ -154,38 +192,35 @@ function mostrarClientes() {
       formularioObjetivos.elements.objetivos.value = cliente.objetivos ?? "";
       mostrarRespuestasSolicitud(cliente.solicitud);
       objetivosCliente.showModal();
-    }));
+    });
+    objetivos.dataset.foco = "objetivos";
+    entrena.append(objetivos);
+
     const rutinas = rutinasDeCliente(cliente);
-    const abrirRutinas = () => abrirGestionRutinas(cliente, indice);
-    fila.insertCell().append(botonCliente("Gestionar rutinas", `Rutinas de ${nombre}`, abrirRutinas));
-    const vistaPrevia = fila.insertCell();
-    if (rutinas.some(hayEjerciciosEnRutina)) {
-      vistaPrevia.append(botonCliente("Ver rutinas", `Ver rutinas de ${nombre}`, abrirRutinas));
+    const principal = rutinaPrincipal(rutinas, hoyEnChile);
+    const plan = celdaTexto(fila, "Rutina");
+    plan.className = "columna-rutina";
+    if (principal) {
+      const { rutina, situacion } = principal;
+      const titulo = document.createElement("strong");
+      titulo.textContent = rutina.titulo || "Rutina semanal";
+      plan.append(titulo);
+      if (situacion.clave === "vigente") plan.append(lineaDetalle(`Semana ${situacion.semana} de ${rutina.semanas}`), barraAvanceRutina(situacion));
+      plan.append(etiquetaSituacion(situacion));
     } else {
-      vistaPrevia.textContent = "—";
+      plan.append(lineaDetalle("Todavía no tiene rutinas"));
     }
-    mostrarSeguimientoCliente(fila.insertCell(), rutinas, hoyEnChile);
-    const editar = botonCliente("✎", `Editar información de ${nombre}`, () => abrirFicha(indice));
-    editar.className = "icono-ficha";
-    editar.title = "Editar información";
-    const borrar = botonCliente("🗑︎", `Borrar cliente ${nombre}`, () => borrarCliente(cliente, indice));
-    borrar.className = "icono-ficha icono-borrar";
-    borrar.title = "Borrar cliente";
+
     const acciones = document.createElement("div");
     acciones.className = "acciones-ficha";
-    const correo = botonCliente("✉", `Mandar mail a ${nombre}`, () => {
-      abrirCorreoRutina(cliente);
+    const gestionar = botonCliente(rutinas.length ? `Rutinas (${rutinas.length})` : "Crear rutina", `Rutinas de ${nombre}`, () => {
+      abrirGestionRutinas(cliente, indice);
+      if (!rutinas.length) editarPlanRutina(0);
     });
-    correo.className = "icono-ficha";
-    correo.title = "Mandar mail";
-    acciones.append(editar, borrar, correo);
-    const correoCuenta = valorFicha(cliente, "correo")?.trim();
+    gestionar.className = "sesion";
+    acciones.append(gestionar);
     if (correoCuenta) {
-      const chat = botonCliente("💬", `Chat con ${nombre}`, () => {
-        abrirChatEntrenadora(administradorRutinas, {
-          correo: correoCuenta, nombreCliente: nombre, esEntrenadora: true, alEnviar: revisarChatsEnFichas,
-        });
-      });
+      const chat = botonCliente("💬", `Chat con ${nombre}`, () => abrirChatConCliente(correoCuenta, nombre));
       chat.className = "icono-ficha";
       chat.title = "Abrir chat";
       chat.dataset.correoChat = correoCuenta.toLowerCase();
@@ -193,9 +228,32 @@ function mostrarClientes() {
       chat.setAttribute("aria-haspopup", "dialog");
       acciones.append(chat);
     }
-    fila.insertCell().append(acciones);
+    for (const [simbolo, titulo, clase, accion, foco] of [
+      ["✉", "Mandar mail", "icono-ficha", () => abrirCorreoRutina(cliente)],
+      ["✎", "Editar ficha", "icono-ficha", () => abrirFicha(indice), "ficha"],
+      ["🗑︎", "Borrar cliente", "icono-ficha icono-borrar", () => borrarCliente(cliente, indice)],
+    ]) {
+      const boton = botonCliente(simbolo, `${titulo}: ${nombre}`, accion);
+      boton.className = clase;
+      boton.title = titulo;
+      if (foco) boton.dataset.foco = foco;
+      acciones.append(boton);
+    }
+    celdaTexto(fila, "Acciones").append(acciones);
   });
+  const visibles = filasClientes.rows.length;
+  tablaClientes.hidden = visibles === 0;
+  document.querySelector("#clientes-sin-resultados").hidden = visibles > 0 || clientes.length === 0;
   revisarChatsEnFichas();
+}
+
+function abrirChatConCliente(correo, nombreCliente) {
+  abrirChatEntrenadora(administradorRutinas, { correo, nombreCliente, esEntrenadora: true, alEnviar: revisarChatsEnFichas });
+}
+
+buscarCliente.addEventListener("input", mostrarClientes);
+for (const boton of filtrosClientes.querySelectorAll("button")) {
+  boton.addEventListener("click", () => filtrarClientes(boton.dataset.filtro));
 }
 
 function abrirFicha(indice = null) {
@@ -227,7 +285,7 @@ function mostrarRespuestasSolicitud(solicitud) {
   detalle.hidden = respuestas.childElementCount === 0;
 }
 
-function guardarCliente(datos, dialogo, error, mensaje, columna) {
+function guardarCliente(datos, dialogo, error, mensaje, foco) {
   let indice;
   try {
     const registros = leerClientes();
@@ -246,13 +304,16 @@ function guardarCliente(datos, dialogo, error, mensaje, columna) {
   dialogo.close();
   mostrarClientes();
   estadoClientes.textContent = mensaje;
-  if (columna !== undefined) filasClientes.rows[indice].cells[columna].querySelector("button").focus();
+  if (foco) filasClientes.querySelector(`[data-indice="${indice}"] [data-foco="${foco}"]`)?.focus();
   return clientes[indice];
 }
 
 document.querySelector("#nuevo-cliente").addEventListener("click", () => abrirFicha());
 for (const boton of document.querySelectorAll("#clientes [data-cerrar]")) {
-  boton.addEventListener("click", () => boton.closest("dialog").close());
+  const dialogo = boton.closest("dialog");
+  boton.addEventListener("click", () => {
+    if (dialogo !== dialogoRutinaSemanal || descartarCambiosRutina()) dialogo.close();
+  });
 }
 
 formularioCliente.addEventListener("submit", async (evento) => {
@@ -288,13 +349,13 @@ formularioCliente.addEventListener("submit", async (evento) => {
       boton.disabled = false;
     }
   }
-  guardarCliente(datos, fichaCliente, errorFicha, "Ficha guardada.", camposCliente.length + 4);
+  guardarCliente(datos, fichaCliente, errorFicha, "Ficha guardada.", "ficha");
 });
 
 formularioObjetivos.addEventListener("submit", (evento) => {
   evento.preventDefault();
   const objetivos = formularioObjetivos.elements.objetivos.value.trim();
-  guardarCliente({ objetivos }, objetivosCliente, errorObjetivos, "Objetivos guardados.", camposCliente.length);
+  guardarCliente({ objetivos }, objetivosCliente, errorObjetivos, "Objetivos guardados.", "objetivos");
 });
 
 function cargarClientes() {
@@ -353,6 +414,7 @@ async function cargarSolicitudes() {
       cantidad += 1;
     }
     if (cantidad) {
+      filtroClientes = "todas";
       escribirClientes(registros);
       clientes = registros;
       mostrarClientes();
