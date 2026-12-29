@@ -6,7 +6,7 @@
   <title>Mis rutinas | Marianitas Fitness</title>
   <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg?v=logo-1">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700&amp;family=Oswald:wght@400;500;600;700&amp;display=swap">
-  <link rel="stylesheet" href="assets/css/estilos.css?v=guiada-1">
+  <link rel="stylesheet" href="assets/css/estilos.css?v=pulso-1">
   <script src="app/integraciones/supabase.js?v=google-1" defer></script>
   <script src="app/comun/datos-rutina.js?v=luz-rutina-1" defer></script>
   <script src="app/comun/progreso-entrenamiento.js?v=1" defer></script>
@@ -14,10 +14,13 @@
   <script src="app/comun/enlace-material.js" defer></script>
   <script src="app/comun/contrasena.js" defer></script>
   <script src="app/comun/cuenta-cliente.js?v=google-1" defer></script>
+  <script src="app/comun/pulso-entrenamiento.js?v=pulso-1" defer></script>
+  <script src="app/cliente/archivo-reloj.js?v=pulso-1" defer></script>
+  <script src="app/cliente/pulso-cliente.js?v=pulso-1" defer></script>
   <script src="app/cliente/perfil.js?v=google-1" defer></script>
   <script src="app/comun/chat-entrenadora.js?v=lista-chats-1" defer></script>
   <script src="app/cliente/mis-rutinas.js?v=google-1" defer></script>
-  <script src="app/cliente/mi-progreso.js?v=demo-chat-1" defer></script>
+  <script src="app/cliente/mi-progreso.js?v=pulso-1" defer></script>
 </head>
 <body class="pagina-cliente">
   <header class="barra contenedor">
@@ -88,6 +91,33 @@
         <h2>Historial de entrenamientos</h2>
         <div class="formulario-gestion"><label>Fecha <select id="fecha-mi-progreso"></select></label></div>
         <ul id="historial-mi-progreso"></ul>
+      </section>
+      <section id="pulso-cliente" class="panel pulso-cliente" aria-labelledby="titulo-pulso-cliente" hidden>
+        <h2 id="titulo-pulso-cliente">Pulso con tu reloj Garmin</h2>
+        <p>Es opcional. Si entrenaste con Comenzar rutina y grabaste la actividad en tu reloj, sube el archivo para ver tu pulso.</p>
+        <details class="ayuda-pulso">
+          <summary>Cómo obtener el archivo</summary>
+          <ol>
+            <li>En un computador, entra a connect.garmin.com y abre la actividad.</li>
+            <li>Pulsa el engranaje y elige Exportar archivo.</li>
+            <li>Sube aquí el .zip o el .fit que se descarga.</li>
+          </ol>
+        </details>
+        <form id="formulario-pulso" class="formulario-gestion">
+          <label class="campo-mensaje">Archivo del reloj <input name="archivo" type="file" accept=".zip,.fit,application/zip"></label>
+          <div id="datos-pulso-nuevo" class="formulario-gestion" hidden>
+            <p id="resumen-archivo-pulso"></p>
+            <label class="campo-mensaje">Entrenamiento <select name="sesion"></select></label>
+            <label class="campo-mensaje">Tu pulso máximo
+              <input name="maximo" type="number" inputmode="numeric" min="120" max="230" step="1" aria-describedby="ayuda-pulso-maximo" required>
+            </label>
+            <p id="ayuda-pulso-maximo" class="nota-pulso">Se usa para calcular tus zonas. Si no lo conoces, se estima con tu edad y puede no ser exacto.</p>
+            <p class="nota-pulso">Al guardar, Marianita podrá ver tu pulso en este entrenamiento. El archivo no se guarda y puedes quitar el pulso cuando quieras.</p>
+            <button class="accion" type="submit">Guardar pulso</button>
+          </div>
+        </form>
+        <p id="estado-pulso" role="status"></p>
+        <ul id="lista-pulso" class="lista-pulso"></ul>
       </section>
     </section>
     <section id="chat-entrenadora" class="panel chat-deportista" aria-label="Chat con Marianita" hidden>

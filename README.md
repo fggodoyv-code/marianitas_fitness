@@ -39,6 +39,7 @@ Los HTML principales están en la raíz para conservar las direcciones que usa G
 
 - Las fichas, los borradores de rutinas, los mensajes tipo y el catálogo se guardan en el navegador y se respaldan en Supabase al iniciar sesión y después de cada cambio. Al entrar desde otro equipo, se recuperan solos. El estado aparece bajo el menú de administración. Usa datos ficticios durante el desarrollo.
 - Para habilitar el cierre de entrenamientos de **Comenzar rutina** (esfuerzo, duración y nota), ejecuta [supabase/sesiones.sql](supabase/sesiones.sql) después de `supabase/rutinas.sql`.
+- Para habilitar el pulso opcional desde archivos de Garmin, ejecuta [supabase/pulso.sql](supabase/pulso.sql) después de `supabase/sesiones.sql`.
 - Para habilitar ese respaldo, ejecuta [supabase/respaldo.sql](supabase/respaldo.sql) en **SQL Editor** después de `supabase/rutinas.sql`.
 - La versión pública se sirve desde `main` en GitHub Pages. [Abrir el sitio publicado](https://fggodoyv-code.github.io/marianitas_fitness/)
 - Para entrar como administrador y probar la publicación privada, crea primero el usuario administrador en Supabase Auth y ejecuta [supabase/rutinas.sql](supabase/rutinas.sql) en **SQL Editor**. Mantén activa la confirmación de correo y configura las plantillas **Confirm sign up** y **Magic link or OTP** con `{{ .Token }}` antes de probar el acceso del deportista.

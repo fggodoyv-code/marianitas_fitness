@@ -46,6 +46,7 @@ async function cargarMiProgreso() {
       location.replace("acceso.html?crear=1");
       return;
     }
+    cargarPulsoCliente(servicio, data.user);
     const [rutinas, registros] = await Promise.all([
       leerPaginasProgreso(() => servicio.from("rutinas_publicadas").select("numero,semana").eq("correo", email.toLowerCase()).order("numero")),
       leerPaginasProgreso(() => servicio.from("registros_entrenamiento").select("rutina,fecha,ejercicio,series,repeticiones,peso_kg")
