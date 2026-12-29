@@ -349,7 +349,7 @@ formularioSerieSesion.addEventListener("submit", (evento) => {
   datos.series[clave].push({
     numero_serie: (seriesHechasSesion(datos.actual).at(-1)?.numero_serie ?? 0) + 1,
     repeticiones: repeticiones.valueAsNumber, peso_kg: peso.valueAsNumber,
-    carga_indicada: nivelesCargaRutina.includes(ejercicio.peso) ? ejercicio.peso : null, enviada: false,
+    carga_indicada: nivelesCargaRutina.includes(ejercicio.peso) ? ejercicio.peso : null, enviada: false, hora: Math.round(Date.now() / 1000),
   });
   const siguiente = ejercicioCompleto(datos.actual) ? siguienteEjercicioSesion() : datos.actual;
   const segundos = descansoPlanificado(ejercicio);
@@ -379,6 +379,13 @@ for (const boton of formularioSerieSesion.querySelectorAll("[data-ajuste]")) {
     const minimo = Number(campo.min);
     campo.value = Math.max(minimo, Math.round(((campo.valueAsNumber || 0) + Number(boton.dataset.ajuste)) * 100) / 100);
   });
+}
+
+// Permite comparar cada serie con el pulso si después sube el archivo de su reloj.
+function marcasSesion() {
+  const { datos, claves, ejercicios } = sesionGuiada;
+  return claves.flatMap((clave, indice) => datos.series[clave].filter(({ hora }) => hora)
+    .map(({ numero_serie, hora }) => ({ nombre: ejercicios[indice].nombre, serie: numero_serie, fin: hora })));
 }
 
 function abrirCierreSesion(mensaje) {
@@ -411,7 +418,7 @@ formularioCierreSesion.addEventListener("submit", async (evento) => {
   while (enviandoSesion) await enviandoSesion;
   datos.cierre = {
     id: datos.id, inicio: new Date(datos.inicio).toISOString(), duracion_min: duracion.valueAsNumber,
-    esfuerzo: Number(esfuerzo.value), nota: nota.value.trim() || null,
+    esfuerzo: Number(esfuerzo.value), nota: nota.value.trim() || null, marcas: marcasSesion(),
   };
   datos.descanso = null;
   guardarSesion(datos);

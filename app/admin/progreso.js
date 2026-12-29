@@ -242,6 +242,7 @@ function pintarSesionesProgreso(sesiones) {
     fila.append(textoProgreso("strong", fechaInicioRutina(sesion.fecha)),
       textoProgreso("span", `Esfuerzo ${sesion.esfuerzo} de 10, ${sesion.duracion_min} min, carga ${numeroProgreso.format(cargaSesion(sesion))}`));
     if (sesion.nota) fila.append(textoProgreso("p", `«${sesion.nota}»`));
+    if (sesion.pulso) fila.append(detallePulsoSesion(administradorRutinas, sesion, sesion.pulso));
     lista.append(fila);
   }
   contenedor.replaceChildren(lista);
@@ -541,7 +542,7 @@ async function cargarProgreso() {
   estadoProgreso.textContent = "Cargando entrenamientos…";
   try {
     const servicio = await obtenerSupabaseRutinas("administrador");
-    const [rutinas, registros, sesiones] = await Promise.all([
+    const [rutinas, registros, sesiones, pulsos] = await Promise.all([
       leerPaginasProgreso(() => servicio.from("rutinas_publicadas").select("numero,correo,nombre,semana").order("numero")),
       leerPaginasProgreso(() => servicio.from("registros_entrenamiento").select("rutina,fecha,ejercicio,numero_serie,series,repeticiones,peso_kg,carga_indicada")
         .order("usuario").order("rutina").order("fecha").order("ejercicio").order("numero_serie")),
@@ -551,6 +552,8 @@ async function cargarProgreso() {
           if (["PGRST205", "42P01"].includes(error?.code)) return [];
           throw error;
         }),
+      // El pulso es opcional: si falla, el análisis sigue sin él.
+      leerPaginasProgreso(() => servicio.from("pulso_sesiones").select("sesion,inicio,duracion_s,pulso_medio,pulso_max,pulso_referencia,zonas").order("sesion")).catch(() => []),
     ]);
     clientesProgreso = new Map();
     const porRutina = new Map();
@@ -586,6 +589,8 @@ async function cargarProgreso() {
       const nombreEjercicio = nombre ? equipo && !repetido ? `${nombre} (${equipo.toLowerCase()})` : nombre : `Ejercicio sin nombre (${registro.ejercicio})`;
       plan.cliente.registros.push({ ...registro, nombreEjercicio, nombreBase: nombre, nombreRutina: plan.nombreRutina, cargaIndicada: ejercicio?.peso });
     }
+    const pulsoPorSesion = new Map(pulsos.map((pulso) => [pulso.sesion, pulso]));
+    for (const sesion of sesiones) sesion.pulso = pulsoPorSesion.get(sesion.id);
     for (const sesion of sesiones) porRutina.get(sesion.rutina)?.cliente.sesiones.push(sesion);
     hoyProgreso = fechaActualEnChile().toISOString().slice(0, 10);
     for (const cliente of clientesProgreso.values()) cliente.analisis = analizarCliente(cliente, hoyProgreso);

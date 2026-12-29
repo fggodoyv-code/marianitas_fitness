@@ -1138,8 +1138,49 @@ dialog::backdrop { background: #30122188; }
 .opcion-ejercicio-sesion[aria-current] { border-color: var(--rosa); background: #fff0f6; }
 .opcion-ejercicio-sesion small { flex: none; color: var(--texto-suave); }
 .lista-sesiones { display: grid; margin: .75rem 0 0; padding: 0; list-style: none; }
-.lista-sesiones li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .1rem 1.5rem; padding-block: .65rem; border-top: 1px solid #f4d1e0; }
+.lista-sesiones > li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .1rem 1.5rem; padding-block: .65rem; border-top: 1px solid #f4d1e0; }
 .lista-sesiones p { flex-basis: 100%; margin: .15rem 0 0; color: var(--texto-suave); overflow-wrap: anywhere; }
 @media (max-width: 36rem) {
   .sesion-guiada { width: 100%; height: 100dvh; margin: 0; border: 0; border-radius: 0; }
 }
+
+/* Pulso opcional desde el reloj. Las zonas van de claro a oscuro según la intensidad. */
+.pulso-cliente { margin-top: 1rem; }
+.pulso-cliente h2 { margin: 0 0 .5rem; }
+.pulso-cliente > p { max-width: 65ch; line-height: 1.55; }
+.pulso-cliente input, .pulso-cliente select { max-width: 26rem; }
+.ayuda-pulso { margin-bottom: .75rem; }
+.ayuda-pulso summary, .detalle-pulso summary { min-height: 40px; padding-block: .5rem; color: var(--rosa); font-family: "Nunito Sans", system-ui, sans-serif; font-weight: 600; cursor: pointer; }
+.ayuda-pulso ol { margin: 0; line-height: 1.7; }
+#datos-pulso-nuevo { padding: 1rem; border-radius: 1rem; background: #fff4f8; }
+#datos-pulso-nuevo p { margin: 0; }
+#resumen-archivo-pulso { font-weight: 700; }
+#estado-pulso:empty { display: none; }
+.nota-pulso { color: var(--texto-suave); font-size: .9rem; line-height: 1.5; }
+.lista-pulso { margin: 1rem 0 0; padding: 0; list-style: none; }
+.lista-pulso > li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .1rem 1.5rem; padding-block: .75rem; border-top: 1px solid #f4d1e0; }
+.detalle-pulso { flex-basis: 100%; min-width: 0; }
+.detalle-pulso h4 { margin: 1.1rem 0 .3rem; }
+.dato-pulso { margin: .25rem 0 .5rem !important; color: inherit !important; font-weight: 600; }
+.curva-pulso { overflow: hidden; touch-action: pan-y; }
+.curva-pulso svg { display: block; }
+.curva-pulso text { fill: var(--texto-suave); font: 12px "Nunito Sans", system-ui, sans-serif; }
+.guia-pulso { stroke: #f1dbe5; }
+.linea-pulso { fill: none; stroke: var(--rosa); stroke-width: 2; stroke-linejoin: round; }
+.marca-serie-pulso { stroke: #301221; stroke-width: 2; }
+.cursor-pulso { stroke: #67405366; }
+.barra-zonas-pulso { display: flex; gap: 2px; height: 1rem; margin-top: .85rem; }
+.barra-zonas-pulso span { flex-basis: 0; min-width: 3px; }
+.barra-zonas-pulso span:first-child { border-radius: 4px 0 0 4px; }
+.barra-zonas-pulso span:last-child { border-radius: 0 4px 4px 0; }
+.lista-zonas-pulso, .ejercicios-pulso { margin: .6rem 0 0; padding: 0; list-style: none; }
+.lista-zonas-pulso { display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; color: var(--texto-suave); font-size: .9rem; }
+.lista-zonas-pulso li { display: flex; align-items: center; gap: .4rem; }
+.lista-zonas-pulso li span { width: .85rem; height: .85rem; border-radius: .2rem; }
+.ejercicios-pulso li { padding-block: .3rem; line-height: 1.45; }
+.zona-pulso-0 { background: #e9dfe4; }
+.zona-pulso-1 { background: #f7c6da; }
+.zona-pulso-2 { background: #ee93b8; }
+.zona-pulso-3 { background: #dc5790; }
+.zona-pulso-4 { background: #a51858; }
+.zona-pulso-5 { background: #5c0b30; }
