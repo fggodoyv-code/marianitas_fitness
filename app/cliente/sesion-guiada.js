@@ -1,0 +1,446 @@
+const panelComenzarRutina = document.querySelector("#panel-comenzar-rutina");
+const botonComenzarRutina = document.querySelector("#comenzar-rutina");
+const avisoComenzarRutina = document.querySelector("#aviso-comenzar-rutina");
+const dialogoSesion = document.querySelector("#sesion-guiada");
+const tituloSesion = document.querySelector("#titulo-sesion-guiada");
+const relojSesion = document.querySelector("#reloj-sesion");
+const avanceSesion = document.querySelector("#avance-sesion");
+const pasoSerieSesion = document.querySelector("#paso-serie-sesion");
+const pasoDescansoSesion = document.querySelector("#paso-descanso-sesion");
+const formularioSerieSesion = document.querySelector("#formulario-serie-sesion");
+const formularioCierreSesion = document.querySelector("#formulario-cierre-sesion");
+const listaEjerciciosSesion = document.querySelector("#lista-ejercicios-sesion");
+const estadoSesion = document.querySelector("#estado-sesion-guiada");
+const prefijoSesion = "marianitas_fitness.sesion:";
+let sesionGuiada;
+let intervaloSesion;
+let bloqueoPantallaSesion;
+let enviandoSesion;
+
+function claveSesion({ usuario, rutina, fecha, dia }) {
+  return `${prefijoSesion}${usuario}:${rutina}:${fecha}:${dia}`;
+}
+
+function leerSesionGuardada(clave) {
+  try {
+    return JSON.parse(localStorage.getItem(clave));
+  } catch {
+    return null;
+  }
+}
+
+function guardarSesion(datos) {
+  try {
+    localStorage.setItem(claveSesion(datos), JSON.stringify(datos));
+  } catch {
+    // La sesión continúa abierta aunque el navegador no permita guardar una copia.
+  }
+}
+
+function fechaHoySesion() {
+  return fechaActualEnChile().toISOString().slice(0, 10);
+}
+
+function seriesPorEnviar(datos) {
+  return Object.values(datos.series).flat().filter((serie) => !serie.enviada).length;
+}
+
+async function enviarSerieSesion(servicio, datos, clave, serie, reintento) {
+  const fila = {
+    usuario: datos.usuario, rutina: datos.rutina, fecha: datos.fecha, ejercicio: clave, numero_serie: serie.numero_serie,
+    series: 1, repeticiones: serie.repeticiones, peso_kg: serie.peso_kg, carga_indicada: serie.carga_indicada,
+  };
+  for (let intento = 0; intento < 20; intento += 1) {
+    const { error } = await servicio.from("registros_entrenamiento").insert(fila);
+    if (!error) break;
+    if (error.code !== "23505") throw error;
+    // El número ya existe: puede ser este mismo envío repetido o una serie anotada desde otro lugar.
+    const { data, error: errorLectura } = await servicio.from("registros_entrenamiento").select("repeticiones,peso_kg")
+      .eq("usuario", fila.usuario).eq("rutina", fila.rutina).eq("fecha", fila.fecha).eq("ejercicio", clave)
+      .eq("numero_serie", fila.numero_serie).maybeSingle();
+    if (errorLectura) throw errorLectura;
+    if (reintento && data && data.repeticiones === fila.repeticiones && Number(data.peso_kg) === fila.peso_kg) break;
+    fila.numero_serie += 1;
+    serie.numero_serie = fila.numero_serie;
+  }
+  serie.enviada = true;
+}
+
+// Envía lo pendiente en orden. Devuelve true cuando todo quedó en Supabase.
+async function enviarSesion(servicio, datos) {
+  try {
+    for (const [clave, series] of Object.entries(datos.series)) {
+      for (const serie of series) {
+        if (serie.enviada) continue;
+        const reintento = Boolean(serie.intentada);
+        serie.intentada = true;
+        guardarSesion(datos);
+        await enviarSerieSesion(servicio, datos, clave, serie, reintento);
+        guardarSesion(datos);
+      }
+    }
+    if (datos.cierre) {
+      const { error } = await servicio.from("sesiones_entrenamiento").insert({
+        usuario: datos.usuario, rutina: datos.rutina, fecha: datos.fecha, dia: datos.dia, ...datos.cierre,
+      });
+      if (error && error.code !== "23505") throw error;
+    }
+    return true;
+  } catch {
+    guardarSesion(datos);
+    return false;
+  }
+}
+
+async function sincronizarSesionAbierta() {
+  if (!sesionGuiada) return false;
+  const { datos, contexto } = sesionGuiada;
+  while (enviandoSesion) await enviandoSesion;
+  enviandoSesion = enviarSesion(contexto.servicio, datos);
+  const completo = await enviandoSesion;
+  enviandoSesion = undefined;
+  if (sesionGuiada?.datos === datos && !datos.cierre) {
+    const faltan = seriesPorEnviar(datos);
+    estadoSesion.textContent = faltan
+      ? `Sin conexión. ${faltan === 1 ? "1 serie quedó guardada" : `${faltan} series quedaron guardadas`} en este equipo y se enviará${faltan === 1 ? "" : "n"} después.`
+      : "";
+  }
+  return completo;
+}
+
+// Al volver a la página se envían los entrenamientos que quedaron pendientes.
+async function enviarSesionesPendientes(contexto) {
+  const inicio = `${prefijoSesion}${contexto.usuario}:${contexto.numero}:`;
+  const claves = Object.keys(localStorage).filter((clave) => clave.startsWith(inicio));
+  let enviadas = 0;
+  for (const clave of claves) {
+    const datos = leerSesionGuardada(clave);
+    if (!datos || sesionGuiada?.datos.fecha === datos.fecha && sesionGuiada?.datos.dia === datos.dia) continue;
+    if (!datos.cierre && datos.fecha === fechaHoySesion()) continue;
+    if (await enviarSesion(contexto.servicio, datos)) {
+      localStorage.removeItem(clave);
+      enviadas += 1;
+    }
+  }
+  return enviadas;
+}
+
+function prepararBotonSesion(contexto, dia, nombreDia, ejercicios) {
+  panelComenzarRutina.hidden = !contexto || !ejercicios.length;
+  if (panelComenzarRutina.hidden) return;
+  const guardada = leerSesionGuardada(claveSesion({ usuario: contexto.usuario, rutina: contexto.numero, fecha: fechaHoySesion(), dia }));
+  const continua = guardada && !guardada.cierre;
+  botonComenzarRutina.textContent = continua ? "Continuar rutina" : "Comenzar rutina";
+  avisoComenzarRutina.textContent = continua
+    ? "Tienes un entrenamiento abierto. Sigue donde lo dejaste."
+    : `Te guiamos serie por serie en tu rutina del ${nombreDia.toLowerCase()}. Se registra con la fecha de hoy.`;
+  botonComenzarRutina.onclick = () => abrirSesionGuiada(contexto, dia, nombreDia, ejercicios);
+}
+
+async function abrirSesionGuiada(contexto, dia, nombreDia, ejercicios) {
+  if (botonComenzarRutina.disabled) return;
+  botonComenzarRutina.disabled = true;
+  const fecha = fechaHoySesion();
+  const claves = clavesEjerciciosRutina(dia, ejercicios);
+  const base = { usuario: contexto.usuario, rutina: contexto.numero, fecha, dia };
+  try {
+    let datos = leerSesionGuardada(claveSesion(base));
+    if (datos?.cierre) {
+      if (!await enviarSesion(contexto.servicio, datos)) {
+        avisoComenzarRutina.textContent = "Tu entrenamiento anterior todavía no se envía. Revisa tu conexión y vuelve a intentarlo.";
+        return;
+      }
+      localStorage.removeItem(claveSesion(base));
+      datos = null;
+    }
+    const { data, error } = await contexto.servicio.from("registros_entrenamiento")
+      .select("ejercicio,fecha,numero_serie,repeticiones,peso_kg").eq("usuario", contexto.usuario).eq("rutina", contexto.numero)
+      .order("fecha", { ascending: false }).order("numero_serie").limit(300);
+    if (error && !datos) throw error;
+    const registros = data ?? [];
+    datos ??= { ...base, id: crypto.randomUUID(), inicio: Date.now(), actual: 0, series: {}, previas: {}, descanso: null };
+    for (const clave of claves) {
+      datos.series[clave] ??= [];
+      if (error) continue;
+      // Las series de hoy anotadas fuera del modo guiado también cuentan.
+      datos.previas[clave] = registros.filter((fila) => fila.ejercicio === clave && fila.fecha === fecha &&
+        !datos.series[clave].some((serie) => serie.numero_serie === fila.numero_serie)).map(({ numero_serie, repeticiones, peso_kg }) =>
+        ({ numero_serie, repeticiones, peso_kg: Number(peso_kg) }));
+    }
+    const ultimas = new Map();
+    for (const fila of registros) {
+      if (fila.fecha === fecha) continue;
+      const anterior = ultimas.get(fila.ejercicio);
+      if (!anterior || anterior.fecha === fila.fecha) ultimas.set(fila.ejercicio, fila);
+    }
+    datos.actual = Math.min(datos.actual, ejercicios.length - 1);
+    sesionGuiada = { contexto, datos, ejercicios, claves, nombreDia, ultimas };
+    if (seriesHechasSesion(datos.actual).length >= seriesPlanificadas(ejercicios[datos.actual])) datos.actual = siguienteEjercicioSesion() ?? datos.actual;
+    guardarSesion(datos);
+    tituloSesion.textContent = nombreDia;
+    formularioCierreSesion.reset();
+    estadoSesion.textContent = "";
+    pintarSesionGuiada();
+    dialogoSesion.showModal();
+    clearInterval(intervaloSesion);
+    intervaloSesion = setInterval(actualizarRelojSesion, 250);
+    mantenerPantallaSesion();
+    if (seriesPorEnviar(datos)) sincronizarSesionAbierta();
+  } catch {
+    avisoComenzarRutina.textContent = "No se pudo comenzar. Revisa tu conexión y vuelve a intentarlo.";
+  } finally {
+    botonComenzarRutina.disabled = false;
+  }
+}
+
+async function mantenerPantallaSesion() {
+  try {
+    bloqueoPantallaSesion = await navigator.wakeLock?.request("screen");
+  } catch {
+    // El entrenamiento funciona aunque la pantalla se apague.
+  }
+}
+
+function seriesPlanificadas(ejercicio) {
+  return Math.max(1, Number(ejercicio.series) || 1);
+}
+
+function seriesHechasSesion(indice) {
+  const { datos, claves } = sesionGuiada;
+  return [...(datos.previas[claves[indice]] ?? []), ...datos.series[claves[indice]]].sort((a, b) => a.numero_serie - b.numero_serie);
+}
+
+function ejercicioCompleto(indice) {
+  return seriesHechasSesion(indice).length >= seriesPlanificadas(sesionGuiada.ejercicios[indice]);
+}
+
+// Busca hacia adelante y luego vuelve a los que quedaron pendientes.
+function siguienteEjercicioSesion() {
+  const { datos, ejercicios } = sesionGuiada;
+  for (let paso = 1; paso <= ejercicios.length; paso += 1) {
+    const indice = (datos.actual + paso) % ejercicios.length;
+    if (!ejercicioCompleto(indice)) return indice;
+  }
+  return null;
+}
+
+function minutosYSegundos(segundos) {
+  const total = Math.max(0, Math.floor(segundos));
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
+}
+
+function descansoPlanificado(ejercicio) {
+  return (Number(ejercicio.descansoMinutos) || 0) * 60 + (Number(ejercicio.descansoSegundos) || 0);
+}
+
+function mostrarPasoSesion(paso) {
+  pasoSerieSesion.hidden = paso !== "serie";
+  pasoDescansoSesion.hidden = paso !== "descanso";
+  formularioCierreSesion.hidden = paso !== "cierre";
+  document.querySelector("#cambiar-ejercicio-sesion").hidden = paso === "cierre";
+  document.querySelector("#terminar-sesion").hidden = paso === "cierre";
+}
+
+function pintarSesionGuiada() {
+  const { datos, ejercicios, claves, ultimas } = sesionGuiada;
+  const ejercicio = ejercicios[datos.actual];
+  const hechas = seriesHechasSesion(datos.actual);
+  const planificadas = seriesPlanificadas(ejercicio);
+  const totalPlan = ejercicios.reduce((suma, item) => suma + seriesPlanificadas(item), 0);
+  const totalHechas = ejercicios.reduce((suma, item, indice) => suma + Math.min(seriesHechasSesion(indice).length, seriesPlanificadas(item)), 0);
+  avanceSesion.max = totalPlan;
+  avanceSesion.value = totalHechas;
+  document.querySelector("#texto-avance-sesion").textContent = `${totalHechas} de ${totalPlan} series`;
+
+  document.querySelector("#posicion-ejercicio-sesion").textContent = `Ejercicio ${datos.actual + 1} de ${ejercicios.length}`;
+  document.querySelector("#nombre-ejercicio-sesion").textContent = ejercicio.nombre;
+  document.querySelector("#numero-serie-sesion").textContent = hechas.length < planificadas
+    ? `Serie ${hechas.length + 1} de ${planificadas}` : `Serie extra (${hechas.length + 1})`;
+  const objetivo = [ejercicio.repeticiones && `${ejercicio.repeticiones} repeticiones`, ejercicio.peso && `carga ${ejercicio.peso.toLowerCase()}`].filter(Boolean).join(", ");
+  document.querySelector("#objetivo-serie-sesion").textContent = objetivo ? `Objetivo: ${objetivo}` : "";
+  const ultima = ultimas.get(claves[datos.actual]);
+  document.querySelector("#ultima-vez-sesion").textContent = ultima
+    ? `La última vez: ${ultima.repeticiones} repeticiones con ${numeroSesion(ultima.peso_kg)} kg` : "";
+  const indicaciones = document.querySelector("#indicaciones-sesion");
+  indicaciones.replaceChildren(...[ejercicio.indicacion, ejercicio.notas].filter(Boolean).map((texto) => textoRutina("p", texto)));
+  indicaciones.closest("details").hidden = !indicaciones.childElementCount;
+
+  const referencia = hechas.at(-1) ?? ultima;
+  formularioSerieSesion.elements.repeticiones.value = hechas.at(-1)?.repeticiones ?? ejercicio.repeticiones ?? ultima?.repeticiones ?? "";
+  formularioSerieSesion.elements.peso.value = referencia ? Number(referencia.peso_kg) : /peso corporal/i.test(ejercicio.equipo ?? "") ? 0 : "";
+  document.querySelector("#series-hechas-sesion").replaceChildren(...hechas.map((serie, indice) =>
+    textoRutina("li", `Serie ${indice + 1}: ${serie.repeticiones} × ${numeroSesion(serie.peso_kg)} kg`)));
+  pintarListaEjerciciosSesion();
+  mostrarPasoSesion(datos.descanso ? "descanso" : "serie");
+  if (datos.descanso) pintarDescansoSesion();
+  actualizarRelojSesion();
+}
+
+function numeroSesion(valor) {
+  return new Intl.NumberFormat("es-CL", { maximumFractionDigits: 2 }).format(valor);
+}
+
+function pintarListaEjerciciosSesion() {
+  const { datos, ejercicios } = sesionGuiada;
+  listaEjerciciosSesion.replaceChildren(...ejercicios.map((ejercicio, indice) => {
+    const fila = document.createElement("li");
+    const boton = document.createElement("button");
+    boton.type = "button";
+    boton.className = "opcion-ejercicio-sesion";
+    if (indice === datos.actual) boton.setAttribute("aria-current", "step");
+    boton.append(textoRutina("span", ejercicio.nombre),
+      textoRutina("small", ejercicioCompleto(indice) ? "Completo" : `${seriesHechasSesion(indice).length} de ${seriesPlanificadas(ejercicio)}`));
+    boton.addEventListener("click", () => irAEjercicioSesion(indice));
+    fila.append(boton);
+    return fila;
+  }));
+}
+
+function irAEjercicioSesion(indice) {
+  sesionGuiada.datos.actual = indice;
+  sesionGuiada.datos.descanso = null;
+  guardarSesion(sesionGuiada.datos);
+  document.querySelector("#cambiar-ejercicio-sesion").open = false;
+  pintarSesionGuiada();
+  document.querySelector("#nombre-ejercicio-sesion").focus();
+}
+
+function pintarDescansoSesion() {
+  const { datos, ejercicios } = sesionGuiada;
+  const siguiente = ejercicios[datos.descanso.siguiente];
+  const hechas = seriesHechasSesion(datos.descanso.siguiente).length;
+  document.querySelector("#sigue-sesion").textContent =
+    `Sigue: ${siguiente.nombre}, serie ${hechas + 1} de ${Math.max(hechas + 1, seriesPlanificadas(siguiente))}`;
+  document.querySelector("#sumar-descanso").hidden = !datos.descanso.hasta;
+}
+
+function actualizarRelojSesion() {
+  if (!sesionGuiada) return;
+  const { datos } = sesionGuiada;
+  if (!datos.cierre) relojSesion.textContent = minutosYSegundos((Date.now() - datos.inicio) / 1000);
+  if (!datos.descanso) return;
+  const { hasta, desde } = datos.descanso;
+  const reloj = document.querySelector("#reloj-descanso");
+  const mensaje = document.querySelector("#mensaje-descanso");
+  if (!hasta) {
+    reloj.textContent = minutosYSegundos((Date.now() - desde) / 1000);
+    mensaje.textContent = "Descansa lo que necesites";
+    return;
+  }
+  const falta = Math.ceil((hasta - Date.now()) / 1000);
+  reloj.textContent = minutosYSegundos(falta);
+  pasoDescansoSesion.classList.toggle("descanso-listo", falta <= 0);
+  const texto = falta > 0 ? "Descanso" : "¡Listo! Vamos con la siguiente";
+  if (mensaje.textContent !== texto) mensaje.textContent = texto;
+  if (falta <= 0 && !datos.descanso.avisado) {
+    datos.descanso.avisado = true;
+    guardarSesion(datos);
+    navigator.vibrate?.([200, 100, 200]);
+  }
+}
+
+formularioSerieSesion.addEventListener("submit", (evento) => {
+  evento.preventDefault();
+  if (!formularioSerieSesion.reportValidity()) return;
+  const { datos, ejercicios, claves } = sesionGuiada;
+  const ejercicio = ejercicios[datos.actual];
+  const clave = claves[datos.actual];
+  const { repeticiones, peso } = formularioSerieSesion.elements;
+  datos.series[clave].push({
+    numero_serie: (seriesHechasSesion(datos.actual).at(-1)?.numero_serie ?? 0) + 1,
+    repeticiones: repeticiones.valueAsNumber, peso_kg: peso.valueAsNumber,
+    carga_indicada: nivelesCargaRutina.includes(ejercicio.peso) ? ejercicio.peso : null, enviada: false,
+  });
+  const siguiente = ejercicioCompleto(datos.actual) ? siguienteEjercicioSesion() : datos.actual;
+  const segundos = descansoPlanificado(ejercicio);
+  datos.descanso = siguiente === null ? null : { siguiente, desde: Date.now(), hasta: segundos ? Date.now() + segundos * 1000 : null };
+  guardarSesion(datos);
+  sincronizarSesionAbierta();
+  if (siguiente === null) {
+    pintarSesionGuiada();
+    abrirCierreSesion("¡Completaste todas las series!");
+    return;
+  }
+  pintarSesionGuiada();
+  document.querySelector("#seguir-sesion").focus();
+});
+
+document.querySelector("#seguir-sesion").addEventListener("click", () => irAEjercicioSesion(sesionGuiada.datos.descanso.siguiente));
+document.querySelector("#sumar-descanso").addEventListener("click", () => {
+  const { datos } = sesionGuiada;
+  datos.descanso.hasta = Math.max(Date.now(), datos.descanso.hasta) + 15_000;
+  datos.descanso.avisado = false;
+  guardarSesion(datos);
+  actualizarRelojSesion();
+});
+for (const boton of formularioSerieSesion.querySelectorAll("[data-ajuste]")) {
+  boton.addEventListener("click", () => {
+    const campo = formularioSerieSesion.elements[boton.dataset.campo];
+    const minimo = Number(campo.min);
+    campo.value = Math.max(minimo, Math.round(((campo.valueAsNumber || 0) + Number(boton.dataset.ajuste)) * 100) / 100);
+  });
+}
+
+function abrirCierreSesion(mensaje) {
+  const { datos } = sesionGuiada;
+  if (!Object.values(datos.series).some((series) => series.length) && !Object.values(datos.previas).some((series) => series.length)) {
+    estadoSesion.textContent = "Registra al menos una serie antes de terminar.";
+    return;
+  }
+  document.querySelector("#mensaje-cierre-sesion").textContent = mensaje;
+  formularioCierreSesion.elements.duracion.value = Math.min(600, Math.max(1, Math.round((Date.now() - datos.inicio) / 60_000)));
+  mostrarPasoSesion("cierre");
+  document.querySelector("#titulo-cierre-sesion").focus();
+}
+
+document.querySelector("#terminar-sesion").addEventListener("click", () => {
+  const { ejercicios } = sesionGuiada;
+  const faltan = ejercicios.filter((_, indice) => !ejercicioCompleto(indice)).length;
+  abrirCierreSesion(faltan ? `Te ${faltan === 1 ? "falta 1 ejercicio" : `faltan ${faltan} ejercicios`} por completar. Puedes terminar igual.` : "¡Completaste todas las series!");
+});
+document.querySelector("#volver-sesion").addEventListener("click", pintarSesionGuiada);
+
+formularioCierreSesion.addEventListener("submit", async (evento) => {
+  evento.preventDefault();
+  const { datos } = sesionGuiada;
+  const { esfuerzo, duracion, nota } = formularioCierreSesion.elements;
+  const guardar = formularioCierreSesion.querySelector('[type="submit"]');
+  if (guardar.disabled) return;
+  guardar.disabled = true;
+  estadoSesion.textContent = "Guardando entrenamiento…";
+  while (enviandoSesion) await enviandoSesion;
+  datos.cierre = {
+    id: datos.id, inicio: new Date(datos.inicio).toISOString(), duracion_min: duracion.valueAsNumber,
+    esfuerzo: Number(esfuerzo.value), nota: nota.value.trim() || null,
+  };
+  datos.descanso = null;
+  guardarSesion(datos);
+  const completo = await sincronizarSesionAbierta();
+  if (completo) localStorage.removeItem(claveSesion(datos));
+  guardar.disabled = false;
+  sesionGuiada = undefined;
+  dialogoSesion.close();
+  await refrescarDiaRutina();
+  avisoComenzarRutina.textContent = completo
+    ? "¡Entrenamiento guardado! Marianita ya puede verlo."
+    : "Entrenamiento guardado en este equipo. Se enviará cuando vuelvas a abrir tu rutina con conexión.";
+  avisoComenzarRutina.focus();
+});
+
+document.querySelector("#salir-sesion").addEventListener("click", () => dialogoSesion.close());
+dialogoSesion.addEventListener("close", () => {
+  clearInterval(intervaloSesion);
+  bloqueoPantallaSesion?.release().catch(() => {});
+  bloqueoPantallaSesion = undefined;
+  if (!sesionGuiada) return;
+  // Salir no termina el entrenamiento: queda abierto para continuar hoy.
+  if (!Object.values(sesionGuiada.datos.series).some((series) => series.length)) localStorage.removeItem(claveSesion(sesionGuiada.datos));
+  sesionGuiada = undefined;
+  refrescarDiaRutina();
+});
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && dialogoSesion.open) mantenerPantallaSesion();
+});
+window.addEventListener("online", () => {
+  if (sesionGuiada) sincronizarSesionAbierta();
+});

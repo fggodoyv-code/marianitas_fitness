@@ -12,6 +12,7 @@ const selectorDiasDeportista = document.querySelector("#dias-deportista");
 let rutinaDeportista;
 let servicioRutinaDeportista;
 let contextoEntrenamiento;
+let diaMostradoRutina;
 
 function textoRutina(etiqueta, texto, clase) {
   const nodo = document.createElement(etiqueta);
@@ -122,7 +123,9 @@ function mostrarDiaDeportista(clave, nombre, fechaRegistro = fechaRecienteDeEntr
   for (const medio of listaRutinaDeportista.querySelectorAll('img[src^="blob:"], video[src^="blob:"]')) {
     URL.revokeObjectURL(medio.src);
   }
+  diaMostradoRutina = [clave, nombre, fechaRegistro];
   const ejercicios = rutinaDeportista[clave] ?? [];
+  prepararBotonSesion(contextoEntrenamiento, clave, nombre, ejercicios);
   document.querySelector("#titulo-dia-deportista").textContent = nombre;
   document.querySelector("#cantidad-ejercicios-dia").textContent = `${ejercicios.length} ${ejercicios.length === 1 ? "ejercicio" : "ejercicios"}`;
   document.querySelector("#dia-deportista-vacio").hidden = ejercicios.length > 0;
@@ -131,6 +134,12 @@ function mostrarDiaDeportista(clave, nombre, fechaRegistro = fechaRecienteDeEntr
   if (contextoEntrenamiento) {
     cargarRegistroDelDia(contextoEntrenamiento, clave, ejercicios, tarjetas.map(({ contenido }) => contenido), fechaRegistro);
   }
+}
+
+// Después de entrenar se muestran los registros de hoy.
+async function refrescarDiaRutina() {
+  const [clave, nombre] = diaMostradoRutina;
+  mostrarDiaDeportista(clave, nombre, fechaHoySesion());
 }
 
 fechaEntrenamiento.addEventListener("change", () => {
@@ -209,6 +218,9 @@ async function abrirRutinaEnLinea(numero) {
     contextoEntrenamiento = { servicio: servicioRutinaDeportista, numero, usuario: sesion.data.session.user.id };
     document.querySelector("#controles-registro-entrenamiento").hidden = false;
     pintarRutinaDeportista(resultado.data.semana);
+    enviarSesionesPendientes(contextoEntrenamiento).then((enviadas) => {
+      if (enviadas) refrescarDiaRutina();
+    });
   }
 
   salir.addEventListener("click", async () => {

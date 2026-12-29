@@ -7,14 +7,15 @@
   <title>Tu rutina semanal | Marianitas Fitness</title>
   <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg?v=logo-1">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700&amp;family=Oswald:wght@400;500;600;700&amp;display=swap">
-  <link rel="stylesheet" href="assets/css/estilos.css?v=panel-1">
+  <link rel="stylesheet" href="assets/css/estilos.css?v=guiada-1">
   <script src="app/comun/registro-clientes.js?v=respaldo-1" defer></script>
   <script src="app/comun/datos-rutina.js?v=curva-1" defer></script>
   <script src="app/comun/archivos-ejercicios.js?v=respaldo-1" defer></script>
   <script src="app/comun/enlace-material.js" defer></script>
   <script src="app/integraciones/supabase.js?v=google-1" defer></script>
   <script src="app/cliente/registro-entrenamiento.js?v=curva-1" defer></script>
-  <script src="app/cliente/vista-rutina.js?v=respaldo-1" defer></script>
+  <script src="app/cliente/sesion-guiada.js?v=guiada-1" defer></script>
+  <script src="app/cliente/vista-rutina.js?v=guiada-1" defer></script>
 </head>
 <body class="pagina-cliente">
   <header class="barra contenedor">
@@ -48,16 +49,89 @@
         <p id="cantidad-ejercicios-dia" role="status"></p>
       </div>
       <p id="dia-deportista-vacio" class="panel" hidden>Este día no tiene ejercicios programados.</p>
+      <div id="panel-comenzar-rutina" class="panel-comenzar" hidden>
+        <p id="aviso-comenzar-rutina" role="status" tabindex="-1"></p>
+        <button id="comenzar-rutina" class="accion" type="button">Comenzar rutina</button>
+      </div>
       <div id="controles-registro-entrenamiento" class="formulario-gestion panel controles-rutina-cliente" hidden>
         <label class="campo-mensaje" for="fecha-registro-entrenamiento">Fecha del entrenamiento
           <input id="fecha-registro-entrenamiento" type="date">
         </label>
-        <p>Anota las repeticiones y el peso de cada serie y pulsa Guardar serie.</p>
+        <p>También puedes anotar o corregir tus series a mano en cada ejercicio.</p>
         <p id="estado-registro-entrenamiento" role="status"></p>
       </div>
       <ol id="lista-rutina-deportista" class="lista-rutina-deportista"></ol>
     </section>
   </main>
+  <dialog id="sesion-guiada" class="sesion-guiada" aria-labelledby="titulo-sesion-guiada">
+    <header class="cabecera-sesion">
+      <div>
+        <h2 id="titulo-sesion-guiada"></h2>
+        <p>Tiempo <span id="reloj-sesion">0:00</span></p>
+      </div>
+      <button id="salir-sesion" class="sesion" type="button">Salir</button>
+    </header>
+    <div class="avance-sesion">
+      <progress id="avance-sesion" aria-labelledby="texto-avance-sesion"></progress>
+      <p id="texto-avance-sesion"></p>
+    </div>
+    <section id="paso-serie-sesion">
+      <p id="posicion-ejercicio-sesion" class="dato-sesion"></p>
+      <h3 id="nombre-ejercicio-sesion" tabindex="-1"></h3>
+      <p id="numero-serie-sesion" class="serie-sesion"></p>
+      <p id="objetivo-serie-sesion"></p>
+      <p id="ultima-vez-sesion" class="dato-sesion"></p>
+      <details class="indicaciones-sesion"><summary>Cómo hacerlo</summary><div id="indicaciones-sesion"></div></details>
+      <form id="formulario-serie-sesion">
+        <div class="campos-serie">
+          <div class="campo-serie">
+            <label for="repeticiones-sesion">Repeticiones</label>
+            <div>
+              <button type="button" data-campo="repeticiones" data-ajuste="-1" aria-label="Una repetición menos">−</button>
+              <input id="repeticiones-sesion" name="repeticiones" type="number" inputmode="numeric" min="1" max="1000" step="1" required>
+              <button type="button" data-campo="repeticiones" data-ajuste="1" aria-label="Una repetición más">+</button>
+            </div>
+          </div>
+          <div class="campo-serie">
+            <label for="peso-sesion">Peso (kg)</label>
+            <div>
+              <button type="button" data-campo="peso" data-ajuste="-0.5" aria-label="Medio kilo menos">−</button>
+              <input id="peso-sesion" name="peso" type="number" inputmode="decimal" min="0" max="9999" step="0.01" required>
+              <button type="button" data-campo="peso" data-ajuste="0.5" aria-label="Medio kilo más">+</button>
+            </div>
+          </div>
+        </div>
+        <button class="accion boton-sesion" type="submit">Serie lista</button>
+      </form>
+      <ol id="series-hechas-sesion" class="series-hechas-sesion" aria-label="Series hechas"></ol>
+    </section>
+    <section id="paso-descanso-sesion" class="descanso-sesion" hidden>
+      <p id="mensaje-descanso" role="status"></p>
+      <p id="reloj-descanso" class="reloj-descanso"></p>
+      <p id="sigue-sesion"></p>
+      <button id="seguir-sesion" class="accion boton-sesion" type="button">Siguiente serie</button>
+      <button id="sumar-descanso" class="sesion" type="button">15 segundos más</button>
+    </section>
+    <form id="formulario-cierre-sesion" class="cierre-sesion" hidden>
+      <h3 id="titulo-cierre-sesion" tabindex="-1">Termina tu entrenamiento</h3>
+      <p id="mensaje-cierre-sesion"></p>
+      <fieldset>
+        <legend>¿Qué tan duro fue en total?</legend>
+        <div class="escala-esfuerzo"><label><input type="radio" name="esfuerzo" value="1" required><span>1</span></label><label><input type="radio" name="esfuerzo" value="2" required><span>2</span></label><label><input type="radio" name="esfuerzo" value="3" required><span>3</span></label><label><input type="radio" name="esfuerzo" value="4" required><span>4</span></label><label><input type="radio" name="esfuerzo" value="5" required><span>5</span></label><label><input type="radio" name="esfuerzo" value="6" required><span>6</span></label><label><input type="radio" name="esfuerzo" value="7" required><span>7</span></label><label><input type="radio" name="esfuerzo" value="8" required><span>8</span></label><label><input type="radio" name="esfuerzo" value="9" required><span>9</span></label><label><input type="radio" name="esfuerzo" value="10" required><span>10</span></label></div>
+        <p class="extremos-esfuerzo"><span>1, muy suave</span><span>5, moderado</span><span>10, máximo</span></p>
+      </fieldset>
+      <label class="campo-mensaje">Duración en minutos <input name="duracion" type="number" inputmode="numeric" min="1" max="600" step="1" required></label>
+      <label class="campo-mensaje">¿Algo que contarle a Marianita? (opcional) <textarea name="nota" rows="2" maxlength="500" placeholder="Por ejemplo, una molestia o un ejercicio difícil"></textarea></label>
+      <button class="accion boton-sesion" type="submit">Guardar entrenamiento</button>
+      <button id="volver-sesion" class="sesion" type="button">Volver a las series</button>
+    </form>
+    <p id="estado-sesion-guiada" class="estado-sesion" role="status"></p>
+    <details id="cambiar-ejercicio-sesion" class="cambiar-ejercicio">
+      <summary>Cambiar de ejercicio</summary>
+      <ol id="lista-ejercicios-sesion"></ol>
+    </details>
+    <button id="terminar-sesion" class="enlace-ficha" type="button">Terminar entrenamiento</button>
+  </dialog>
   <dialog id="confirmar-borrado-serie" class="dialogo-ficha" aria-labelledby="titulo-borrado-serie" aria-describedby="detalle-borrado-serie">
     <h2 id="titulo-borrado-serie">¿Borrar esta serie?</h2>
     <p id="detalle-borrado-serie"></p>
