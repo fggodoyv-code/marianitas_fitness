@@ -173,6 +173,22 @@ function analizarEjercicios(registros) {
   }).sort((a, b) => b.sesiones.length - a.sesiones.length || a.nombre.localeCompare(b.nombre, "es"));
 }
 
+// Carga de una sesión: esfuerzo del 1 al 10 por minutos (método sRPE).
+function cargaSesion({ esfuerzo, duracion_min }) {
+  return esfuerzo * duracion_min;
+}
+
+function agregarCargaSemanal(semanas, sesiones) {
+  return semanas.map((semana) => {
+    const fin = moverFecha(semana.inicio, 6);
+    const propias = sesiones.filter(({ fecha }) => fecha >= semana.inicio && fecha <= fin);
+    return {
+      ...semana, cerradas: propias.length, carga: propias.reduce((suma, sesion) => suma + cargaSesion(sesion), 0),
+      esfuerzo: propias.length ? promedio(propias.map(({ esfuerzo }) => esfuerzo)) : null,
+    };
+  });
+}
+
 function seriesPorZona(registros, zonasDeEjercicio) {
   const zonas = new Map(Object.keys(gruposZonas).map((zona) => [zona, 0]));
   let sinZona = 0;

@@ -1077,3 +1077,69 @@ dialog::backdrop { background: #30122188; }
   .pie-editor .acciones-dialogo { flex-wrap: nowrap; gap: .5rem; }
   .pie-editor button { padding-inline: .9rem; font-size: .9rem; }
 }
+
+/* Comenzar rutina: sesión guiada pensada para usarla en el celular mientras se entrena. */
+.panel-comenzar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1.5rem; margin-bottom: .85rem; padding: 1rem 1.15rem; border-radius: 1.25rem; background: radial-gradient(ellipse at 100% 0%, #964166, transparent 65%), #361528; color: #fff6fa; }
+.panel-comenzar p { flex: 1 1 15rem; margin: 0; line-height: 1.5; }
+.panel-comenzar p:focus { outline: none; }
+.panel-comenzar .accion { background: #ffbad7; color: #361528; }
+.panel-comenzar .accion:hover { background: #ffd7e8; }
+.sesion-guiada { width: min(30rem, 100%); max-width: none; max-height: 100dvh; padding: 1.1rem 1.25rem 1.5rem; font-family: "Nunito Sans", system-ui, sans-serif; }
+.cabecera-sesion { display: flex; align-items: start; justify-content: space-between; gap: 1rem; }
+.cabecera-sesion h2, .sesion-guiada h3 { margin: 0; font-family: Oswald, "Arial Narrow", sans-serif; }
+.cabecera-sesion h2 { font-size: 1.35rem; }
+.cabecera-sesion p { margin: .1rem 0 0; color: var(--texto-suave); font-variant-numeric: tabular-nums; }
+.avance-sesion { margin: .85rem 0 1.25rem; }
+.avance-sesion progress { display: block; width: 100%; height: .55rem; border: 0; border-radius: 1rem; background: #f8dfea; overflow: hidden; appearance: none; }
+.avance-sesion progress::-webkit-progress-bar { background: #f8dfea; }
+.avance-sesion progress::-webkit-progress-value { border-radius: 1rem; background: var(--rosa); }
+.avance-sesion progress::-moz-progress-bar { border-radius: 1rem; background: var(--rosa); }
+.avance-sesion p { margin: .35rem 0 0; color: var(--texto-suave); font-size: .9rem; }
+.sesion-guiada section > p { margin: .25rem 0; }
+.sesion-guiada h3 { font-size: 1.85rem; line-height: 1.15; overflow-wrap: anywhere; }
+.sesion-guiada h3:focus { outline: none; }
+.dato-sesion { color: var(--texto-suave); }
+.sesion-guiada .serie-sesion { margin-top: .5rem; color: var(--rosa); font-size: 1.25rem; font-weight: 700; }
+.indicaciones-sesion { margin-top: .5rem; }
+.sesion-guiada summary { min-height: 44px; padding-block: .6rem; color: var(--rosa); font-weight: 600; cursor: pointer; }
+.indicaciones-sesion p { margin: 0 0 .5rem; }
+.campos-serie { display: grid; grid-template-columns: 1fr 1fr; gap: .85rem; margin: .75rem 0 1rem; }
+.campo-serie label { display: block; margin-bottom: .3rem; }
+.campo-serie > div { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; border: 1px solid #b7849b; border-radius: .85rem; overflow: hidden; }
+.campo-serie input { width: 100%; min-width: 0; min-height: 60px; padding: 0; border: 0; color: inherit; font: 600 1.6rem/1 Oswald, "Arial Narrow", sans-serif !important; text-align: center; appearance: textfield; }
+.campo-serie input::-webkit-inner-spin-button { display: none; }
+.campo-serie button { padding: 0; border: 0; background: #fce4ef; color: var(--rosa); font-size: 1.4rem; }
+.campo-serie :focus-visible { outline-offset: -3px; }
+.boton-sesion { justify-content: center; width: 100%; min-height: 60px; font-size: 1.2rem; }
+.series-hechas-sesion { display: flex; flex-wrap: wrap; gap: .4rem; margin: 1rem 0 0; padding: 0; list-style: none; }
+.series-hechas-sesion li { padding: .25rem .7rem; border-radius: 1rem; background: #fce4ef; font-size: .9rem; }
+.descanso-sesion { display: grid; justify-items: center; gap: .5rem; padding: 1.25rem; border-radius: 1.25rem; background: #fff0f6; text-align: center; }
+.descanso-sesion.descanso-listo { background: #ffd7e8; }
+#mensaje-descanso { font-size: 1.1rem; font-weight: 600; }
+.sesion-guiada .reloj-descanso { margin: 0; font: 600 5rem/1.05 Oswald, "Arial Narrow", sans-serif !important; font-variant-numeric: tabular-nums; }
+.cierre-sesion { display: grid; gap: 1rem; }
+.cierre-sesion > p { margin: 0; }
+.cierre-sesion fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.cierre-sesion legend { margin-bottom: .5rem; font-weight: 700; }
+.cierre-sesion :is(input[type="number"], textarea) { width: 100%; padding: .65rem .8rem; border: 1px solid #b7849b; border-radius: .65rem; color: inherit; }
+.escala-esfuerzo { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .4rem; }
+.escala-esfuerzo label { position: relative; cursor: pointer; }
+.escala-esfuerzo input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.escala-esfuerzo span { display: grid; place-items: center; min-height: 50px; border: 1px solid #d385a7; border-radius: .75rem; color: var(--rosa); font-size: 1.15rem; font-weight: 700; }
+.escala-esfuerzo input:checked + span { background: var(--rosa); color: #fff; }
+.escala-esfuerzo input:focus-visible + span { outline: 3px solid var(--rosa); outline-offset: 2px; }
+.extremos-esfuerzo { display: flex; justify-content: space-between; margin: .4rem 0 0; color: var(--texto-suave); font-size: .85rem; }
+.sesion-guiada .sesion { justify-content: center; }
+.estado-sesion { margin: .85rem 0 0; }
+.estado-sesion:empty { display: none; }
+.cambiar-ejercicio { margin-top: 1rem; border-top: 1px solid #f4d1e0; }
+.cambiar-ejercicio ol { display: grid; gap: .35rem; margin: 0 0 .5rem; padding: 0; list-style: none; }
+.opcion-ejercicio-sesion { display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: 100%; padding: .5rem .85rem; border: 1px solid #f1d8e4; border-radius: .75rem; background: #fff; color: inherit; font: 500 1rem/1.3 "Nunito Sans", system-ui, sans-serif; letter-spacing: 0; text-align: start; text-transform: none; }
+.opcion-ejercicio-sesion[aria-current] { border-color: var(--rosa); background: #fff0f6; }
+.opcion-ejercicio-sesion small { flex: none; color: var(--texto-suave); }
+.lista-sesiones { display: grid; margin: .75rem 0 0; padding: 0; list-style: none; }
+.lista-sesiones li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .1rem 1.5rem; padding-block: .65rem; border-top: 1px solid #f4d1e0; }
+.lista-sesiones p { flex-basis: 100%; margin: .15rem 0 0; color: var(--texto-suave); overflow-wrap: anywhere; }
+@media (max-width: 36rem) {
+  .sesion-guiada { width: 100%; height: 100dvh; margin: 0; border: 0; border-radius: 0; }
+}

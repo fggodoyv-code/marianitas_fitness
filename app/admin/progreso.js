@@ -16,6 +16,11 @@ const metricasSemana = {
   sesiones: { texto: ({ sesiones, planificadas }) => planificadas ? `${sesiones} de ${planificadas} sesiones planificadas` : `${sesiones} ${sesiones === 1 ? "sesión" : "sesiones"}` },
   volumen: { texto: ({ volumen }) => `${numeroProgreso.format(Math.round(volumen))} kg × rep` },
   series: { texto: ({ series }) => `${series} series` },
+  carga: {
+    texto: ({ carga, cerradas, esfuerzo }) => cerradas
+      ? `carga ${numeroProgreso.format(carga)}, esfuerzo medio ${numeroProgreso.format(Math.round(esfuerzo * 10) / 10)} en ${cerradas} ${cerradas === 1 ? "sesión" : "sesiones"}`
+      : "sin esfuerzo registrado",
+  },
 };
 let clientesProgreso = new Map();
 let registrosHistorialProgreso = [];
@@ -174,11 +179,16 @@ function pintarSemanasProgreso(semanas) {
     mostrarDatoAlPasar(columna, lectura, detalle);
     grafico.append(columna);
   });
-  const tope = textoProgreso("p", `Máximo del gráfico: ${numeroProgreso.format(Math.round(maximo))}${metricaSemana === "volumen" ? " kg × rep" : ` ${metricaSemana}`}`);
+  const tope = textoProgreso("p", `Máximo del gráfico: ${numeroProgreso.format(Math.round(maximo))}${metricaSemana === "volumen" ? " kg × rep" : metricaSemana === "carga" ? " de carga" : ` ${metricaSemana}`}`);
   tope.className = "nota-grafico";
   zona.replaceChildren(lectura, grafico);
   if (conPlan) zona.append(leyendaProgreso([["marca-hecha", "Hechas"], ["marca-plan", "Planificadas"]]));
   zona.append(tope);
+  if (metricaSemana === "carga") {
+    const nota = textoProgreso("p", "Carga: esfuerzo del 1 al 10 multiplicado por los minutos de cada sesión cerrada con Comenzar rutina.");
+    nota.className = "nota-grafico";
+    zona.append(nota);
+  }
 }
 
 function leyendaProgreso(marcas) {
@@ -217,6 +227,24 @@ function pintarZonasProgreso({ zonas, sinZona }) {
   const nota = textoProgreso("p", `Un ejercicio puede sumar en más de una zona.${sinZona ? ` ${sinZona} series son de ejercicios sin zona en tu catálogo.` : ""}`);
   nota.className = "nota-grafico";
   contenedor.replaceChildren(lista, nota);
+}
+
+function pintarSesionesProgreso(sesiones) {
+  const contenedor = document.querySelector("#sesiones-progreso");
+  if (!sesiones.length) {
+    contenedor.replaceChildren(textoProgreso("p", "Aparecerán cuando termine un entrenamiento con Comenzar rutina."));
+    return;
+  }
+  const lista = document.createElement("ul");
+  lista.className = "lista-sesiones";
+  for (const sesion of [...sesiones].sort((a, b) => b.fecha.localeCompare(a.fecha) || b.inicio.localeCompare(a.inicio)).slice(0, 8)) {
+    const fila = document.createElement("li");
+    fila.append(textoProgreso("strong", fechaInicioRutina(sesion.fecha)),
+      textoProgreso("span", `Esfuerzo ${sesion.esfuerzo} de 10, ${sesion.duracion_min} min, carga ${numeroProgreso.format(cargaSesion(sesion))}`));
+    if (sesion.nota) fila.append(textoProgreso("p", `«${sesion.nota}»`));
+    lista.append(fila);
+  }
+  contenedor.replaceChildren(lista);
 }
 
 function pintarCalendarioProgreso(registros, planificadas, semanas) {
@@ -490,13 +518,15 @@ function pintarProgreso() {
     ejercicios.map(({ nombre }) => [nombre, nombre]).sort((a, b) => a[0].localeCompare(b[0], "es")), true);
   const elegido = ejercicios.find(({ nombre }) => nombre === ejercicioProgreso.value);
   const registros = elegido ? delPeriodo.filter(({ nombreEjercicio }) => nombreEjercicio === elegido.nombre) : delPeriodo;
-  const semanas = semanasProgreso(delPeriodo, planificadas, hoyProgreso, cantidad);
+  const sesiones = cliente.sesiones.filter((sesion) => sesion.fecha >= desde && (!numero || String(sesion.rutina) === numero));
+  const semanas = agregarCargaSemanal(semanasProgreso(delPeriodo, planificadas, hoyProgreso, cantidad), sesiones);
   const zonas = seriesPorZona(delPeriodo, zonasDelCatalogo);
   pintarIndicadoresProgreso(cliente, ejercicios);
   pintarLecturaProgreso(cliente, ejercicios, zonas.zonas);
   pintarDetalleEjercicio(elegido, registros);
   pintarSemanasProgreso(semanas);
   pintarZonasProgreso(zonas);
+  pintarSesionesProgreso(sesiones);
   pintarCalendarioProgreso(delPeriodo, planificadas, semanas);
   pintarEjerciciosProgreso(ejercicios);
   registrosHistorialProgreso = registros;
@@ -511,16 +541,22 @@ async function cargarProgreso() {
   estadoProgreso.textContent = "Cargando entrenamientos…";
   try {
     const servicio = await obtenerSupabaseRutinas("administrador");
-    const [rutinas, registros] = await Promise.all([
+    const [rutinas, registros, sesiones] = await Promise.all([
       leerPaginasProgreso(() => servicio.from("rutinas_publicadas").select("numero,correo,nombre,semana").order("numero")),
       leerPaginasProgreso(() => servicio.from("registros_entrenamiento").select("rutina,fecha,ejercicio,numero_serie,series,repeticiones,peso_kg,carga_indicada")
         .order("usuario").order("rutina").order("fecha").order("ejercicio").order("numero_serie")),
+      // Sin la tabla de sesiones, el resto del análisis sigue disponible.
+      leerPaginasProgreso(() => servicio.from("sesiones_entrenamiento").select("id,rutina,fecha,inicio,duracion_min,esfuerzo,nota").order("fecha").order("id"))
+        .catch((error) => {
+          if (["PGRST205", "42P01"].includes(error?.code)) return [];
+          throw error;
+        }),
     ]);
     clientesProgreso = new Map();
     const porRutina = new Map();
     for (const { numero, correo, nombre, semana } of rutinas) {
       if (!clientesProgreso.has(correo)) {
-        clientesProgreso.set(correo, { nombre: nombre?.trim() || "Cliente sin nombre", rutinas: [], registros: [] });
+        clientesProgreso.set(correo, { nombre: nombre?.trim() || "Cliente sin nombre", rutinas: [], registros: [], sesiones: [] });
       }
       const cliente = clientesProgreso.get(correo);
       const nombreRutina = semana?._plan?.titulo || `Rutina ${numero}`;
@@ -550,6 +586,7 @@ async function cargarProgreso() {
       const nombreEjercicio = nombre ? equipo && !repetido ? `${nombre} (${equipo.toLowerCase()})` : nombre : `Ejercicio sin nombre (${registro.ejercicio})`;
       plan.cliente.registros.push({ ...registro, nombreEjercicio, nombreBase: nombre, nombreRutina: plan.nombreRutina, cargaIndicada: ejercicio?.peso });
     }
+    for (const sesion of sesiones) porRutina.get(sesion.rutina)?.cliente.sesiones.push(sesion);
     hoyProgreso = fechaActualEnChile().toISOString().slice(0, 10);
     for (const cliente of clientesProgreso.values()) cliente.analisis = analizarCliente(cliente, hoyProgreso);
     const anterior = clienteProgreso.value;

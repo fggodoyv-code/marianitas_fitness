@@ -7,7 +7,7 @@
   <title>Administración | Marianitas Fitness</title>
   <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg?v=logo-1">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700&amp;family=Oswald:wght@400;500;600;700&amp;display=swap">
-  <link rel="stylesheet" href="assets/css/estilos.css?v=panel-1">
+  <link rel="stylesheet" href="assets/css/estilos.css?v=guiada-1">
   <script src="https://accounts.google.com/gsi/client" async></script>
   <script src="app/comun/archivos-ejercicios.js?v=respaldo-1" defer></script>
   <script src="app/comun/enlace-material.js" defer></script>
@@ -19,8 +19,8 @@
   <script src="app/admin/clientes/seguimiento-rutinas.js?v=panel-1" defer></script>
   <script src="app/admin/resumen.js?v=panel-1" defer></script>
   <script src="app/comun/progreso-entrenamiento.js?v=1" defer></script>
-  <script src="app/admin/analisis-progreso.js?v=panel-1" defer></script>
-  <script src="app/admin/progreso.js?v=panel-1" defer></script>
+  <script src="app/admin/analisis-progreso.js?v=guiada-1" defer></script>
+  <script src="app/admin/progreso.js?v=guiada-1" defer></script>
   <script src="app/admin/ejercicios/base.js" defer></script>
   <script src="app/admin/ejercicios/filtro-corporal.js" defer></script>
   <script src="app/admin/ejercicios/vista-archivo.js?v=respaldo-1" defer></script>
@@ -545,6 +545,7 @@
                   <button type="button" data-metrica="sesiones" aria-pressed="true">Sesiones</button>
                   <button type="button" data-metrica="volumen" aria-pressed="false">Volumen</button>
                   <button type="button" data-metrica="series" aria-pressed="false">Series</button>
+                  <button type="button" data-metrica="carga" aria-pressed="false">Carga</button>
                 </div>
               </div>
               <div id="grafico-semanas"></div>
@@ -554,6 +555,10 @@
               <div id="zonas-progreso"></div>
             </section>
           </div>
+          <section class="panel bloque-gestion" aria-labelledby="titulo-sesiones-progreso">
+            <h2 id="titulo-sesiones-progreso">Esfuerzo de sus últimos entrenamientos</h2>
+            <div id="sesiones-progreso"></div>
+          </section>
           <section class="panel bloque-gestion" aria-labelledby="titulo-calendario-progreso">
             <h2 id="titulo-calendario-progreso">Calendario de entrenamientos</h2>
             <div id="calendario-progreso"></div>
