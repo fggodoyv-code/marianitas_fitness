@@ -15,23 +15,32 @@
     const rutaRutina = /^(\/(?:marianitas_fitness\/)?)([1-9][0-9]{0,9})\/?$/.exec(location.pathname);
     if (rutaRutina) location.replace(rutaRutina[1] + "rutina-cliente.html?numero=" + rutaRutina[2]);
   </script>
-  <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&amp;display=swap">
-  <link rel="stylesheet" href="assets/css/estilos.css">
+  <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg?v=logo-1">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700&amp;family=Oswald:wght@400;500;600;700&amp;display=swap">
+  <link rel="stylesheet" href="assets/css/estilos.css?v=logo-1">
 </head>
-<body>
+<body class="pagina-cliente">
   <header class="barra contenedor">
     <a class="marca" href="index.html">
-      <span class="sello" aria-hidden="true">
-        <span class="sello-texto">Marianitas<br>Fitness</span>
-        <span class="sello-subtitulo">Personal trainer</span>
-      </span>
-      <span>Marianitas Fitness</span>
+      <img class="sello" src="assets/img/logo.svg?v=logo-1" width="96" height="96" alt="">
+      <span class="marca-texto">Marianitas Fitness <small>Personal trainer</small></span>
     </a>
   </header>
   <main class="contenedor">
     <h1>Página no encontrada</h1>
     <p>Si la rutina no abre, revisa el enlace que recibiste.</p>
   </main>
+  <footer class="pie-sitio">
+    <div class="contenedor">
+      <p class="pie-marca">Marianitas Fitness</p>
+      <nav aria-label="Enlaces del sitio">
+        <a href="index.html#como-funciona">Cómo funciona</a>
+        <a href="solicitud.html">Solicita tu rutina</a>
+        <a href="acceso.html">Iniciar sesión</a>
+        <a href="privacidad.html">Privacidad</a>
+        <a href="mailto:marianitasfitness@gmail.com">marianitasfitness@gmail.com</a>
+      </nav>
+    </div>
+  </footer>
 </body>
 </html>

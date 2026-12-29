@@ -20,6 +20,8 @@ Para probar la lista de chats cerrados y abrir conversaciones ficticias sin inic
 | --- | --- |
 | Portada | [index.html](index.html) |
 | Acceso de clientes y administradores | [acceso.html](acceso.html) y [formulario de acceso](app/acceso.js) |
+| Ingreso con Google y perfil | [Botón de Google](app/integraciones/google.js) y [estado de la cuenta](app/comun/cuenta-cliente.js) |
+| Privacidad | [privacidad.html](privacidad.html) |
 | Mis rutinas | [mis-rutinas.html](mis-rutinas.html) y [listado del deportista](app/cliente/mis-rutinas.js) |
 | Solicitud de rutina | [solicitud.html](solicitud.html) y [su formulario](app/solicitudes/formulario.js) |
 | Menú y Resumen | [administracion.html](administracion.html), [menú](app/admin/menu.js) y [contadores](app/admin/resumen.js) |
@@ -38,6 +40,9 @@ Los HTML principales están en la raíz para conservar las direcciones que usa G
 - Para habilitar ese respaldo, ejecuta [supabase/respaldo.sql](supabase/respaldo.sql) en **SQL Editor** después de `supabase/rutinas.sql`.
 - La versión pública se sirve desde `main` en GitHub Pages. [Abrir el sitio publicado](https://fggodoyv-code.github.io/marianitas_fitness/)
 - Para entrar como administrador y probar la publicación privada, crea primero el usuario administrador en Supabase Auth y ejecuta [supabase/rutinas.sql](supabase/rutinas.sql) en **SQL Editor**. Mantén activa la confirmación de correo y configura las plantillas **Confirm sign up** y **Magic link or OTP** con `{{ .Token }}` antes de probar el acceso del deportista.
+- Para habilitar **Continuar con Google**, activa el proveedor Google en Supabase con el ID de cliente de [google.js](app/integraciones/google.js). El origen `https://fggodoyv-code.github.io` debe figurar en **Orígenes autorizados de JavaScript** de ese cliente en Google Cloud. El botón aparece solo cuando el proveedor está activo.
+- Quien entra con Google por primera vez completa su perfil en `solicitud.html`, que envía la solicitud a la entrenadora. Puede dejarlo para después; **Mis rutinas** se lo recuerda.
+- La recuperación de contraseña envía un código con la plantilla **Magic link or OTP**.
 - Para usar **Enviar Gmail**, abre el panel público desde el origen autorizado en Google y autoriza la cuenta remitente en el diálogo de Google.
 - Para habilitar el chat, ejecuta [supabase/chat.sql](supabase/chat.sql) en **SQL Editor** después de `supabase/rutinas.sql`. La cliente entra desde **Chat con Marianita**, junto a **Mis rutinas** y **Mi progreso**. Marianita abre la conversación con el ícono 💬 en **Acciones**, dentro de **Mis Marianitas**. El ícono se destaca cuando hay una respuesta pendiente. El correo de la ficha debe coincidir con el de la cuenta confirmada.
 - Si ya habilitaste el chat, vuelve a ejecutar `supabase/chat.sql` para actualizarlo. El chat se archiva al pasar 24 horas desde el último mensaje si lo envió Marianita. Si la cliente escribió al final, el chat queda activo hasta recibir respuesta. La cliente puede consultar su historial en **Chat con Marianita → Chats cerrados** y administración en **Mis Marianitas → Chat → Historial archivado**.

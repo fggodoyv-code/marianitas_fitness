@@ -1,14 +1,21 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-label="Marianitas Fitness">
   <defs>
-    <linearGradient id="rosa" x2="1" y2="1" gradientUnits="objectBoundingBox">
-      <stop stop-color="#9a1e59"/>
-      <stop offset=".58" stop-color="#d82e78"/>
-      <stop offset="1" stop-color="#e97360"/>
+    <linearGradient id="fondo" x1="14" y1="8" x2="82" y2="90" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#f0569a"/>
+      <stop offset=".52" stop-color="#d51d68"/>
+      <stop offset="1" stop-color="#a51858"/>
     </linearGradient>
+    <radialGradient id="brillo" cx="82" cy="12" r="46" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffa362"/>
+      <stop offset="1" stop-color="#ffa362" stop-opacity="0"/>
+    </radialGradient>
   </defs>
-  <circle cx="48" cy="48" r="47" fill="url(#rosa)"/>
-  <circle cx="48" cy="48" r="39" fill="none" stroke="#fff6fa" stroke-width="2"/>
-  <circle cx="48" cy="48" r="43" fill="none" stroke="#fff6fa" stroke-width="1.5" opacity=".8" stroke-dasharray="96 39" transform="rotate(-38 48 48)"/>
-  <path fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"
-    d="M25 63V33l10 17 10-17v30m10 0V33h16M55 46h12"/>
+  <circle cx="48" cy="48" r="48" fill="url(#fondo)"/>
+  <circle cx="48" cy="48" r="48" fill="url(#brillo)"/>
+  <!-- La M es también una mancuerna: sus lados son los discos y el centro, la barra. -->
+  <g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M31 64V33l17 18 17-18v31" stroke-width="9"/>
+    <path d="M17 48.5h14M65 48.5h14" stroke-width="5"/>
+    <path d="M17 42v13M79 42v13" stroke-width="7"/>
+  </g>
 </svg>

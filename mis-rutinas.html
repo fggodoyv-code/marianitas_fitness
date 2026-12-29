@@ -4,31 +4,30 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Mis rutinas | Marianitas Fitness</title>
-  <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&amp;display=swap">
-  <link rel="stylesheet" href="assets/css/estilos.css?v=lista-chats-1">
-  <script src="app/integraciones/supabase.js" defer></script>
+  <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg?v=logo-1">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700&amp;family=Oswald:wght@400;500;600;700&amp;display=swap">
+  <link rel="stylesheet" href="assets/css/estilos.css?v=logo-1">
+  <script src="app/integraciones/supabase.js?v=google-1" defer></script>
   <script src="app/comun/datos-rutina.js?v=luz-rutina-1" defer></script>
   <script src="app/comun/progreso-entrenamiento.js?v=1" defer></script>
   <script src="app/comun/registro-clientes.js?v=respaldo-1" defer></script>
+  <script src="app/comun/enlace-material.js" defer></script>
   <script src="app/comun/contrasena.js" defer></script>
-  <script src="app/cliente/perfil.js" defer></script>
+  <script src="app/comun/cuenta-cliente.js?v=google-1" defer></script>
+  <script src="app/cliente/perfil.js?v=google-1" defer></script>
   <script src="app/comun/chat-entrenadora.js?v=lista-chats-1" defer></script>
-  <script src="app/cliente/mis-rutinas.js?v=lista-chats-1" defer></script>
+  <script src="app/cliente/mis-rutinas.js?v=google-1" defer></script>
   <script src="app/cliente/mi-progreso.js?v=demo-chat-1" defer></script>
 </head>
-<body>
+<body class="pagina-cliente">
   <header class="barra contenedor">
     <a class="marca" href="index.html">
-      <span class="sello" aria-hidden="true">
-        <span class="sello-texto">Marianitas<br>Fitness</span>
-        <span class="sello-subtitulo">Personal trainer</span>
-      </span>
-      <span>Marianitas Fitness</span>
+      <img class="sello" src="assets/img/logo.svg?v=logo-1" width="96" height="96" alt="">
+      <span class="marca-texto">Marianitas Fitness <small>Personal trainer</small></span>
     </a>
     <div class="cuenta acciones-dialogo">
       <button id="abrir-perfil-cliente" class="sesion boton-perfil-cliente" type="button" hidden>
-        <img id="miniatura-perfil-cliente" alt="" hidden>Gestionar perfil
+        <img id="miniatura-perfil-cliente" alt="" referrerpolicy="no-referrer" hidden>Gestionar perfil
       </button>
       <button id="cerrar-sesion-cliente" class="sesion" type="button" hidden>Cerrar sesión</button>
     </div>
@@ -47,6 +46,22 @@
       <h1 id="titulo-chat-entrenadora">Mis rutinas</h1>
     </header>
     <section id="vista-mis-rutinas" aria-label="Mis rutinas">
+      <p id="saludo-cliente" class="saludo-cliente"></p>
+      <section id="completar-perfil" class="panel aviso-perfil" aria-labelledby="titulo-completar-perfil" hidden>
+        <h2 id="titulo-completar-perfil">Completa tu perfil para recibir tu rutina</h2>
+        <p>Marianita necesita conocer tu objetivo y tu horario antes de preparar tu semana. Son tres pasos cortos.</p>
+        <a class="accion" href="solicitud.html">Completar perfil</a>
+      </section>
+      <section id="rutina-en-preparacion" class="panel" aria-labelledby="titulo-en-preparacion" hidden>
+        <h2 id="titulo-en-preparacion">Tu rutina está en camino</h2>
+        <ol class="avance-cuenta">
+          <li class="avance-listo">Creaste tu cuenta</li>
+          <li class="avance-listo">Enviaste tus respuestas</li>
+          <li aria-current="step">Marianita prepara tu rutina</li>
+          <li>Tu rutina aparece aquí</li>
+        </ol>
+        <p>¿Quieres agregar algo? Escríbele desde Chat con Marianita.</p>
+      </section>
       <p id="estado-mis-rutinas" class="estado-deportista" role="status">Comprobando acceso…</p>
       <ul id="lista-mis-rutinas" class="lista-mis-rutinas" hidden></ul>
     </section>
@@ -116,6 +131,7 @@
     </div>
     <form id="formulario-perfil-cliente" method="post" class="formulario-gestion">
       <label class="campo-mensaje">Correo de la cuenta <input name="correo" type="email" readonly></label>
+      <label class="campo-mensaje">Nombre <input name="nombres" autocomplete="given-name" maxlength="80"></label>
       <div class="campos-cliente">
         <label>Teléfono (opcional) <input name="telefono" type="tel" autocomplete="tel" maxlength="40"></label>
         <label>Fecha de nacimiento (opcional) <input name="nacimiento" type="date" autocomplete="bday"></label>
@@ -132,9 +148,9 @@
       <p role="status" id="estado-foto-perfil"></p>
     </form>
     <details class="contrasena-perfil">
-      <summary>Cambiar contraseña</summary>
+      <summary id="titulo-clave-perfil">Cambiar contraseña</summary>
       <form id="formulario-clave-perfil" method="post" class="formulario-gestion">
-        <label class="campo-mensaje">Contraseña actual
+        <label id="campo-clave-actual" class="campo-mensaje">Contraseña actual
           <input name="actual" type="password" autocomplete="current-password" required>
         </label>
         <label class="campo-mensaje">Nueva contraseña
@@ -143,10 +159,22 @@
         <label class="campo-mensaje">Repite la nueva contraseña
           <input name="repetida" type="password" autocomplete="new-password" minlength="6" required>
         </label>
-        <button class="accion" type="submit">Cambiar contraseña</button>
+        <button class="accion" type="submit">Guardar contraseña</button>
         <p role="status" id="estado-clave-perfil"></p>
       </form>
     </details>
   </dialog>
+  <footer class="pie-sitio">
+    <div class="contenedor">
+      <p class="pie-marca">Marianitas Fitness</p>
+      <nav aria-label="Enlaces del sitio">
+        <a href="index.html#como-funciona">Cómo funciona</a>
+        <a href="solicitud.html">Solicita tu rutina</a>
+        <a href="acceso.html">Iniciar sesión</a>
+        <a href="privacidad.html">Privacidad</a>
+        <a href="mailto:marianitasfitness@gmail.com">marianitasfitness@gmail.com</a>
+      </nav>
+    </div>
+  </footer>
 </body>
 </html>

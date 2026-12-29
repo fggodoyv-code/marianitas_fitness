@@ -11,13 +11,31 @@ function rutaFotoPerfil() {
   return usuarioPerfilCliente.id + "/avatar";
 }
 
+function fotoGooglePerfil() {
+  const foto = enlaceMaterial(usuarioPerfilCliente.user_metadata?.avatar_url);
+  return foto && new URL(foto).hostname.endsWith(".googleusercontent.com") ? foto : "";
+}
+
+// Quien entró con Google puede no tener contraseña todavía.
+function perfilSinClave() {
+  return cuentaSoloGoogle(usuarioPerfilCliente) && !usuarioPerfilCliente.user_metadata?.tiene_clave;
+}
+
+function prepararClavePerfil() {
+  const sinClave = perfilSinClave();
+  document.querySelector("#titulo-clave-perfil").textContent = sinClave ? "Crear contraseña (opcional)" : "Cambiar contraseña";
+  document.querySelector("#campo-clave-actual").hidden = sinClave;
+  formularioClavePerfil.elements.actual.disabled = sinClave;
+}
+
 async function mostrarFotoPerfil() {
   const usuarioId = usuarioPerfilCliente.id;
   const { data, error } = await servicioPerfilCliente.storage.from("perfiles-marianitas")
     .createSignedUrl(rutaFotoPerfil(), 300);
   if (usuarioPerfilCliente?.id !== usuarioId) return;
-  miniaturaPerfilCliente.hidden = Boolean(error || !data?.signedUrl);
-  if (!miniaturaPerfilCliente.hidden) miniaturaPerfilCliente.src = data.signedUrl;
+  const foto = error ? fotoGooglePerfil() : data?.signedUrl;
+  miniaturaPerfilCliente.hidden = !foto;
+  if (foto) miniaturaPerfilCliente.src = foto;
 }
 
 miniaturaPerfilCliente.addEventListener("error", () => { miniaturaPerfilCliente.hidden = true; });
@@ -32,6 +50,8 @@ function cargarPerfilCliente(servicio, usuario) {
 botonPerfilCliente.addEventListener("click", () => {
   const perfil = usuarioPerfilCliente.user_metadata ?? {};
   formularioPerfilCliente.elements.correo.value = usuarioPerfilCliente.email;
+  formularioPerfilCliente.elements.nombres.value = nombreClienteCuenta(usuarioPerfilCliente);
+  prepararClavePerfil();
   formularioPerfilCliente.elements.telefono.value = perfil.telefono ?? "";
   formularioPerfilCliente.elements.nacimiento.value = perfil.nacimiento ?? "";
   formularioPerfilCliente.elements.nacimiento.max = fechaActual();
@@ -63,12 +83,14 @@ function manejarFormularioPerfil(formulario, idEstado, guardar) {
 }
 
 manejarFormularioPerfil(formularioPerfilCliente, "#estado-datos-perfil", async () => {
+  const nombres = formularioPerfilCliente.elements.nombres.value.trim();
   const telefono = formularioPerfilCliente.elements.telefono.value.trim();
   const nacimiento = formularioPerfilCliente.elements.nacimiento.value;
   if (nacimiento > fechaActual()) throw new Error("La fecha de nacimiento no puede ser futura.");
-  const { data, error } = await servicioPerfilCliente.auth.updateUser({ data: { telefono, nacimiento } });
+  const { data, error } = await servicioPerfilCliente.auth.updateUser({ data: { nombres, telefono, nacimiento } });
   if (error || !data.user) throw new Error("No se pudieron guardar tus datos. Vuelve a intentarlo.");
   usuarioPerfilCliente = data.user;
+  saludarCliente(data.user);
   return "Datos guardados.";
 });
 
@@ -91,9 +113,18 @@ manejarFormularioPerfil(formularioClavePerfil, "#estado-clave-perfil", async () 
     throw new Error("La nueva contraseña necesita al menos 6 caracteres y un símbolo.");
   }
   if (nueva.value !== repetida.value) throw new Error("Las contraseñas nuevas deben coincidir.");
-  const cambio = { current_password: actual.value, password: nueva.value };
+  const sinClave = perfilSinClave();
+  const cambio = sinClave
+    ? { password: nueva.value, data: { tiene_clave: true } }
+    : { current_password: actual.value, password: nueva.value };
   formularioClavePerfil.reset();
-  const { error } = await servicioPerfilCliente.auth.updateUser(cambio);
-  if (error) throw new Error("No se pudo cambiar la contraseña. Revisa la contraseña actual y los requisitos de la nueva.");
-  return "Contraseña actualizada.";
+  const { data, error } = await servicioPerfilCliente.auth.updateUser(cambio);
+  if (error) {
+    throw new Error(sinClave
+      ? "No se pudo crear la contraseña. Cierra sesión, vuelve a entrar con Google e inténtalo otra vez."
+      : "No se pudo cambiar la contraseña. Revisa la contraseña actual y los requisitos de la nueva.");
+  }
+  if (data.user) usuarioPerfilCliente = data.user;
+  prepararClavePerfil();
+  return sinClave ? "Contraseña creada. También puedes entrar con tu correo." : "Contraseña actualizada.";
 });
