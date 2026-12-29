@@ -5,13 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Solicita tu rutina | Marianitas Fitness</title>
   <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&amp;display=swap">
-  <link rel="stylesheet" href="assets/css/estilos.css?v=cabecera-solicitud-1">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700&amp;family=Oswald:wght@400;500;600;700&amp;display=swap">
+  <link rel="stylesheet" href="assets/css/estilos.css?v=google-1">
   <script src="app/comun/registro-clientes.js?v=respaldo-1" defer></script>
-  <script src="app/integraciones/supabase.js?v=primer-ingreso-1" defer></script>
-  <script src="app/solicitudes/formulario.js?v=primer-ingreso-1" defer></script>
+  <script src="app/integraciones/supabase.js?v=google-1" defer></script>
+  <script src="app/comun/cuenta-cliente.js?v=google-1" defer></script>
+  <script src="app/integraciones/google.js?v=google-1" defer></script>
+  <script src="app/solicitudes/formulario.js?v=google-1" defer></script>
 </head>
-<body>
+<body class="pagina-cliente">
   <header class="barra contenedor">
     <a class="marca" href="index.html">
       <span class="sello" aria-hidden="true">
@@ -20,50 +22,91 @@
       </span>
       <span>Marianitas Fitness</span>
     </a>
-    <a class="sesion cuenta" href="index.html">Volver al inicio</a>
+    <a id="enlace-cabecera" class="sesion cuenta" href="index.html">Volver al inicio</a>
   </header>
   <main class="contenedor solicitud">
     <header class="cabecera-admin cabecera-compacta">
       <span class="icono-cabecera-compacta" aria-hidden="true">📋</span>
-      <h1>Solicita tu rutina</h1>
+      <h1 id="titulo-solicitud">Solicita tu rutina</h1>
     </header>
-    <p>Cuéntame qué te motiva, qué disfrutas y cuánto tiempo tienes para entrenar. Tus respuestas me ayudarán a preparar una rutina adaptada a ti.</p>
-    <form id="formulario-solicitud" class="formulario-gestion">
-      <section class="panel">
-        <h2>Sobre ti</h2>
+    <p id="ayuda-solicitud">Son tres pasos cortos. Tus respuestas ayudan a Marianita a preparar una rutina adaptada a ti.</p>
+    <div id="bloque-google-solicitud" class="panel acceso-google" hidden>
+      <p>Empieza con tu cuenta de Google y no tendrás que crear una contraseña.</p>
+      <div data-boton-google></div>
+      <p class="separador-acceso"><span>o completa el formulario</span></p>
+    </div>
+    <ol id="pasos-solicitud" class="pasos-formulario" aria-label="Avance del formulario">
+      <li aria-current="step">Sobre ti</li>
+      <li>Tu objetivo</li>
+      <li>Salud y horario</li>
+    </ol>
+    <form id="formulario-solicitud" class="formulario-gestion" novalidate>
+      <section class="panel" data-paso>
+        <h2 tabindex="-1">Sobre ti</h2>
         <div class="formulario-gestion">
           <label>Nombre <input name="nombres" autocomplete="given-name" maxlength="80" required></label>
-          <label>Apellido paterno <input name="paterno" maxlength="80"></label>
-          <label>Apellido materno <input name="materno" maxlength="80"></label>
-          <label>Fecha de nacimiento (DD/MM/AAAA)
-            <input name="nacimiento" type="text" autocomplete="bday" placeholder="DD/MM/AAAA" maxlength="10">
-          </label>
-          <label>Peso (kg)
-            <input name="peso" type="text" inputmode="decimal" pattern="[0-9]+([.,][0-9]+)?" title="Ingresa un peso como 70 o 70.3" placeholder="Ej. 70.3">
-          </label>
-          <label>Estatura (cm)
-            <input name="estatura" type="text" inputmode="numeric" pattern="[0-9]+" title="Ingresa la estatura en centímetros enteros" placeholder="Ej. 170">
-          </label>
+          <div class="campos-cliente">
+            <label>Apellido paterno (opcional) <input name="paterno" autocomplete="family-name" maxlength="80"></label>
+            <label>Apellido materno (opcional) <input name="materno" maxlength="80"></label>
+          </div>
           <label>Correo electrónico <input name="correo" type="email" autocomplete="email" maxlength="254" required></label>
           <label for="telefono-solicitud">Teléfono (opcional)</label>
           <div class="telefono-solicitud">
             <span id="prefijo-telefono">+56</span>
             <input id="telefono-solicitud" name="telefono" type="tel" autocomplete="tel-national" maxlength="40" pattern="[0-9 ]+" aria-describedby="prefijo-telefono" placeholder="Ej. 9 1234 5678">
           </div>
+          <div class="campos-cliente">
+          <label>Fecha de nacimiento (opcional)
+            <input name="nacimiento" type="text" inputmode="numeric" autocomplete="bday" placeholder="DD/MM/AAAA" maxlength="10">
+          </label>
+          <label>Peso en kg (opcional)
+            <input name="peso" type="text" inputmode="decimal" pattern="[0-9]+([.,][0-9]+)?" title="Ingresa un peso como 70 o 70.3" placeholder="Ej. 70.3">
+          </label>
+          <label>Estatura en cm (opcional)
+            <input name="estatura" type="text" inputmode="numeric" pattern="[0-9]+" title="Ingresa la estatura en centímetros enteros" placeholder="Ej. 170">
+          </label>
+          </div>
+        </div>
+      </section>
+      <section class="panel" data-paso hidden>
+        <h2 tabindex="-1">Tu objetivo</h2>
+        <div class="formulario-gestion">
           <label>¿Cuál es tu objetivo principal? Cuéntame qué te motiva a empezar.
             <textarea name="objetivos" rows="3" maxlength="3000" required></textarea>
           </label>
-        </div>
-      </section>
-      <section class="panel">
-        <h2>Experiencia y preferencias</h2>
-        <div class="formulario-gestion">
           <label>¿Has practicado algún deporte o entrenado antes?
             <select name="experiencia"><option value="">Selecciona una opción</option><option>Sí</option><option>No</option></select>
           </label>
           <label id="campo-historial" hidden>¿Qué practicabas y durante cuánto tiempo?
             <textarea name="historial" rows="2" maxlength="1500" disabled></textarea>
           </label>
+          <label>¿Qué actividades o ejercicios disfrutas?
+            <textarea name="gustos" rows="2" maxlength="1500"></textarea>
+          </label>
+          <label>¿Qué actividades no te gustan, te incomodan o prefieres evitar?
+            <textarea name="evitar" rows="2" maxlength="1500"></textarea>
+          </label>
+        </div>
+      </section>
+      <section class="panel" data-paso hidden>
+        <h2 tabindex="-1">Salud y horario</h2>
+        <div class="formulario-gestion">
+          <div class="campos-cliente">
+          <label>¿Cuántas veces a la semana podrías entrenar?
+            <select name="frecuencia">
+              <option value="">Selecciona una opción</option>
+              <option value="2">2 veces a la semana</option><option value="3">3 veces a la semana</option><option value="4 a 5">4 a 5 veces a la semana</option>
+              <option value="6 o más">6 veces o más a la semana</option>
+            </select>
+          </label>
+          <label>¿Cuánto tiempo podrías dedicarle por día?
+            <select name="duracion">
+              <option value="">Selecciona una opción</option>
+              <option value="30–45 min">30–45 min</option><option value="1 h">1 hora</option><option value="1 h 30 min–2 h">1 h 30 min–2 horas</option>
+              <option value="2 h o más">2 horas o más</option>
+            </select>
+          </label>
+          </div>
           <label>¿Hay alguna condición médica, lesión o dolor que deba tener en cuenta?
             <select name="condicionMedica"><option value="">Selecciona una opción</option><option>Sí</option><option>No</option></select>
           </label>
@@ -96,38 +139,38 @@
               <textarea name="otraAlimentacion" rows="2" maxlength="1500" disabled></textarea>
             </label>
           </fieldset>
-          <label>¿Qué actividades o ejercicios disfrutas?
-            <textarea name="gustos" rows="2" maxlength="1500"></textarea>
-          </label>
-          <label>¿Qué actividades no te gustan, te incomodan o prefieres evitar?
-            <textarea name="evitar" rows="2" maxlength="1500"></textarea>
+          <label class="aceptar-privacidad"><input type="checkbox" name="privacidad" value="Sí" required>
+            <span>Acepto que Marianitas Fitness use estas respuestas, incluidas las de salud, para preparar mi rutina. <a href="privacidad.html" target="_blank" rel="noopener">Lee cómo se usan tus datos</a>.</span>
           </label>
         </div>
       </section>
-      <section class="panel">
-        <h2>Disponibilidad</h2>
-        <div class="formulario-gestion">
-          <label>¿Cuántas veces a la semana podrías entrenar?
-            <select name="frecuencia">
-              <option value="">Selecciona una opción</option>
-              <option value="2">2 veces a la semana</option><option value="3">3 veces a la semana</option><option value="4 a 5">4 a 5 veces a la semana</option>
-              <option value="6 o más">6 veces o más a la semana</option>
-            </select>
-          </label>
-          <label>¿Cuánto tiempo podrías dedicarle por día?
-            <select name="duracion">
-              <option value="">Selecciona una opción</option>
-              <option value="30–45 min">30–45 min</option><option value="1 h">1 hora</option><option value="1 h 30 min–2 h">1 h 30 min–2 horas</option>
-              <option value="2 h o más">2 horas o más</option>
-            </select>
-          </label>
-        </div>
-      </section>
-      <p>El equipo de Marianitas Fitness recibe tus respuestas para preparar tu rutina.</p>
-      <button class="accion" type="submit">Enviar solicitud de rutina</button>
+      <p id="error-solicitud" class="aviso-error" role="alert"></p>
+      <div class="acciones-dialogo acciones-pasos">
+        <button id="paso-anterior" class="sesion" type="button" hidden>Volver</button>
+        <button id="paso-siguiente" class="accion" type="button">Continuar</button>
+        <button id="enviar-solicitud" class="accion" type="submit" hidden>Enviar solicitud</button>
+        <a id="completar-despues" class="enlace-ficha" href="mis-rutinas.html" hidden>Completar más tarde</a>
+      </div>
     </form>
+    <section id="solicitud-recibida" class="panel" hidden>
+      <h2>Ya recibimos tu solicitud</h2>
+      <p>Tu perfil está completo. Si quieres cambiar tus respuestas, escríbele a Marianita desde el chat de tu cuenta.</p>
+      <a class="accion" href="mis-rutinas.html">Ir a mi cuenta</a>
+    </section>
     <p id="estado-solicitud" role="status" tabindex="-1"></p>
     <a id="activar-cuenta-solicitud" class="accion" href="acceso.html?crear=1" hidden>Continuar a mi cuenta</a>
   </main>
+  <footer class="pie-sitio">
+    <div class="contenedor">
+      <p class="pie-marca">Marianitas Fitness</p>
+      <nav aria-label="Enlaces del sitio">
+        <a href="index.html#como-funciona">Cómo funciona</a>
+        <a href="solicitud.html">Solicita tu rutina</a>
+        <a href="acceso.html">Iniciar sesión</a>
+        <a href="privacidad.html">Privacidad</a>
+        <a href="mailto:marianitasfitness@gmail.com">marianitasfitness@gmail.com</a>
+      </nav>
+    </div>
+  </footer>
 </body>
 </html>

@@ -4,7 +4,7 @@ Marianitas Fitness ayuda a una entrenadora a preparar y compartir un plan semana
 
 ## Flujo principal
 
-1. El deportista completa **Solicita la tuya aquí** con su contacto, objetivo, experiencia, preferencias y disponibilidad.
+1. El deportista entra con Google o completa **Solicita tu rutina** en tres pasos con su contacto, objetivo, experiencia, preferencias y disponibilidad.
 2. La entrenadora revisa la ficha en **Mis Marianitas**. **Resumen** cuenta las fichas, las rutinas con ejercicios y el catálogo; **Ejercicios** permite clasificar movimientos y asociarles una foto, un video o un enlace.
 3. En **Rutina semanal**, la entrenadora selecciona un ejercicio por nombre o zona corporal, lo asigna a uno o varios días y define series, repeticiones, peso, descanso e indicaciones. Puede cambiar el orden de cada día.
 4. La **Vista del cliente** muestra la rutina guardada en el navegador. Para compartirla entre dispositivos, la entrenadora publica una copia privada en Supabase desde la ficha.
@@ -22,5 +22,5 @@ Marianitas Fitness ayuda a una entrenadora a preparar y compartir un plan semana
 
 - La interfaz y las rutinas locales funcionan. La publicación privada y la vista con código se comprobaron con datos y respuestas simuladas.
 - Falta ejecutar el [esquema SQL](../supabase/rutinas.sql) en el proyecto remoto, configurar el envío de códigos y verificar con cuentas de prueba que cada deportista solo vea su rutina y su material.
-- Recibir solicitudes desde dispositivos de clientes requerirá guardar esas fichas en un servicio compartido. Por ahora, la solicitud de prueba y la gestión deben abrirse en el mismo navegador y origen.
+- Las solicitudes se guardan en Supabase desde cualquier dispositivo y el panel las carga al iniciar sesión.
 - El dominio propio se puede conectar cuando esté registrado y configurado. La dirección actual del sitio pertenece a GitHub Pages.

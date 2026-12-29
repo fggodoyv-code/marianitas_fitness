@@ -35,7 +35,9 @@ async function enviarCodigoPrimerIngreso(servicio, email, perfil) {
   const { data, error } = await servicio.auth.signUp({
     email,
     password: `${crypto.randomUUID()}!`,
-    options: { data: { telefono: perfil?.telefono, nacimiento: perfil?.nacimiento } },
+    options: {
+      data: { nombres: perfil?.nombres, telefono: perfil?.telefono, nacimiento: perfil?.nacimiento, perfil_completo: true },
+    },
   });
   if (error) throw error;
   if (data.session) {

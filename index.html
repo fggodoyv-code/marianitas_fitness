@@ -7,11 +7,12 @@
   <meta name="theme-color" content="#fff6fa">
   <title>Marianitas Fitness</title>
   <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&amp;display=swap">
-  <link rel="stylesheet" href="assets/css/estilos.css?v=portada-presentacion-6">
-
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700&amp;family=Oswald:wght@400;500;600;700&amp;display=swap">
+  <link rel="stylesheet" href="assets/css/estilos.css?v=google-1">
+  <script src="app/comun/cuenta-cliente.js?v=google-1" defer></script>
+  <script src="app/inicio.js?v=google-1" defer></script>
 </head>
-<body>
+<body class="pagina-cliente">
   <header class="barra contenedor barra-inicio" id="inicio">
     <a class="marca" href="#inicio">
       <span class="sello" aria-hidden="true">
@@ -20,8 +21,11 @@
       </span>
       <span>Marianitas Fitness</span>
     </a>
-    <nav class="cuenta" aria-label="Navegación principal">
-      <a class="sesion" href="acceso.html">Iniciar sesión</a>
+    <nav class="cuenta menu-inicio" aria-label="Navegación principal">
+      <a href="#como-funciona">Cómo funciona</a>
+      <a href="#tu-semana">Tu semana</a>
+      <a href="#preguntas-frecuentes">Preguntas</a>
+      <a class="sesion" id="enlace-cuenta" href="acceso.html">Iniciar sesión</a>
     </nav>
   </header>
   <main class="contenedor">
@@ -31,13 +35,60 @@
         <p>Entrena con una rutina semanal personalizada según tus objetivos, tu experiencia y el tiempo que tienes disponible.</p>
         <div class="acciones-inicio">
           <a class="accion" href="solicitud.html">Solicita tu rutina</a>
-          <a class="accion enlace-preguntas" href="#preguntas-frecuentes">Preguntas frecuentes <span aria-hidden="true">↓</span></a>
+          <a class="accion enlace-preguntas" href="#tu-semana">Mira una semana de ejemplo</a>
         </div>
       </div>
       <div class="arte" aria-hidden="true">
         <div class="orbita"></div>
         <div class="forma"></div>
         <div class="forma pequena"></div>
+      </div>
+    </section>
+    <section class="pasos-inicio" id="como-funciona" aria-labelledby="titulo-pasos">
+      <h2 id="titulo-pasos">Cómo funciona</h2>
+      <ol>
+        <li>
+          <h3>Cuéntanos de ti</h3>
+          <p>Responde un formulario breve sobre tu objetivo, tu experiencia y los días que tienes para entrenar.</p>
+        </li>
+        <li>
+          <h3>Recibe tu rutina</h3>
+          <p>Marianita revisa tus respuestas y prepara tu semana. La encuentras en tu cuenta cuando la publique.</p>
+        </li>
+        <li>
+          <h3>Entrena y registra</h3>
+          <p>Anota tus series y el peso que usaste. Si algo te cuesta, escríbele por el chat para ajustarlo.</p>
+        </li>
+      </ol>
+    </section>
+    <section class="semana-inicio" id="tu-semana" aria-labelledby="titulo-semana">
+      <div class="semana-inicio-texto">
+        <h2 id="titulo-semana">Así se ve tu semana</h2>
+        <p>Abres el día que te toca y sabes qué hacer, cuántas veces y con qué carga.</p>
+        <dl>
+          <div><dt>Cada ejercicio explicado</dt><dd>Con indicaciones y, cuando hace falta, una foto o un video.</dd></div>
+          <div><dt>Tu progreso a la vista</dt><dd>Gráficos con las series, repeticiones y cargas que vas registrando.</dd></div>
+          <div><dt>Marianita a un mensaje</dt><dd>Un chat dentro de tu cuenta para resolver dudas sobre tu rutina.</dd></div>
+        </dl>
+      </div>
+      <div class="muestra-semana">
+        <p class="muestra-aviso">Rutina de ejemplo</p>
+        <fieldset class="selector-dias">
+          <legend>Elige un día</legend>
+          <div class="dias-semana">
+            <label><input type="radio" name="dia-muestra" value="Lunes" aria-label="Lunes" checked><span>Lu</span></label>
+            <label><input type="radio" name="dia-muestra" value="Martes" aria-label="Martes"><span>Ma</span></label>
+            <label><input type="radio" name="dia-muestra" value="Miércoles" aria-label="Miércoles"><span>Mi</span></label>
+            <label><input type="radio" name="dia-muestra" value="Jueves" aria-label="Jueves"><span>Ju</span></label>
+            <label><input type="radio" name="dia-muestra" value="Viernes" aria-label="Viernes"><span>Vi</span></label>
+            <label><input type="radio" name="dia-muestra" value="Sábado" aria-label="Sábado"><span>Sá</span></label>
+            <label><input type="radio" name="dia-muestra" value="Domingo" aria-label="Domingo"><span>Do</span></label>
+          </div>
+        </fieldset>
+        <div aria-live="polite">
+          <h3 id="titulo-dia-muestra">Lunes</h3>
+          <ul id="ejercicios-muestra"></ul>
+        </div>
       </div>
     </section>
     <section class="sobre-inicio" aria-labelledby="titulo-sobre-inicio">
@@ -57,7 +108,7 @@
       </details>
       <details>
         <summary>¿Cómo ingreso a mi cuenta?</summary>
-        <p><a href="acceso.html">Inicia sesión</a> con el correo que usaste al solicitar tu rutina y la contraseña que creaste. Si todavía debes confirmar tu correo, puedes pedir que se reenvíe el código desde la pantalla de confirmación.</p>
+        <p><a href="acceso.html">Inicia sesión</a> con el correo que usaste al solicitar tu rutina y la contraseña que creaste. Si no la recuerdas, pide un código desde esa misma pantalla y elige otra.</p>
       </details>
       <details>
         <summary>¿Cómo solicito mi cuenta?</summary>
@@ -65,9 +116,30 @@
       </details>
       <details>
         <summary>¿Cómo me contacto con mi personal trainer?</summary>
-        <p>Si tu entrenadora ya te escribió por correo o WhatsApp, responde en esa misma conversación. Si todavía no han hablado, deja tus datos de contacto en el <a href="solicitud.html">formulario de solicitud</a>.</p>
+        <p>Desde tu cuenta, abre <strong>Chat con Marianita</strong>. Si todavía no tienes cuenta, escribe a <a href="mailto:marianitasfitness@gmail.com">marianitasfitness@gmail.com</a>.</p>
+      </details>
+      <details>
+        <summary>¿Qué pasa con mis datos?</summary>
+        <p>Se usan para preparar tu rutina y acompañarte. Las preguntas de salud son opcionales. Lee el detalle en <a href="privacidad.html">Privacidad</a>.</p>
       </details>
     </section>
+    <section class="cierre-inicio" aria-labelledby="titulo-cierre">
+      <h2 id="titulo-cierre">Tu próxima semana puede empezar hoy</h2>
+      <p>Cuéntanos qué buscas y cuánto tiempo tienes.</p>
+      <a class="accion" href="solicitud.html">Solicita tu rutina</a>
+    </section>
   </main>
+  <footer class="pie-sitio">
+    <div class="contenedor">
+      <p class="pie-marca">Marianitas Fitness</p>
+      <nav aria-label="Enlaces del sitio">
+        <a href="index.html#como-funciona">Cómo funciona</a>
+        <a href="solicitud.html">Solicita tu rutina</a>
+        <a href="acceso.html">Iniciar sesión</a>
+        <a href="privacidad.html">Privacidad</a>
+        <a href="mailto:marianitasfitness@gmail.com">marianitasfitness@gmail.com</a>
+      </nav>
+    </div>
+  </footer>
 </body>
 </html>

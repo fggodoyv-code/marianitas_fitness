@@ -7,6 +7,13 @@ const modoDemoChat = (location.protocol === "file:" || ["localhost", "127.0.0.1"
   && new URLSearchParams(location.search).get("demo-chat") === "1";
 let servicioMisRutinas;
 let usuarioChatCliente;
+const avisoCompletarPerfil = document.querySelector("#completar-perfil");
+const avisoEnPreparacion = document.querySelector("#rutina-en-preparacion");
+
+function saludarCliente(usuario) {
+  const nombre = nombreClienteCuenta(usuario).split(" ")[0];
+  document.querySelector("#saludo-cliente").textContent = nombre ? `Hola, ${nombre}` : "";
+}
 
 async function revisarChatCliente() {
   const usuario = usuarioChatCliente;
@@ -99,6 +106,7 @@ async function cargarMisRutinas() {
   listaMisRutinas.hidden = true;
   listaMisRutinas.replaceChildren();
   cerrarSesionCliente.hidden = true;
+  avisoCompletarPerfil.hidden = avisoEnPreparacion.hidden = true;
   abrirChatCliente.hidden = true;
   contenedorChatEntrenadora.hidden = true;
   document.querySelector("#chat-cliente-pendiente").hidden = true;
@@ -125,6 +133,7 @@ async function cargarMisRutinas() {
     }
     revisarChatCliente();
     cargarPerfilCliente(servicioMisRutinas, data.user);
+    saludarCliente(data.user);
     const resultado = await servicioMisRutinas.from("rutinas_publicadas")
       .select("numero,actualizado,semana").eq("correo", data.user.email.toLowerCase())
       .order("actualizado", { ascending: false });
@@ -140,7 +149,8 @@ async function cargarMisRutinas() {
     }
     rutinaReferenciaChat.disabled = opciones.length === 0;
     if (!resultado.data.length) {
-      estadoMisRutinas.textContent = "Todavía no tienes rutinas publicadas para este correo.";
+      estadoMisRutinas.textContent = "";
+      (perfilClienteCompleto(data.user) ? avisoEnPreparacion : avisoCompletarPerfil).hidden = false;
       return;
     }
     const fechaRutina = new Intl.DateTimeFormat("es-CL", { dateStyle: "long" });
