@@ -24,55 +24,19 @@ body { margin: 0; }
   display: inline-flex;
   align-items: center;
   gap: .8rem;
-  font-size: clamp(1.4rem, 4.4vw, 3.15rem);
+  font-size: clamp(1.3rem, 3.4vw, 2.2rem);
   letter-spacing: .025em;
   line-height: 1.05;
   text-transform: uppercase;
 }
-.sello {
-  display: grid;
-  position: relative;
-  place-content: center;
-  justify-items: center;
-  gap: .24rem;
-  width: clamp(4.5rem, 9vw, 6.75rem);
-  flex-shrink: 0;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background:
-    radial-gradient(ellipse at 9% 96%, #ffa362, transparent 43%),
-    radial-gradient(ellipse at 95% 5%, #ff9b68, transparent 48%),
-    radial-gradient(ellipse at 21% 13%, #ff74ad, transparent 42%),
-    #d51d68;
-  color: #fff9fc;
-  box-shadow: 0 .25rem .8rem #a5185826;
-  text-align: center;
-}
-.sello::before, .sello::after {
-  content: "";
-  position: absolute;
-  inset: 8%;
-  border: 1px solid #fff9fc;
-  border-radius: 48% 52% 49% 51%;
-  transform: rotate(-21deg);
-}
-.sello::after {
-  inset: 11% 8%;
-  border-width: 2px 0;
-  transform: rotate(33deg);
-}
-.sello-texto {
-  font-size: clamp(.56rem, 1.2vw, .92rem);
-  font-weight: 600;
-  letter-spacing: .015em;
-  line-height: 1.13;
-}
-.sello-subtitulo {
-  padding-top: .2rem;
-  border-top: 1px solid #fff9fcb0;
-  font-size: clamp(.43rem, .76vw, .61rem);
-  font-weight: 400;
-  letter-spacing: .06em;
+.sello { display: block; width: clamp(3.75rem, 6vw, 4.75rem); height: auto; flex: none; }
+.marca-texto { display: grid; gap: .3rem; }
+.marca-texto small {
+  color: var(--rosa);
+  font-size: max(.8rem, .42em);
+  font-weight: 500;
+  letter-spacing: .02em;
+  line-height: 1;
   text-transform: none;
 }
 .cuenta { margin-inline-start: auto; }
@@ -813,10 +777,6 @@ dialog::backdrop { background: #30122188; }
 .pagina-cliente > main, .pagina-cliente > .navegacion-deportista { flex: 1 0 auto; align-content: start; }
 .pagina-cliente :is(p, li, dd, label, legend, input, select, textarea, details p, .estado-deportista) { font-family: var(--lectura); }
 .pagina-cliente :is(input, select, textarea) { min-height: 48px; font-size: 1rem; }
-.pagina-cliente .marca { font-size: clamp(1.3rem, 3.4vw, 2.2rem); }
-.pagina-cliente .sello { width: clamp(4.25rem, 7vw, 5.5rem); }
-.pagina-cliente .sello-texto { font-size: clamp(.54rem, .95vw, .74rem); }
-.pagina-cliente .sello-subtitulo { font-size: clamp(.42rem, .62vw, .5rem); }
 .menu-inicio { display: flex; align-items: center; gap: .35rem 1.35rem; }
 .menu-inicio a:not(.sesion) { display: inline-flex; align-items: center; min-height: 44px; font-weight: 500; }
 .portada-inicio .enlace-preguntas { background: transparent; color: #ffe6f0; }
@@ -938,7 +898,8 @@ dialog::backdrop { background: #30122188; }
 @media (max-width: 43rem) {
   .menu-inicio a:not(.sesion) { display: none; }
   .pagina-cliente .barra { flex-wrap: nowrap; gap: .5rem; }
-  .pagina-cliente .marca { gap: .55rem; font-size: 1.1rem; }
+  .pagina-cliente .marca { gap: .6rem; font-size: 1.15rem; }
+  .sello { width: 3.4rem; }
   .pagina-cliente .barra .sesion { padding-inline: .8rem; font-size: .85rem; text-align: center; }
   .navegacion-deportista .menu-deportista.panel { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .35rem; }
   .navegacion-deportista .menu-deportista .sesion { flex-direction: column; justify-content: center; gap: .2rem; padding: .5rem .25rem; border-radius: .75rem; font-size: .8rem; line-height: 1.2; text-align: center; }
