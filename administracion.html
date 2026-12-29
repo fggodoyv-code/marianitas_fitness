@@ -7,11 +7,11 @@
   <title>Administración | Marianitas Fitness</title>
   <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&amp;display=swap">
-  <link rel="stylesheet" href="assets/css/estilos.css?v=redactar-mail-1">
+  <link rel="stylesheet" href="assets/css/estilos.css?v=respaldo-1">
   <script src="https://accounts.google.com/gsi/client" async></script>
-  <script src="app/comun/archivos-ejercicios.js" defer></script>
+  <script src="app/comun/archivos-ejercicios.js?v=respaldo-1" defer></script>
   <script src="app/comun/enlace-material.js" defer></script>
-  <script src="app/comun/registro-clientes.js?v=rutinas-2" defer></script>
+  <script src="app/comun/registro-clientes.js?v=respaldo-1" defer></script>
   <script src="app/comun/datos-rutina.js?v=curva-1" defer></script>
   <script src="app/integraciones/supabase.js" defer></script>
   <script src="app/integraciones/gmail.js?v=redactar-mail-1" defer></script>
@@ -22,14 +22,15 @@
   <script src="app/admin/progreso.js?v=8" defer></script>
   <script src="app/admin/ejercicios/base.js" defer></script>
   <script src="app/admin/ejercicios/filtro-corporal.js" defer></script>
-  <script src="app/admin/ejercicios/vista-archivo.js" defer></script>
-  <script src="app/admin/ejercicios/catalogo.js" defer></script>
-  <script src="app/admin/clientes/publicacion.js?v=seguimiento-cliente-1" defer></script>
+  <script src="app/admin/ejercicios/vista-archivo.js?v=respaldo-1" defer></script>
+  <script src="app/admin/ejercicios/catalogo.js?v=respaldo-1" defer></script>
+  <script src="app/admin/clientes/publicacion.js?v=respaldo-1" defer></script>
   <script src="app/admin/clientes/rutina-semanal.js?v=seguimiento-cliente-1" defer></script>
-  <script src="app/admin/clientes/mensajes.js?v=redactar-mail-1" defer></script>
+  <script src="app/admin/clientes/mensajes.js?v=respaldo-1" defer></script>
   <script src="app/admin/clientes/fichas.js?v=redactar-mail-1" defer></script>
   <script src="app/admin/clientes/gestion-rutinas.js?v=redactar-mail-1" defer></script>
-  <script src="app/admin/acceso.js?v=solicitudes-1" defer></script>
+  <script src="app/admin/respaldo.js?v=respaldo-1" defer></script>
+  <script src="app/admin/acceso.js?v=respaldo-1" defer></script>
   <script src="app/comun/chat-entrenadora.js?v=lista-chats-1" defer></script>
 </head>
 <body>
@@ -53,6 +54,10 @@
         <a href="#ejercicios"><span class="icono-menu" aria-hidden="true">🏋️</span>Ejercicios</a>
         <a href="#progreso"><span class="icono-menu" aria-hidden="true">📈</span>Progreso</a>
       </nav>
+      <div class="respaldo-panel">
+        <p id="estado-respaldo" role="status"></p>
+        <button id="respaldar-ahora" class="sesion" type="button">Respaldar ahora</button>
+      </div>
     </aside>
     <main class="contenido-gestion">
       <section id="resumen" data-vista aria-labelledby="titulo-resumen">

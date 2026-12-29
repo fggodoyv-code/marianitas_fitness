@@ -23,3 +23,18 @@ function operarArchivoEjercicio(modo, operar) {
     };
   });
 }
+
+function rutaArchivoCatalogo(id) {
+  return `catalogo/${id}`;
+}
+
+// Busca primero en este navegador y luego en el respaldo privado de la administración.
+async function leerArchivoEjercicio(id) {
+  const local = await operarArchivoEjercicio("readonly", (almacen) => almacen.get(id));
+  if (local) return local;
+  const servicio = await obtenerSupabaseRutinas("administrador");
+  const { data, error } = await servicio.storage.from(carpetaRutinasPrivadas).download(rutaArchivoCatalogo(id));
+  if (error || !data) return undefined;
+  await operarArchivoEjercicio("readwrite", (almacen) => almacen.put(data, id)).catch(() => {});
+  return data;
+}

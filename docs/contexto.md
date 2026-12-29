@@ -14,7 +14,7 @@ Marianitas Fitness ayuda a una entrenadora a preparar y compartir un plan semana
 
 - **GitHub Pages** publica la interfaz estática. Los archivos `app/admin/` siguen el menú y los scripts de `app/comun/` conservan las claves y formatos del navegador entre páginas.
 - **Supabase** guarda la copia publicada con un número estable y el correo autorizado. La base de datos comprueba los permisos de cada consulta. El material explicativo se guarda en un almacenamiento privado y se abre con enlaces temporales.
-- Publicar una rutina comparte el nombre, el correo de acceso y los datos de entrenamiento necesarios para esa vista. La ficha de solicitud y sus respuestas se mantienen en el navegador en esta etapa.
+- Publicar una rutina comparte el nombre, el correo de acceso y los datos de entrenamiento necesarios para esa vista. Las fichas y sus respuestas se trabajan en el navegador y se respaldan en una tabla privada de Supabase que solo lee administración.
 - La rutina publicada se comparte mediante un enlace, como `/marianitas_fitness/1042` en GitHub Pages. El correo recibe un código de acceso. Cambiar el número en la dirección no concede permisos sobre otra rutina.
 - **Gmail** usa la autorización de Google para la cuenta remitente. **WhatsApp** abre el chat con un mensaje preparado para revisión y envío.
 

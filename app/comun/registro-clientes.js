@@ -24,4 +24,9 @@ function leerClientes() {
 
 function escribirClientes(registros) {
   localStorage.setItem(claveClientes, JSON.stringify(registros));
+  avisarDatosGuardados();
+}
+
+function avisarDatosGuardados() {
+  window.dispatchEvent(new Event("marianitas:datos-guardados"));
 }

@@ -24,8 +24,10 @@ async function comprobarAdministrador() {
     panelAdministrador.hidden = false;
     cerrarSesionAdmin.hidden = false;
     estadoSesionAdmin.hidden = true;
-    cargarSolicitudes();
     if (location.hash === "#progreso") cargarProgreso();
+    const respaldado = await respaldarPanel(true);
+    // Sin la copia en línea, un navegador nuevo no debe empezar una lista de fichas aparte.
+    if (respaldado || localStorage.getItem(claveClientes) !== null) cargarSolicitudes();
   } catch {
     estadoSesionAdmin.textContent = "No se pudo verificar tu acceso. Recarga la página para volver a intentarlo.";
   }

@@ -49,7 +49,7 @@ function adjuntarMedioRutina(tarjeta, ejercicio) {
         if (firmado.error || !firmado.data?.signedUrl) throw new Error("Archivo no disponible");
         fuente = firmado.data.signedUrl;
       } else {
-        const archivo = await operarArchivoEjercicio("readonly", (almacen) => almacen.get(ejercicio.archivo.id));
+        const archivo = await leerArchivoEjercicio(ejercicio.archivo.id);
         if (!contenido.isConnected) return;
         if (!archivo) throw new Error("Archivo no encontrado");
         tipo = archivo.type;

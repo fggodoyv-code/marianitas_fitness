@@ -61,7 +61,7 @@ async function publicarSemanaRutina(cliente) {
       if (archivo?.id) {
         if (!/^[a-f0-9-]{36}$/i.test(archivo.id)) throw new Error("Un ejercicio tiene un archivo con identificador inválido.");
         if (!archivosPublicados.has(archivo.id)) {
-          const blob = await operarArchivoEjercicio("readonly", (almacen) => almacen.get(archivo.id));
+          const blob = await leerArchivoEjercicio(archivo.id);
           if (!blob || !/^(image|video)\//.test(blob.type)) throw new Error(`El archivo de «${nombre}» no está disponible en este navegador.`);
           const ruta = `${cliente.idRutina}/${archivo.id}`;
           const subida = await servicio.storage.from(carpetaRutinasPrivadas).upload(ruta, blob, {

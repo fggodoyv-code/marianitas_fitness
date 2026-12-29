@@ -299,6 +299,8 @@ dialog::backdrop { background: #30122188; }
   text-decoration: none;
 }
 .lateral a:hover, .lateral a[aria-current] { background: #fce4ef; color: var(--rosa); }
+.respaldo-panel { margin-top: .75rem; font-size: .85rem; }
+.respaldo-panel p { margin: 0 0 .5rem; }
 .lateral .icono-menu {
   flex: none;
   width: 1.4rem;

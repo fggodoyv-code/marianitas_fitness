@@ -15,7 +15,7 @@ async function mostrarArchivoEjercicio(ejercicio) {
   contenidoArchivoEjercicio.textContent = "Cargando archivo…";
   vistaArchivoEjercicio.showModal();
   try {
-    const archivo = await operarArchivoEjercicio("readonly", (almacen) => almacen.get(ejercicio.archivo.id));
+    const archivo = await leerArchivoEjercicio(ejercicio.archivo.id);
     if (!vistaArchivoEjercicio.open || turno !== turnoArchivo) return;
     if (!archivo) throw new Error("Archivo no encontrado");
     const esVideo = archivo.type.startsWith("video/");

@@ -121,6 +121,7 @@ function borrarEjercicio(indice, ejercicio) {
     }
     registros.splice(indice, 1);
     localStorage.setItem(claveEjercicios, JSON.stringify(registros));
+    avisarDatosGuardados();
     ejerciciosGuardados = registros;
   } catch {
     estadoEjercicios.textContent = "No se pudo borrar el ejercicio.";
@@ -212,6 +213,7 @@ formularioEjercicio.addEventListener("submit", async (evento) => {
       nuevos.push(ejercicio);
     }
     localStorage.setItem(claveEjercicios, JSON.stringify(nuevos));
+    avisarDatosGuardados();
     ejerciciosGuardados = nuevos;
   } catch {
     if (archivoGuardado) {

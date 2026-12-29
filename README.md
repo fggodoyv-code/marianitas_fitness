@@ -34,7 +34,8 @@ Los HTML principales están en la raíz para conservar las direcciones que usa G
 
 ## Datos y publicación
 
-- Las solicitudes, fichas y rutinas de trabajo se guardan en el navegador. Usa datos ficticios durante el desarrollo.
+- Las fichas, los borradores de rutinas, los mensajes tipo y el catálogo se guardan en el navegador y se respaldan en Supabase al iniciar sesión y después de cada cambio. Al entrar desde otro equipo, se recuperan solos. El estado aparece bajo el menú de administración. Usa datos ficticios durante el desarrollo.
+- Para habilitar ese respaldo, ejecuta [supabase/respaldo.sql](supabase/respaldo.sql) en **SQL Editor** después de `supabase/rutinas.sql`.
 - La versión pública se sirve desde `main` en GitHub Pages. [Abrir el sitio publicado](https://fggodoyv-code.github.io/marianitas_fitness/)
 - Para entrar como administrador y probar la publicación privada, crea primero el usuario administrador en Supabase Auth y ejecuta [supabase/rutinas.sql](supabase/rutinas.sql) en **SQL Editor**. Mantén activa la confirmación de correo y configura las plantillas **Confirm sign up** y **Magic link or OTP** con `{{ .Token }}` antes de probar el acceso del deportista.
 - Para usar **Enviar Gmail**, abre el panel público desde el origen autorizado en Google y autoriza la cuenta remitente en el diálogo de Google.

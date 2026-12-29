@@ -51,6 +51,7 @@ formularioMensajesRutina.addEventListener("submit", (evento) => {
   }
   try {
     localStorage.setItem(claveMensajesRutina, JSON.stringify(mensajes));
+    avisarDatosGuardados();
     estadoMensajesRutina.textContent = "Mensajes guardados.";
   } catch {
     estadoMensajesRutina.textContent = "No se pudieron guardar los mensajes en este navegador.";
