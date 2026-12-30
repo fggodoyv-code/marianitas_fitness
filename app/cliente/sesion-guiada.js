@@ -170,8 +170,9 @@ async function abrirSesionGuiada(contexto, dia, nombreDia, ejercicios) {
     const ultimas = new Map();
     for (const fila of registros) {
       if (fila.fecha === fecha) continue;
-      const anterior = ultimas.get(fila.ejercicio);
-      if (!anterior || anterior.fecha === fila.fecha) ultimas.set(fila.ejercicio, fila);
+      const anteriores = ultimas.get(fila.ejercicio);
+      if (!anteriores) ultimas.set(fila.ejercicio, [fila]);
+      else if (anteriores[0].fecha === fila.fecha) anteriores.push(fila);
     }
     datos.actual = Math.min(datos.actual, ejercicios.length - 1);
     sesionGuiada = { contexto, datos, ejercicios, claves, nombreDia, ultimas };
@@ -256,9 +257,13 @@ function pintarSesionGuiada() {
   document.querySelector("#nombre-ejercicio-sesion").textContent = ejercicio.nombre;
   document.querySelector("#numero-serie-sesion").textContent = hechas.length < planificadas
     ? `Serie ${hechas.length + 1} de ${planificadas}` : `Serie extra (${hechas.length + 1})`;
-  const objetivo = [ejercicio.repeticiones && `${ejercicio.repeticiones} repeticiones`, ejercicio.peso && `carga ${ejercicio.peso.toLowerCase()}`].filter(Boolean).join(", ");
+  const varian = repeticionesVarian(ejercicio);
+  const repeticiones = repeticionesDeSerie(ejercicio, hechas.length);
+  const objetivo = [repeticiones && `${repeticiones} repeticiones`, ejercicio.peso && `carga ${ejercicio.peso.toLowerCase()}`].filter(Boolean).join(", ");
   document.querySelector("#objetivo-serie-sesion").textContent = objetivo ? `Objetivo: ${objetivo}` : "";
-  const ultima = ultimas.get(claves[datos.actual]);
+  const anteriores = ultimas.get(claves[datos.actual]);
+  // Si las repeticiones cambian, se compara con la misma serie de la vez anterior.
+  const ultima = (varian && anteriores?.[hechas.length]) || anteriores?.at(-1);
   document.querySelector("#ultima-vez-sesion").textContent = ultima
     ? `La última vez: ${ultima.repeticiones} repeticiones con ${numeroSesion(ultima.peso_kg)} kg` : "";
   const indicaciones = document.querySelector("#indicaciones-sesion");
@@ -266,7 +271,7 @@ function pintarSesionGuiada() {
   indicaciones.closest("details").hidden = !indicaciones.childElementCount;
 
   const referencia = hechas.at(-1) ?? ultima;
-  formularioSerieSesion.elements.repeticiones.value = hechas.at(-1)?.repeticiones ?? ejercicio.repeticiones ?? ultima?.repeticiones ?? "";
+  formularioSerieSesion.elements.repeticiones.value = (varian ? repeticiones : hechas.at(-1)?.repeticiones ?? ejercicio.repeticiones) ?? ultima?.repeticiones ?? "";
   formularioSerieSesion.elements.peso.value = referencia ? Number(referencia.peso_kg) : /peso corporal/i.test(ejercicio.equipo ?? "") ? 0 : "";
   document.querySelector("#series-hechas-sesion").replaceChildren(...hechas.map((serie, indice) =>
     textoRutina("li", `Serie ${indice + 1}: ${serie.repeticiones} × ${numeroSesion(serie.peso_kg)} kg`)));
@@ -309,8 +314,9 @@ function pintarDescansoSesion() {
   const { datos, ejercicios } = sesionGuiada;
   const siguiente = ejercicios[datos.descanso.siguiente];
   const hechas = seriesHechasSesion(datos.descanso.siguiente).length;
+  const repeticiones = repeticionesVarian(siguiente) ? `, ${repeticionesDeSerie(siguiente, hechas)} repeticiones` : "";
   document.querySelector("#sigue-sesion").textContent =
-    `Sigue: ${siguiente.nombre}, serie ${hechas + 1} de ${Math.max(hechas + 1, seriesPlanificadas(siguiente))}`;
+    `Sigue: ${siguiente.nombre}, serie ${hechas + 1} de ${Math.max(hechas + 1, seriesPlanificadas(siguiente))}${repeticiones}`;
   document.querySelector("#sumar-descanso").hidden = !datos.descanso.hasta;
 }
 

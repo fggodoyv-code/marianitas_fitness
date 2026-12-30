@@ -1,7 +1,7 @@
 const semanaEjemplo = {
   _plan: { titulosDias: { lunes: "Espalda y piernas" } },
   lunes: [
-    { nombre: "Remo en polea", equipo: "Polea", series: "3", repeticiones: "10", peso: "Cómodo", descansoSegundos: "45",
+    { nombre: "Remo en polea", equipo: "Polea", series: "3", repeticiones: "15-12-10", peso: "Cómodo", descansoSegundos: "45",
       notas: "Lleva el agarre hacia el torso y vuelve con control.", indicacion: "Haz una pausa breve al acercar el agarre." },
     { nombre: "Sentadilla a silla", equipo: "Peso corporal", series: "2", repeticiones: "8", descansoMinutos: "1",
       notas: "Toca la silla suavemente y vuelve a ponerte de pie." },

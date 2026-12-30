@@ -150,22 +150,109 @@ function actualizarResumenEditor() {
   resumenEditorRutina.textContent = `${dias} ${dias === 1 ? "día" : "días"}, ${ejercicios} ${ejercicios === 1 ? "ejercicio" : "ejercicios"} y ${series} series por semana`;
 }
 
+const maximoSeriesDistintas = 20;
+
+// Permite usar las mismas repeticiones en todas las series o elegirlas una por una.
+function camposRepeticiones(entradaSeries, entradaUnica, alCambiar) {
+  const etiquetaUnica = entradaUnica.closest("label");
+  const grupo = document.createElement("div");
+  grupo.className = "repeticiones-serie campo-ancho";
+  const opcion = document.createElement("label");
+  opcion.className = "opcion-repeticiones";
+  const distintas = document.createElement("input");
+  distintas.type = "checkbox";
+  opcion.append(distintas, "Repeticiones distintas en cada serie");
+  const casillas = document.createElement("div");
+  casillas.className = "casillas-repeticiones";
+  const aviso = document.createElement("p");
+  aviso.setAttribute("role", "status");
+  grupo.append(opcion, aviso, casillas);
+  let valores = [];
+
+  const totalSeries = () => Math.min(maximoSeriesDistintas, Math.max(0, Math.floor(Number(entradaSeries.value)) || 0));
+
+  function pintar() {
+    const total = totalSeries();
+    etiquetaUnica.hidden = distintas.checked;
+    aviso.textContent = distintas.checked && total < 2 ? "Indica 2 series o más para elegir las repeticiones de cada una." : "";
+    if (!distintas.checked || total < 2) {
+      casillas.replaceChildren();
+      return;
+    }
+    while (valores.length < total) valores.push(valores.at(-1) ?? entradaUnica.value);
+    casillas.replaceChildren(...valores.slice(0, total).map((valor, indice) => {
+      const etiqueta = document.createElement("label");
+      const entrada = document.createElement("input");
+      entrada.type = "number";
+      entrada.min = entrada.step = 1;
+      entrada.required = true;
+      entrada.value = valor;
+      entrada.setAttribute("aria-label", `Repeticiones de la serie ${indice + 1}`);
+      entrada.addEventListener("input", () => {
+        valores[indice] = entrada.value;
+        alCambiar?.(leer());
+      });
+      etiqueta.append(`Serie ${indice + 1}`, entrada);
+      return etiqueta;
+    }));
+  }
+
+  function leer() {
+    if (!distintas.checked) return entradaUnica.value;
+    const lista = valores.slice(0, totalSeries() || valores.length).map((valor) => /^[1-9]\d*$/.test(valor) ? valor : "");
+    // Una casilla vacía toma el valor de la serie anterior o, si no hay, el primero disponible.
+    let anterior = lista.find(Boolean);
+    if (!anterior) return entradaUnica.value;
+    const completas = lista.map((valor) => (anterior = valor || anterior));
+    return completas.every((valor) => valor === completas[0]) ? completas[0] : completas.join("-");
+  }
+
+  function fijar(repeticiones) {
+    const lista = String(repeticiones ?? "").split("-");
+    distintas.checked = lista.length > 1;
+    valores = distintas.checked ? lista : [];
+    entradaUnica.value = lista[0];
+    pintar();
+  }
+
+  distintas.addEventListener("change", () => {
+    if (distintas.checked && entradaUnica.value !== valores[0]) valores = [];
+    if (!distintas.checked) entradaUnica.value = valores[0] ?? entradaUnica.value;
+    pintar();
+    alCambiar?.(leer());
+  });
+  entradaSeries.addEventListener("input", () => {
+    if (!distintas.checked) return;
+    pintar();
+    alCambiar?.(leer());
+  });
+  etiquetaUnica.after(grupo);
+  return { leer, fijar };
+}
+
+const { series: seriesPlanificacion, repeticiones: repeticionesPlanificacion } = formularioPlanificacion.elements;
+const repeticionesPorAgregar = camposRepeticiones(seriesPlanificacion, repeticionesPlanificacion);
+formularioPlanificacion.addEventListener("reset", () => repeticionesPorAgregar.fijar(""));
+
 // Los cambios se aplican al escribir y se guardan junto con la rutina.
 function ajustesEjercicioDia(ejercicio, detalle, nota) {
   const grupo = document.createElement("div");
   grupo.className = "ajustes-ejercicio campos-cliente";
+  const actualizar = () => {
+    detalle.textContent = detalleEjercicioDia(ejercicio);
+    nota.textContent = ejercicio.indicacion ?? "";
+    actualizarResumenEditor();
+  };
+  grupo.addEventListener("keydown", (evento) => {
+    if (evento.key === "Enter" && evento.target.localName === "input") evento.preventDefault();
+  });
   const agregar = (texto, campo, control, clase) => {
     const etiqueta = document.createElement("label");
     if (clase) etiqueta.className = clase;
     control.value = ejercicio[campo] ?? "";
     control.addEventListener("input", () => {
       ejercicio[campo] = control.value;
-      detalle.textContent = detalleEjercicioDia(ejercicio);
-      nota.textContent = ejercicio.indicacion ?? "";
-      actualizarResumenEditor();
-    });
-    control.addEventListener("keydown", (evento) => {
-      if (evento.key === "Enter" && control.localName === "input") evento.preventDefault();
+      actualizar();
     });
     etiqueta.append(texto, control);
     grupo.append(etiqueta);
@@ -177,8 +264,14 @@ function ajustesEjercicioDia(ejercicio, detalle, nota) {
     entrada.step = 1;
     return entrada;
   };
-  agregar("Series", "series", numero(1));
-  agregar("Repeticiones", "repeticiones", numero(1));
+  const series = numero(1);
+  const repeticiones = numero(1);
+  agregar("Series", "series", series);
+  agregar("Repeticiones", "repeticiones", repeticiones);
+  camposRepeticiones(series, repeticiones, (valor) => {
+    ejercicio.repeticiones = valor;
+    actualizar();
+  }).fijar(ejercicio.repeticiones);
   const carga = document.createElement("select");
   carga.append(new Option("Sin definir", ""), ...["Liviano", "Cómodo", "Cómodo pesado", "Pesado"].map((nivel) => new Option(nivel)));
   agregar("Carga", "peso", carga);
@@ -461,7 +554,7 @@ formularioPlanificacion.addEventListener("submit", (evento) => {
     return;
   }
   const series = datos.get("series");
-  const repeticiones = datos.get("repeticiones");
+  const repeticiones = repeticionesPorAgregar.leer();
   const peso = datos.get("peso");
   const descansoMinutos = datos.get("descansoMinutos");
   const descansoSegundos = datos.get("descansoSegundos");

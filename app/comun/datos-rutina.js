@@ -72,6 +72,16 @@ function nombreDiaConTitulo(dia, nombre, titulosDias) {
   return titulo ? `${nombre}: ${titulo}` : nombre;
 }
 
+// Las repeticiones se guardan como "12" si todas las series son iguales, o como "15-12-10" si cambian.
+function repeticionesVarian(ejercicio) {
+  return String(ejercicio.repeticiones ?? "").includes("-");
+}
+
+function repeticionesDeSerie(ejercicio, indice) {
+  const lista = String(ejercicio.repeticiones ?? "").split("-");
+  return lista[Math.min(indice, lista.length - 1)];
+}
+
 const nivelesCargaRutina = ["Liviano", "Cómodo", "Cómodo pesado", "Pesado"];
 
 function clavesEjerciciosRutina(dia, ejercicios) {
