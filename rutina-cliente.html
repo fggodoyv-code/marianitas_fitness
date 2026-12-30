@@ -7,14 +7,15 @@
   <title>Tu rutina semanal | Marianitas Fitness</title>
   <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg?v=logo-1">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700&amp;family=Oswald:wght@400;500;600;700&amp;display=swap">
-  <link rel="stylesheet" href="assets/css/estilos.css?v=repeticiones-serie-1">
+  <link rel="stylesheet" href="assets/css/estilos.css?v=descanso-1">
   <script src="app/comun/registro-clientes.js?v=respaldo-1" defer></script>
   <script src="app/comun/datos-rutina.js?v=repeticiones-serie-1" defer></script>
   <script src="app/comun/archivos-ejercicios.js?v=respaldo-1" defer></script>
   <script src="app/comun/enlace-material.js" defer></script>
   <script src="app/integraciones/supabase.js?v=google-1" defer></script>
   <script src="app/cliente/registro-entrenamiento.js?v=curva-1" defer></script>
-  <script src="app/cliente/sesion-guiada.js?v=repeticiones-serie-1" defer></script>
+  <script src="app/cliente/sonido-descanso.js?v=descanso-1" defer></script>
+  <script src="app/cliente/sesion-guiada.js?v=descanso-1" defer></script>
   <script src="app/cliente/vista-rutina.js?v=repeticiones-serie-1" defer></script>
 </head>
 <body class="pagina-cliente">
@@ -110,7 +111,11 @@
       <p id="reloj-descanso" class="reloj-descanso"></p>
       <p id="sigue-sesion"></p>
       <button id="seguir-sesion" class="accion boton-sesion" type="button">Siguiente serie</button>
-      <button id="sumar-descanso" class="sesion" type="button">15 segundos más</button>
+      <div class="controles-descanso">
+        <button id="pausar-descanso" class="sesion" type="button">Pausar</button>
+        <button id="sumar-descanso" class="sesion" type="button" aria-label="Sumar 15 segundos más">15 s más</button>
+        <button id="sonido-descanso" class="sesion" type="button">Sonido activado</button>
+      </div>
     </section>
     <form id="formulario-cierre-sesion" class="cierre-sesion" hidden>
       <h3 id="titulo-cierre-sesion" tabindex="-1">Termina tu entrenamiento</h3>

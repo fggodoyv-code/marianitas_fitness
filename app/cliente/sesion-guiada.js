@@ -16,6 +16,10 @@ let sesionGuiada;
 let intervaloSesion;
 let bloqueoPantallaSesion;
 let enviandoSesion;
+let ultimaCuentaDescanso;
+let ultimaCuentaReanudar;
+const botonSumarDescanso = document.querySelector("#sumar-descanso");
+const botonPausarDescanso = document.querySelector("#pausar-descanso");
 
 function claveSesion({ usuario, rutina, fecha, dia }) {
   return `${prefijoSesion}${usuario}:${rutina}:${fecha}:${dia}`;
@@ -139,6 +143,7 @@ function prepararBotonSesion(contexto, dia, nombreDia, ejercicios, nombreConTitu
 
 async function abrirSesionGuiada(contexto, dia, nombreDia, ejercicios) {
   if (botonComenzarRutina.disabled) return;
+  prepararSonidoDescanso();
   botonComenzarRutina.disabled = true;
   const fecha = fechaHoySesion();
   const claves = clavesEjerciciosRutina(dia, ejercicios);
@@ -184,7 +189,7 @@ async function abrirSesionGuiada(contexto, dia, nombreDia, ejercicios) {
     pintarSesionGuiada();
     dialogoSesion.showModal();
     clearInterval(intervaloSesion);
-    intervaloSesion = setInterval(actualizarRelojSesion, 250);
+    intervaloSesion = setInterval(actualizarRelojSesion, 100);
     mantenerPantallaSesion();
     if (seriesPorEnviar(datos)) sincronizarSesionAbierta();
   } catch {
@@ -320,27 +325,62 @@ function pintarDescansoSesion() {
   document.querySelector("#sumar-descanso").hidden = !datos.descanso.hasta;
 }
 
+// Cuenta 3, 2, 1 antes de reanudar. Devuelve true mientras la cuenta sigue.
+function contarParaReanudar(datos) {
+  const { descanso } = datos;
+  const falta = Math.ceil((descanso.reanuda - Date.now()) / 1000);
+  if (falta > 0) {
+    document.querySelector("#reloj-descanso").textContent = falta;
+    const mensaje = document.querySelector("#mensaje-descanso");
+    if (mensaje.textContent !== "Reanudando en") mensaje.textContent = "Reanudando en";
+    botonPausarDescanso.hidden = false;
+    botonPausarDescanso.textContent = "Cancelar";
+    botonSumarDescanso.disabled = true;
+    if (falta !== ultimaCuentaReanudar) sonarCuentaReanudar();
+    ultimaCuentaReanudar = falta;
+    return true;
+  }
+  const detenido = descanso.reanuda - descanso.pausa;
+  descanso.desde += detenido;
+  if (descanso.hasta) descanso.hasta += detenido;
+  descanso.pausa = descanso.reanuda = null;
+  ultimaCuentaReanudar = undefined;
+  guardarSesion(datos);
+  sonarReanudar();
+  return false;
+}
+
 function actualizarRelojSesion() {
   if (!sesionGuiada) return;
   const { datos } = sesionGuiada;
   if (!datos.cierre) relojSesion.textContent = minutosYSegundos((Date.now() - datos.inicio) / 1000);
   if (!datos.descanso) return;
-  const { hasta, desde } = datos.descanso;
+  if (datos.descanso.reanuda && contarParaReanudar(datos)) return;
+  const { hasta, desde, pausa } = datos.descanso;
+  // En pausa, el reloj queda detenido en el momento en que se pulsó el botón.
+  const ahora = pausa ?? Date.now();
+  botonPausarDescanso.textContent = pausa ? "Reanudar" : "Pausar";
+  botonSumarDescanso.disabled = false;
+  botonPausarDescanso.hidden = !pausa && Boolean(hasta) && hasta <= ahora;
   const reloj = document.querySelector("#reloj-descanso");
   const mensaje = document.querySelector("#mensaje-descanso");
   if (!hasta) {
-    reloj.textContent = minutosYSegundos((Date.now() - desde) / 1000);
-    mensaje.textContent = "Descansa lo que necesites";
+    reloj.textContent = minutosYSegundos((ahora - desde) / 1000);
+    mensaje.textContent = pausa ? "Descanso en pausa" : "Descansa lo que necesites";
     return;
   }
-  const falta = Math.ceil((hasta - Date.now()) / 1000);
+  const falta = Math.ceil((hasta - ahora) / 1000);
   reloj.textContent = minutosYSegundos(falta);
   pasoDescansoSesion.classList.toggle("descanso-listo", falta <= 0);
-  const texto = falta > 0 ? "Descanso" : "¡Listo! Vamos con la siguiente";
+  const texto = pausa ? "Descanso en pausa" : falta > 0 ? "Descanso" : "¡Listo! Vamos con la siguiente";
   if (mensaje.textContent !== texto) mensaje.textContent = texto;
+  if (pausa) return;
+  if (falta !== ultimaCuentaDescanso && falta > 0 && falta <= 3) sonarCuentaDescanso();
+  ultimaCuentaDescanso = falta;
   if (falta <= 0 && !datos.descanso.avisado) {
     datos.descanso.avisado = true;
     guardarSesion(datos);
+    sonarFinDescanso();
     navigator.vibrate?.([200, 100, 200]);
   }
 }
@@ -348,6 +388,7 @@ function actualizarRelojSesion() {
 formularioSerieSesion.addEventListener("submit", (evento) => {
   evento.preventDefault();
   if (!formularioSerieSesion.reportValidity()) return;
+  prepararSonidoDescanso();
   const { datos, ejercicios, claves } = sesionGuiada;
   const ejercicio = ejercicios[datos.actual];
   const clave = claves[datos.actual];
@@ -372,9 +413,24 @@ formularioSerieSesion.addEventListener("submit", (evento) => {
 });
 
 document.querySelector("#seguir-sesion").addEventListener("click", () => irAEjercicioSesion(sesionGuiada.datos.descanso.siguiente));
-document.querySelector("#sumar-descanso").addEventListener("click", () => {
+botonPausarDescanso.addEventListener("click", () => {
   const { datos } = sesionGuiada;
-  datos.descanso.hasta = Math.max(Date.now(), datos.descanso.hasta) + 15_000;
+  const { descanso } = datos;
+  prepararSonidoDescanso();
+  if (descanso.pausa) {
+    // Un segundo toque durante la cuenta la cancela y deja el descanso en pausa.
+    descanso.reanuda = descanso.reanuda ? null : Date.now() + 3000;
+    ultimaCuentaReanudar = undefined;
+  } else {
+    descanso.pausa = Date.now();
+  }
+  guardarSesion(datos);
+  actualizarRelojSesion();
+});
+botonSumarDescanso.addEventListener("click", () => {
+  const { datos } = sesionGuiada;
+  prepararSonidoDescanso();
+  datos.descanso.hasta = Math.max(datos.descanso.pausa ?? Date.now(), datos.descanso.hasta) + 15_000;
   datos.descanso.avisado = false;
   guardarSesion(datos);
   actualizarRelojSesion();
