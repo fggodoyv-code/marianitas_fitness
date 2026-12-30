@@ -79,7 +79,7 @@ async function publicarSemanaRutina(cliente) {
     origen: cliente.idRutina,
     correo: cliente.correo,
     nombre: [cliente.nombres, cliente.paterno, cliente.materno].filter(Boolean).join(" "),
-    semana: { ...semana, _plan: { titulo: cliente.titulo, semanas: cliente.semanas, inicio: cliente.inicio } },
+    semana: { ...semana, _plan: { titulo: cliente.titulo, semanas: cliente.semanas, inicio: cliente.inicio, titulosDias: cliente.titulosDias ?? {} } },
     actualizado: new Date().toISOString(),
   }, { onConflict: "origen" }).select("numero").single();
   if (error || !data?.numero) throw new Error("No se pudo publicar la rutina. Revisa las tablas y permisos de Supabase.");

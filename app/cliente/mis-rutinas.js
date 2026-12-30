@@ -92,7 +92,7 @@ function mostrarDiasPlanCliente(semana, hoy) {
     const entrena = diaConEntrenamiento(semana, dia);
     casilla.classList.toggle("dia-entrenamiento", entrena);
     if (dia === hoy) casilla.setAttribute("aria-current", "date");
-    casilla.title = `${nombre}: ${entrena ? "Entrenamiento" : "Sin entrenamiento"}`;
+    casilla.title = `${nombreDiaConTitulo(dia, nombre, semana?._plan?.titulosDias)}, ${entrena ? "con entrenamiento" : "sin entrenamiento"}`;
     casilla.setAttribute("aria-label", casilla.title);
     casilla.textContent = nombre.slice(0, 2);
     lista.append(casilla);

@@ -125,7 +125,7 @@ async function enviarSesionesPendientes(contexto) {
   return enviadas;
 }
 
-function prepararBotonSesion(contexto, dia, nombreDia, ejercicios) {
+function prepararBotonSesion(contexto, dia, nombreDia, ejercicios, nombreConTitulo) {
   panelComenzarRutina.hidden = !contexto || !ejercicios.length;
   if (panelComenzarRutina.hidden) return;
   const guardada = leerSesionGuardada(claveSesion({ usuario: contexto.usuario, rutina: contexto.numero, fecha: fechaHoySesion(), dia }));
@@ -134,7 +134,7 @@ function prepararBotonSesion(contexto, dia, nombreDia, ejercicios) {
   avisoComenzarRutina.textContent = continua
     ? "Tienes un entrenamiento abierto. Sigue donde lo dejaste."
     : `Te guiamos serie por serie en tu rutina del ${nombreDia.toLowerCase()}. Se registra con la fecha de hoy.`;
-  botonComenzarRutina.onclick = () => abrirSesionGuiada(contexto, dia, nombreDia, ejercicios);
+  botonComenzarRutina.onclick = () => abrirSesionGuiada(contexto, dia, nombreConTitulo, ejercicios);
 }
 
 async function abrirSesionGuiada(contexto, dia, nombreDia, ejercicios) {

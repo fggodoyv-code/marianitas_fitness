@@ -974,6 +974,9 @@ dialog::backdrop { background: #30122188; }
 .dias-editor small { min-height: 1em; font-size: .8rem; font-weight: 500; }
 .planificacion-rutina .dias-semana span { border-radius: .65rem; }
 .cabecera-dia-editor { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; margin-top: 1.25rem; }
+.campo-titulo-dia { margin: .65rem 0 .85rem; }
+.campo-titulo-dia label { display: grid; gap: .35rem; }
+#titulo-dia-deportista, #titulo-sesion-guiada { min-width: 0; overflow-wrap: anywhere; }
 .copiar-dia { display: flex; align-items: center; gap: .5rem; color: var(--texto-suave); }
 .copiar-dia select { padding: .35rem .6rem; border: 1px solid #b7849b; border-radius: .65rem; font: inherit; color: inherit; }
 .dia-vacio { padding: 1.5rem; border: 1px dashed #e3b4ca; border-radius: .85rem; color: var(--texto-suave); text-align: center; }

@@ -7,12 +7,12 @@
   <title>Administración | Marianitas Fitness</title>
   <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg?v=logo-1">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700&amp;family=Oswald:wght@400;500;600;700&amp;display=swap">
-  <link rel="stylesheet" href="assets/css/estilos.css?v=pulso-1">
+  <link rel="stylesheet" href="assets/css/estilos.css?v=titulos-dia-1">
   <script src="https://accounts.google.com/gsi/client" async></script>
   <script src="app/comun/archivos-ejercicios.js?v=respaldo-1" defer></script>
   <script src="app/comun/enlace-material.js" defer></script>
   <script src="app/comun/registro-clientes.js?v=respaldo-1" defer></script>
-  <script src="app/comun/datos-rutina.js?v=curva-1" defer></script>
+  <script src="app/comun/datos-rutina.js?v=titulos-dia-1" defer></script>
   <script src="app/integraciones/supabase.js?v=google-1" defer></script>
   <script src="app/integraciones/gmail.js?v=redactar-mail-1" defer></script>
   <script src="app/admin/menu.js?v=progreso-1" defer></script>
@@ -26,11 +26,11 @@
   <script src="app/admin/ejercicios/filtro-corporal.js" defer></script>
   <script src="app/admin/ejercicios/vista-archivo.js?v=respaldo-1" defer></script>
   <script src="app/admin/ejercicios/catalogo.js?v=respaldo-1" defer></script>
-  <script src="app/admin/clientes/publicacion.js?v=respaldo-1" defer></script>
-  <script src="app/admin/clientes/rutina-semanal.js?v=panel-1" defer></script>
+  <script src="app/admin/clientes/publicacion.js?v=titulos-dia-1" defer></script>
+  <script src="app/admin/clientes/rutina-semanal.js?v=titulos-dia-1" defer></script>
   <script src="app/admin/clientes/mensajes.js?v=respaldo-1" defer></script>
   <script src="app/admin/clientes/fichas.js?v=panel-1" defer></script>
-  <script src="app/admin/clientes/gestion-rutinas.js?v=panel-1" defer></script>
+  <script src="app/admin/clientes/gestion-rutinas.js?v=titulos-dia-1" defer></script>
   <script src="app/admin/respaldo.js?v=respaldo-1" defer></script>
   <script src="app/admin/acceso.js?v=respaldo-1" defer></script>
   <script src="app/comun/chat-entrenadora.js?v=lista-chats-1" defer></script>
@@ -219,6 +219,9 @@
                 <div class="cabecera-dia-editor">
                   <h3 id="titulo-dia-rutina">Lunes</h3>
                   <label class="copiar-dia" hidden>Copiar este día al <select id="copiar-dia-rutina"></select></label>
+                </div>
+                <div class="formulario-gestion campo-titulo-dia">
+                  <label>Título del día (opcional) <input id="nombre-dia-rutina" maxlength="60" placeholder="Ej.: Día de piernas" autocomplete="off"></label>
                 </div>
                 <p id="dia-rutina-vacio" class="dia-vacio">Día de descanso. Agrega un ejercicio para convertirlo en día de entrenamiento.</p>
                 <ol id="ejercicios-del-dia"></ol>

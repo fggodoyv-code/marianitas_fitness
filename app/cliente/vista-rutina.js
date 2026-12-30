@@ -1,4 +1,5 @@
 const semanaEjemplo = {
+  _plan: { titulosDias: { lunes: "Espalda y piernas" } },
   lunes: [
     { nombre: "Remo en polea", equipo: "Polea", series: "3", repeticiones: "10", peso: "Cómodo", descansoSegundos: "45",
       notas: "Lleva el agarre hacia el torso y vuelve con control.", indicacion: "Haz una pausa breve al acercar el agarre." },
@@ -125,8 +126,9 @@ function mostrarDiaDeportista(clave, nombre, fechaRegistro = fechaRecienteDeEntr
   }
   diaMostradoRutina = [clave, nombre, fechaRegistro];
   const ejercicios = rutinaDeportista[clave] ?? [];
-  prepararBotonSesion(contextoEntrenamiento, clave, nombre, ejercicios);
-  document.querySelector("#titulo-dia-deportista").textContent = nombre;
+  const nombreConTitulo = nombreDiaConTitulo(clave, nombre, rutinaDeportista._plan?.titulosDias);
+  prepararBotonSesion(contextoEntrenamiento, clave, nombre, ejercicios, nombreConTitulo);
+  document.querySelector("#titulo-dia-deportista").textContent = nombreConTitulo;
   document.querySelector("#cantidad-ejercicios-dia").textContent = `${ejercicios.length} ${ejercicios.length === 1 ? "ejercicio" : "ejercicios"}`;
   document.querySelector("#dia-deportista-vacio").hidden = ejercicios.length > 0;
   const tarjetas = ejercicios.map(crearTarjetaRutina);
@@ -179,7 +181,7 @@ function pintarRutinaDeportista(semana) {
     opcion.name = "dia-deportista";
     opcion.value = dia;
     opcion.checked = dia === primerDia;
-    opcion.setAttribute("aria-label", nombre);
+    opcion.setAttribute("aria-label", nombreDiaConTitulo(dia, nombre, semana._plan?.titulosDias));
     opcion.addEventListener("change", () => mostrarDiaDeportista(dia, nombre));
     etiqueta.append(opcion, textoRutina("span", nombre.slice(0, 3)));
     selectorDiasDeportista.append(etiqueta);

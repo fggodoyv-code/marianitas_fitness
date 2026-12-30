@@ -101,7 +101,9 @@ function tiraSemanaRutina(rutina) {
     const cantidad = document.createElement("strong");
     cantidad.textContent = total || "–";
     dia.append(nombre, cantidad);
-    dia.setAttribute("aria-label", `${etiqueta}: ${total ? `${total} ${total === 1 ? "ejercicio" : "ejercicios"}` : "descanso"}`);
+    const nombreDia = nombreDiaConTitulo(value, etiqueta, rutina.titulosDias);
+    dia.title = `${nombreDia}, ${total ? `${total} ${total === 1 ? "ejercicio" : "ejercicios"}` : "descanso"}`;
+    dia.setAttribute("aria-label", dia.title);
     lista.append(dia);
   }
   return lista;
@@ -198,7 +200,7 @@ formularioCopiaRutina.addEventListener("submit", (evento) => {
     [dia, ejercicios.map((ejercicio) => ({ ...ejercicio, idSeguimiento: crypto.randomUUID() }))]));
   const copia = {
     titulo: titulo.value.trim() || "Rutina semanal", semanas: rutinaPorCopiar.semanas ?? 1, inicio: inicio.value,
-    rutinaSemanal, idRutina: crypto.randomUUID(), enlaceRutina: "",
+    rutinaSemanal, titulosDias: { ...rutinaPorCopiar.titulosDias }, idRutina: crypto.randomUUID(), enlaceRutina: "",
   };
   registros[indice] = { ...registros[indice], rutinas: [...rutinasDeCliente(registros[indice]), copia] };
   try {
@@ -222,7 +224,7 @@ function editarPlanRutina(indice) {
   semanasPlanRutina.value = actual?.semanas ?? 1;
   inicioPlanRutina.value = actual?.inicio ?? "";
   actualizarFinPlanRutina();
-  abrirRutinaSemanal(nombreCompleto(cliente), actual?.rutinaSemanal, (rutinaSemanal, dialogo, error) => {
+  abrirRutinaSemanal(nombreCompleto(cliente), actual?.rutinaSemanal, actual?.titulosDias, (rutinaSemanal, titulosDias, dialogo, error) => {
     const titulo = tituloPlanRutina.value.trim();
     const semanas = Number(semanasPlanRutina.value);
     const inicio = inicioPlanRutina.value;
@@ -236,7 +238,7 @@ function editarPlanRutina(indice) {
       return;
     }
     const rutina = {
-      ...actual, titulo, semanas, inicio, rutinaSemanal, enlaceRutina: "",
+      ...actual, titulo, semanas, inicio, rutinaSemanal, titulosDias, enlaceRutina: "",
       idRutina: actual?.idRutina ?? crypto.randomUUID(),
     };
     rutinas[indice] = rutina;
@@ -275,6 +277,7 @@ async function publicarPlanRutina(cliente, rutina) {
     const planes = rutinasDeCliente(vigente);
     const plan = planes.find((item) => item.idRutina === rutina.idRutina);
     const alDia = JSON.stringify(plan.rutinaSemanal) === JSON.stringify(rutina.rutinaSemanal) &&
+      JSON.stringify(plan.titulosDias) === JSON.stringify(rutina.titulosDias) &&
       plan.titulo === rutina.titulo && plan.semanas === rutina.semanas && plan.inicio === rutina.inicio &&
       valorFicha(vigente, "correo")?.trim().toLowerCase() === correo;
     plan.numeroRutina = numero;

@@ -3,6 +3,7 @@ const formularioRutinaSemanal = document.querySelector("#formulario-rutina-seman
 const diasRutina = [...formularioRutinaSemanal.querySelectorAll('input[name="dia"]')];
 const listaEjerciciosDia = document.querySelector("#ejercicios-del-dia");
 const tituloDiaRutina = document.querySelector("#titulo-dia-rutina");
+const campoTituloDia = document.querySelector("#nombre-dia-rutina");
 const diaRutinaVacio = document.querySelector("#dia-rutina-vacio");
 const selectorEjercicioRutina = document.querySelector("#ejercicio-rutina");
 const sugerenciasEjercicioRutina = document.querySelector("#sugerencias-ejercicio-rutina");
@@ -27,6 +28,7 @@ let ejercicioEnAjuste = null;
 let versionInicialRutina = "";
 
 let agendaRutina = {};
+let titulosDiasRutina = {};
 let opcionesEjercicioRutina = new Map();
 let guardarRutinaSemanal;
 let zonaRutina = "";
@@ -193,6 +195,7 @@ function mostrarDiaRutina() {
   const dia = diaElegidoRutina();
   const ejercicios = agendaRutina[dia.value];
   tituloDiaRutina.textContent = dia.getAttribute("aria-label");
+  campoTituloDia.value = titulosDiasRutina[dia.value] ?? "";
   diaRutinaVacio.hidden = ejercicios.length > 0;
   listaEjerciciosDia.replaceChildren();
   copiarDiaRutina.closest("label").hidden = ejercicios.length === 0;
@@ -257,9 +260,25 @@ function mostrarDiaRutina() {
   });
 }
 
+campoTituloDia.addEventListener("input", () => {
+  titulosDiasRutina[diaElegidoRutina().value] = campoTituloDia.value;
+});
+campoTituloDia.addEventListener("keydown", (evento) => {
+  if (evento.key === "Enter") evento.preventDefault();
+});
+
+function titulosDiasParaGuardar() {
+  return Object.fromEntries(diasRutina.map(({ value }) => [value, (titulosDiasRutina[value] ?? "").trim()])
+    .filter(([, titulo]) => titulo));
+}
+
 copiarDiaRutina.addEventListener("change", () => {
   const destino = copiarDiaRutina.value;
   if (!destino) return;
+  // El título acompaña a la copia solo si el día de destino estaba libre.
+  if (!agendaRutina[destino].length && !titulosDiasRutina[destino]?.trim()) {
+    titulosDiasRutina[destino] = titulosDiasRutina[diaElegidoRutina().value] ?? "";
+  }
   const copias = agendaRutina[diaElegidoRutina().value].map((ejercicio) => ({ ...ejercicio, idSeguimiento: crypto.randomUUID() }));
   agendaRutina[destino].push(...copias);
   diasRutina.find(({ value }) => value === destino).checked = true;
@@ -280,7 +299,7 @@ function elegirDiaRutina() {
 }
 
 function versionActualRutina() {
-  return JSON.stringify([agendaRutina, tituloPlanRutina.value, semanasPlanRutina.value, inicioPlanRutina.value]);
+  return JSON.stringify([agendaRutina, titulosDiasParaGuardar(), tituloPlanRutina.value, semanasPlanRutina.value, inicioPlanRutina.value]);
 }
 
 function descartarCambiosRutina() {
@@ -291,7 +310,8 @@ dialogoRutinaSemanal.addEventListener("cancel", (evento) => {
   if (evento.target === dialogoRutinaSemanal && !descartarCambiosRutina()) evento.preventDefault();
 });
 
-function abrirRutinaSemanal(nombre, rutina, guardar) {
+function abrirRutinaSemanal(nombre, rutina, titulosDias, guardar) {
+  titulosDiasRutina = { ...titulosDias };
   agendaRutina = Object.fromEntries(diasRutina.map(({ value }) => {
     const ejercicios = rutina?.[value] ?? [];
     const claves = clavesEjerciciosRutina(value, ejercicios);
@@ -461,5 +481,5 @@ formularioPlanificacion.addEventListener("submit", (evento) => {
 
 formularioRutinaSemanal.addEventListener("submit", (evento) => {
   evento.preventDefault();
-  guardarRutinaSemanal(agendaRutina, dialogoRutinaSemanal, errorRutinaSemanal);
+  guardarRutinaSemanal(agendaRutina, titulosDiasParaGuardar(), dialogoRutinaSemanal, errorRutinaSemanal);
 });
