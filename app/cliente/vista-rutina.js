@@ -5,6 +5,8 @@ const semanaEjemplo = {
       notas: "Lleva el agarre hacia el torso y vuelve con control.", indicacion: "Haz una pausa breve al acercar el agarre." },
     { nombre: "Sentadilla a silla", equipo: "Peso corporal", series: "2", repeticiones: "8", descansoMinutos: "1",
       notas: "Toca la silla suavemente y vuelve a ponerte de pie." },
+    { nombre: "Plancha", equipo: "Peso corporal", series: "3", tiempoSegundos: "40", descansoSegundos: "30",
+      notas: "Mantén la espalda recta y respira con calma." },
   ],
 };
 const listaRutinaDeportista = document.querySelector("#lista-rutina-deportista");
@@ -95,8 +97,9 @@ function crearTarjetaRutina(ejercicio) {
     ejercicio.descansoMinutos && `${ejercicio.descansoMinutos} min`,
     ejercicio.descansoSegundos && `${ejercicio.descansoSegundos} s`,
   ].filter(Boolean).join(" ");
+  const tiempo = segundosPorSerie(ejercicio);
   const metricas = [
-    ["Series", ejercicio.series], ["Repeticiones", ejercicio.repeticiones],
+    ["Series", ejercicio.series], tiempo ? ["Tiempo", textoSegundos(tiempo)] : ["Repeticiones", ejercicio.repeticiones],
     ["Peso", ejercicio.peso], ["Descanso", descanso],
   ].filter(([, valor]) => valor);
   if (metricas.length) {

@@ -23,13 +23,14 @@ function fechaRecienteDeEntrenamiento(dia, hoy = fechaActualEnChile()) {
 }
 
 function textoSerieRegistrada(registro, posicion) {
-  const detalle = `${registro.repeticiones} rep · ${registro.peso_kg} kg`;
+  const detalle = `${registro.segundos ? textoSegundos(registro.segundos) : `${registro.repeticiones} rep`} · ${registro.peso_kg} kg`;
   return registro.numero_serie === 0
     ? `Registro anterior: ${registro.series} series × ${detalle}`
     : `Serie ${posicion}: ${detalle}`;
 }
 
-function formularioRegistroEjercicio(contexto, fecha, clave, registros = [], cargaIndicada) {
+function formularioRegistroEjercicio(contexto, fecha, clave, registros = [], ejercicio) {
+  const medida = segundosPorSerie(ejercicio) ? "segundos" : "repeticiones";
   const formulario = document.createElement("form");
   formulario.method = "post";
   formulario.className = "formulario-gestion registro-ejercicio";
@@ -39,7 +40,7 @@ function formularioRegistroEjercicio(contexto, fecha, clave, registros = [], car
   const grupos = document.createElement("div");
   grupos.className = "campos-cliente";
   for (const [nombre, titulo, minimo, paso, maximo] of [
-    ["repeticiones", "Repeticiones", "1", "1", "2147483647"],
+    medida === "segundos" ? ["segundos", "Tiempo (segundos)", "1", "1", "86400"] : ["repeticiones", "Repeticiones", "1", "1", "2147483647"],
     ["peso_kg", "Peso (kg)", "0", "0.01", "999999.99"],
   ]) {
     const etiqueta = textoRutina("label", titulo);
@@ -98,12 +99,12 @@ function formularioRegistroEjercicio(contexto, fecha, clave, registros = [], car
     editar.addEventListener("click", () => {
       if (guardar.disabled) return;
       serieEnEdicion = serie;
-      formulario.elements.repeticiones.value = registro.repeticiones;
+      formulario.elements[medida].value = registro[medida] ?? "";
       formulario.elements.peso_kg.value = registro.peso_kg;
       guardar.textContent = "Guardar cambios";
       cancelar.hidden = false;
       estado.textContent = `Editando ${detalle.textContent}.`;
-      formulario.elements.repeticiones.focus();
+      formulario.elements[medida].focus();
     });
     borrar.addEventListener("click", async () => {
       if (guardar.disabled || !(await confirmarBorradoSerie(detalle.textContent))) return;
@@ -144,14 +145,14 @@ function formularioRegistroEjercicio(contexto, fecha, clave, registros = [], car
   formulario.addEventListener("submit", async (evento) => {
     evento.preventDefault();
     if (guardar.disabled || !formulario.reportValidity()) return;
-    const { repeticiones, peso_kg } = formulario.elements;
+    const { peso_kg } = formulario.elements;
     const valores = {
-      repeticiones: repeticiones.valueAsNumber, peso_kg: peso_kg.valueAsNumber,
+      repeticiones: null, segundos: null, [medida]: formulario.elements[medida].valueAsNumber, peso_kg: peso_kg.valueAsNumber,
     };
     const registro = {
       usuario: contexto.usuario, rutina: contexto.numero, fecha, ejercicio: clave,
       numero_serie: siguienteSerie, series: 1, ...valores,
-      carga_indicada: nivelesCargaRutina.includes(cargaIndicada) ? cargaIndicada : null,
+      carga_indicada: nivelesCargaRutina.includes(ejercicio.peso) ? ejercicio.peso : null,
     };
     campos.disabled = guardar.disabled = cancelar.disabled = true;
     estado.textContent = "Guardando…";
@@ -190,7 +191,7 @@ async function cargarRegistroDelDia(contexto, dia, ejercicios, tarjetas, fecha) 
   const claves = clavesEjerciciosRutina(dia, ejercicios);
   try {
     const resultado = await contexto.servicio.from("registros_entrenamiento")
-      .select("ejercicio,numero_serie,series,repeticiones,peso_kg").eq("rutina", contexto.numero).eq("fecha", fecha)
+      .select("ejercicio,numero_serie,series,repeticiones,segundos,peso_kg").eq("rutina", contexto.numero).eq("fecha", fecha)
       .order("numero_serie");
     if (!tarjetas[0].isConnected) return;
     if (resultado.error) throw resultado.error;
@@ -200,7 +201,7 @@ async function cargarRegistroDelDia(contexto, dia, ejercicios, tarjetas, fecha) 
       registros.get(registro.ejercicio).push(registro);
     }
     tarjetas.forEach((tarjeta, indice) => {
-      tarjeta.append(formularioRegistroEjercicio(contexto, fecha, claves[indice], registros.get(claves[indice]), ejercicios[indice].peso));
+      tarjeta.append(formularioRegistroEjercicio(contexto, fecha, claves[indice], registros.get(claves[indice]), ejercicios[indice]));
     });
     estadoEntrenamiento.textContent = "";
   } catch (error) {

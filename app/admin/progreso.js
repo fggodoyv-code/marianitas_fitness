@@ -346,7 +346,7 @@ function pintarEjerciciosProgreso(ejercicios) {
     const marca = document.createElement("div");
     marca.append(`${numeroProgreso.format(Math.round(ejercicio.marca * 10) / 10)} ${unidad}`, lineaDetalle(medida));
     const vez = document.createElement("div");
-    vez.append(`${ultima.mejor.repeticiones} rep con ${numeroProgreso.format(ultima.peso)} kg`, lineaDetalle(fechaCorta(ultima.fecha)));
+    vez.append(`${textoMedidaSerie(ultima.mejor)} con ${numeroProgreso.format(ultima.peso)} kg`, lineaDetalle(fechaCorta(ultima.fecha)));
     const fila = cuerpo.insertRow();
     for (const [titulo, contenido] of [["Ejercicio", ver], ["Sesiones", String(ejercicio.sesiones.length)], ["Última vez", vez],
       ["Mejor marca", marca], ["Tendencia", etiquetaTendencia(ejercicio)], ["Evolución", miniaturaTendencia(ejercicio.valores)]]) {
@@ -370,7 +370,7 @@ function referenciasCargaProgreso(registros) {
   const grupos = new Map();
   for (const { fecha, carga_indicada, repeticiones, peso_kg } of registros) {
     const nivel = nivelesCargaRutina.indexOf(carga_indicada);
-    if (nivel < 0) continue;
+    if (nivel < 0 || !repeticiones) continue;
     const clave = `${nivel}:${repeticiones}`;
     if (!grupos.has(clave)) grupos.set(clave, { nivel, repeticiones, dias: new Map() });
     const dias = grupos.get(clave).dias;
@@ -403,7 +403,7 @@ function pintarDetalleEjercicio(ejercicio, registros) {
     ejercicioProgreso.focus();
   });
   cabecera.append(titulo, todos);
-  const describir = (sesion) => `${fechaCorta(sesion.fecha)}: ${numeroProgreso.format(Math.round(sesion[ejercicio.medida] * 10) / 10)} ${unidad} (${sesion.mejor.repeticiones} rep con ${numeroProgreso.format(sesion.peso)} kg, ${sesion.series} series)`;
+  const describir = (sesion) => `${fechaCorta(sesion.fecha)}: ${numeroProgreso.format(Math.round(sesion[ejercicio.medida] * 10) / 10)} ${unidad} (${textoMedidaSerie(sesion.mejor)} con ${numeroProgreso.format(sesion.peso)} kg, ${sesion.series} series)`;
   const lectura = lecturaGrafico(describir(ejercicio.sesiones.at(-1)));
   const lienzo = document.createElement("div");
   lienzo.className = "linea-ejercicio";
@@ -458,7 +458,7 @@ function pintarHistorialProgreso() {
   const registros = registrosHistorialProgreso.filter(({ fecha }) => !fechaProgreso.value || fecha === fechaProgreso.value);
   const tabla = document.createElement("table");
   const cabecera = tabla.createTHead().insertRow();
-  for (const titulo of ["Fecha", "Rutina", "Ejercicio", "Carga indicada", "Serie", "Reps. por serie", "Peso usado"]) {
+  for (const titulo of ["Fecha", "Rutina", "Ejercicio", "Carga indicada", "Serie", "Reps. o tiempo por serie", "Peso usado"]) {
     const celda = textoProgreso("th", titulo);
     celda.scope = "col";
     cabecera.append(celda);
@@ -476,7 +476,7 @@ function pintarHistorialProgreso() {
       fechaInicioRutina(registro.fecha), registro.nombreRutina, registro.nombreEjercicio,
       registro.carga_indicada || (registro.cargaIndicada ? `${registro.cargaIndicada} (plan actual)` : "—"),
       registro.numero_serie ? String(numero) : `${registro.series} (registro agrupado)`,
-      numeroProgreso.format(registro.repeticiones), `${numeroProgreso.format(registro.peso_kg)} kg`,
+      registro.segundos ? textoSegundos(registro.segundos) : numeroProgreso.format(registro.repeticiones), `${numeroProgreso.format(registro.peso_kg)} kg`,
     ]) fila.insertCell().textContent = valor;
   }
   detalleHistorialProgreso.replaceChildren(tabla);
@@ -544,7 +544,7 @@ async function cargarProgreso() {
     const servicio = await obtenerSupabaseRutinas("administrador");
     const [rutinas, registros, sesiones, pulsos] = await Promise.all([
       leerPaginasProgreso(() => servicio.from("rutinas_publicadas").select("numero,correo,nombre,semana").order("numero")),
-      leerPaginasProgreso(() => servicio.from("registros_entrenamiento").select("rutina,fecha,ejercicio,numero_serie,series,repeticiones,peso_kg,carga_indicada")
+      leerPaginasProgreso(() => servicio.from("registros_entrenamiento").select("rutina,fecha,ejercicio,numero_serie,series,repeticiones,segundos,peso_kg,carga_indicada")
         .order("usuario").order("rutina").order("fecha").order("ejercicio").order("numero_serie")),
       // Sin la tabla de sesiones, el resto del análisis sigue disponible.
       leerPaginasProgreso(() => servicio.from("sesiones_entrenamiento").select("id,rutina,fecha,inicio,duracion_min,esfuerzo,nota").order("fecha").order("id"))

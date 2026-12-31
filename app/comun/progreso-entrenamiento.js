@@ -11,6 +11,11 @@ async function leerPaginasProgreso(consulta) {
   }
 }
 
+function textoMedidaSerie({ segundos, repeticiones }) {
+  return segundos ? textoSegundos(segundos) : `${repeticiones} rep`;
+}
+
+// Las series por tiempo suman series, pero no repeticiones ni volumen.
 function agruparProgreso(registros, periodo) {
   const grupos = new Map();
   for (const registro of registros) {

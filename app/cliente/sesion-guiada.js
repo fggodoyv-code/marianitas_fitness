@@ -18,6 +18,9 @@ let bloqueoPantallaSesion;
 let enviandoSesion;
 let ultimaCuentaDescanso;
 let ultimaCuentaReanudar;
+const pasoTrabajoSesion = document.querySelector("#paso-trabajo-sesion");
+const botonPausarTrabajo = document.querySelector("#pausar-trabajo");
+const botonTerminarTrabajo = document.querySelector("#terminar-trabajo");
 const botonSumarDescanso = document.querySelector("#sumar-descanso");
 const botonPausarDescanso = document.querySelector("#pausar-descanso");
 
@@ -52,18 +55,18 @@ function seriesPorEnviar(datos) {
 async function enviarSerieSesion(servicio, datos, clave, serie, reintento) {
   const fila = {
     usuario: datos.usuario, rutina: datos.rutina, fecha: datos.fecha, ejercicio: clave, numero_serie: serie.numero_serie,
-    series: 1, repeticiones: serie.repeticiones, peso_kg: serie.peso_kg, carga_indicada: serie.carga_indicada,
+    series: 1, repeticiones: serie.repeticiones ?? null, segundos: serie.segundos ?? null, peso_kg: serie.peso_kg, carga_indicada: serie.carga_indicada,
   };
   for (let intento = 0; intento < 20; intento += 1) {
     const { error } = await servicio.from("registros_entrenamiento").insert(fila);
     if (!error) break;
     if (error.code !== "23505") throw error;
     // El número ya existe: puede ser este mismo envío repetido o una serie anotada desde otro lugar.
-    const { data, error: errorLectura } = await servicio.from("registros_entrenamiento").select("repeticiones,peso_kg")
+    const { data, error: errorLectura } = await servicio.from("registros_entrenamiento").select("repeticiones,segundos,peso_kg")
       .eq("usuario", fila.usuario).eq("rutina", fila.rutina).eq("fecha", fila.fecha).eq("ejercicio", clave)
       .eq("numero_serie", fila.numero_serie).maybeSingle();
     if (errorLectura) throw errorLectura;
-    if (reintento && data && data.repeticiones === fila.repeticiones && Number(data.peso_kg) === fila.peso_kg) break;
+    if (reintento && data && data.repeticiones === fila.repeticiones && data.segundos === fila.segundos && Number(data.peso_kg) === fila.peso_kg) break;
     fila.numero_serie += 1;
     serie.numero_serie = fila.numero_serie;
   }
@@ -159,7 +162,7 @@ async function abrirSesionGuiada(contexto, dia, nombreDia, ejercicios) {
       datos = null;
     }
     const { data, error } = await contexto.servicio.from("registros_entrenamiento")
-      .select("ejercicio,fecha,numero_serie,repeticiones,peso_kg").eq("usuario", contexto.usuario).eq("rutina", contexto.numero)
+      .select("ejercicio,fecha,numero_serie,repeticiones,segundos,peso_kg").eq("usuario", contexto.usuario).eq("rutina", contexto.numero)
       .order("fecha", { ascending: false }).order("numero_serie").limit(300);
     if (error && !datos) throw error;
     const registros = data ?? [];
@@ -169,8 +172,8 @@ async function abrirSesionGuiada(contexto, dia, nombreDia, ejercicios) {
       if (error) continue;
       // Las series de hoy anotadas fuera del modo guiado también cuentan.
       datos.previas[clave] = registros.filter((fila) => fila.ejercicio === clave && fila.fecha === fecha &&
-        !datos.series[clave].some((serie) => serie.numero_serie === fila.numero_serie)).map(({ numero_serie, repeticiones, peso_kg }) =>
-        ({ numero_serie, repeticiones, peso_kg: Number(peso_kg) }));
+        !datos.series[clave].some((serie) => serie.numero_serie === fila.numero_serie)).map(({ numero_serie, repeticiones, segundos, peso_kg }) =>
+        ({ numero_serie, repeticiones, segundos, peso_kg: Number(peso_kg) }));
     }
     const ultimas = new Map();
     for (const fila of registros) {
@@ -241,6 +244,7 @@ function descansoPlanificado(ejercicio) {
 
 function mostrarPasoSesion(paso) {
   pasoSerieSesion.hidden = paso !== "serie";
+  pasoTrabajoSesion.hidden = paso !== "trabajo";
   pasoDescansoSesion.hidden = paso !== "descanso";
   formularioCierreSesion.hidden = paso !== "cierre";
   document.querySelector("#cambiar-ejercicio-sesion").hidden = paso === "cierre";
@@ -264,30 +268,39 @@ function pintarSesionGuiada() {
     ? `Serie ${hechas.length + 1} de ${planificadas}` : `Serie extra (${hechas.length + 1})`;
   const varian = repeticionesVarian(ejercicio);
   const repeticiones = repeticionesDeSerie(ejercicio, hechas.length);
-  const objetivo = [repeticiones && `${repeticiones} repeticiones`, ejercicio.peso && `carga ${ejercicio.peso.toLowerCase()}`].filter(Boolean).join(", ");
+  const tiempo = segundosPorSerie(ejercicio);
+  const objetivo = [tiempo ? textoSegundos(tiempo) : repeticiones && `${repeticiones} repeticiones`, ejercicio.peso && `carga ${ejercicio.peso.toLowerCase()}`].filter(Boolean).join(", ");
   document.querySelector("#objetivo-serie-sesion").textContent = objetivo ? `Objetivo: ${objetivo}` : "";
   const anteriores = ultimas.get(claves[datos.actual]);
   // Si las repeticiones cambian, se compara con la misma serie de la vez anterior.
   const ultima = (varian && anteriores?.[hechas.length]) || anteriores?.at(-1);
   document.querySelector("#ultima-vez-sesion").textContent = ultima
-    ? `La última vez: ${ultima.repeticiones} repeticiones con ${numeroSesion(ultima.peso_kg)} kg` : "";
+    ? `La última vez: ${ultima.segundos ? textoSerieTiempo(ultima) : `${ultima.repeticiones} repeticiones con ${numeroSesion(ultima.peso_kg)} kg`}` : "";
   const indicaciones = document.querySelector("#indicaciones-sesion");
   indicaciones.replaceChildren(...[ejercicio.indicacion, ejercicio.notas].filter(Boolean).map((texto) => textoRutina("p", texto)));
   indicaciones.closest("details").hidden = !indicaciones.childElementCount;
 
   const referencia = hechas.at(-1) ?? ultima;
-  formularioSerieSesion.elements.repeticiones.value = (varian ? repeticiones : hechas.at(-1)?.repeticiones ?? ejercicio.repeticiones) ?? ultima?.repeticiones ?? "";
-  formularioSerieSesion.elements.peso.value = referencia ? Number(referencia.peso_kg) : /peso corporal/i.test(ejercicio.equipo ?? "") ? 0 : "";
+  // En una serie por tiempo, el cronómetro reemplaza a las repeticiones.
+  const campoRepeticiones = formularioSerieSesion.elements.repeticiones;
+  campoRepeticiones.closest(".campo-serie").hidden = campoRepeticiones.disabled = tiempo > 0;
+  formularioSerieSesion.querySelector('[type="submit"]').textContent = tiempo ? `Comenzar ${textoSegundos(tiempo)}` : "Serie lista";
+  campoRepeticiones.value = (varian ? repeticiones : hechas.at(-1)?.repeticiones ?? ejercicio.repeticiones) ?? ultima?.repeticiones ?? "";
+  formularioSerieSesion.elements.peso.value = referencia ? Number(referencia.peso_kg) : tiempo || /peso corporal/i.test(ejercicio.equipo ?? "") ? 0 : "";
   document.querySelector("#series-hechas-sesion").replaceChildren(...hechas.map((serie, indice) =>
-    textoRutina("li", `Serie ${indice + 1}: ${serie.repeticiones} × ${numeroSesion(serie.peso_kg)} kg`)));
+    textoRutina("li", `Serie ${indice + 1}: ${serie.segundos ? textoSerieTiempo(serie) : `${serie.repeticiones} × ${numeroSesion(serie.peso_kg)} kg`}`)));
   pintarListaEjerciciosSesion();
-  mostrarPasoSesion(datos.descanso ? "descanso" : "serie");
+  mostrarPasoSesion(sesionGuiada.trabajo ? "trabajo" : datos.descanso ? "descanso" : "serie");
   if (datos.descanso) pintarDescansoSesion();
   actualizarRelojSesion();
 }
 
 function numeroSesion(valor) {
   return new Intl.NumberFormat("es-CL", { maximumFractionDigits: 2 }).format(valor);
+}
+
+function textoSerieTiempo({ segundos, peso_kg }) {
+  return textoSegundos(segundos) + (Number(peso_kg) ? ` con ${numeroSesion(peso_kg)} kg` : "");
 }
 
 function pintarListaEjerciciosSesion() {
@@ -309,6 +322,7 @@ function pintarListaEjerciciosSesion() {
 function irAEjercicioSesion(indice) {
   sesionGuiada.datos.actual = indice;
   sesionGuiada.datos.descanso = null;
+  sesionGuiada.trabajo = null;
   guardarSesion(sesionGuiada.datos);
   document.querySelector("#cambiar-ejercicio-sesion").open = false;
   pintarSesionGuiada();
@@ -319,11 +333,88 @@ function pintarDescansoSesion() {
   const { datos, ejercicios } = sesionGuiada;
   const siguiente = ejercicios[datos.descanso.siguiente];
   const hechas = seriesHechasSesion(datos.descanso.siguiente).length;
-  const repeticiones = repeticionesVarian(siguiente) ? `, ${repeticionesDeSerie(siguiente, hechas)} repeticiones` : "";
+  const tiempo = segundosPorSerie(siguiente);
+  const objetivo = tiempo ? `, ${textoSegundos(tiempo)}` : repeticionesVarian(siguiente) ? `, ${repeticionesDeSerie(siguiente, hechas)} repeticiones` : "";
   document.querySelector("#sigue-sesion").textContent =
-    `Sigue: ${siguiente.nombre}, serie ${hechas + 1} de ${Math.max(hechas + 1, seriesPlanificadas(siguiente))}${repeticiones}`;
+    `Sigue: ${siguiente.nombre}, serie ${hechas + 1} de ${Math.max(hechas + 1, seriesPlanificadas(siguiente))}${objetivo}`;
   document.querySelector("#sumar-descanso").hidden = !datos.descanso.hasta;
 }
+
+// Cronómetro de una serie por tiempo. Vive solo mientras la sesión está abierta.
+function comenzarTrabajo(segundos, peso) {
+  sesionGuiada.trabajo = { segundos, peso, restante: segundos * 1000, empieza: Date.now() + 3000, comenzado: false };
+  document.querySelector("#nombre-trabajo-sesion").textContent = sesionGuiada.ejercicios[sesionGuiada.datos.actual].nombre;
+  document.querySelector("#serie-trabajo-sesion").textContent = document.querySelector("#numero-serie-sesion").textContent;
+  mostrarPasoSesion("trabajo");
+  actualizarTrabajoSesion();
+  botonPausarTrabajo.focus();
+}
+
+function restanteTrabajo({ restante, empieza }) {
+  return empieza === null ? restante : restante - Math.max(0, Date.now() - empieza);
+}
+
+function actualizarTrabajoSesion() {
+  const { trabajo } = sesionGuiada;
+  const preparacion = trabajo.empieza === null ? 0 : Math.ceil((trabajo.empieza - Date.now()) / 1000);
+  const falta = Math.ceil(restanteTrabajo(trabajo) / 1000);
+  const cuenta = preparacion > 0 ? preparacion : falta;
+  const mensaje = document.querySelector("#mensaje-trabajo");
+  const texto = preparacion > 0 ? trabajo.comenzado ? "Reanudando en" : "Prepárate" : trabajo.empieza === null ? "Serie en pausa" : "¡Vamos!";
+  if (mensaje.textContent !== texto) mensaje.textContent = texto;
+  document.querySelector("#reloj-trabajo").textContent = preparacion > 0 ? preparacion : minutosYSegundos(falta);
+  botonPausarTrabajo.textContent = preparacion > 0 ? "Cancelar" : trabajo.empieza === null ? "Reanudar" : "Pausar";
+  botonTerminarTrabajo.disabled = !trabajo.comenzado || preparacion > 0;
+  if (trabajo.empieza === null) return;
+  if (preparacion <= 0 && !trabajo.corriendo) {
+    trabajo.comenzado = trabajo.corriendo = true;
+    trabajo.ultimaCuenta = undefined;
+    botonTerminarTrabajo.disabled = false;
+    if (falta > 0) sonarReanudar();
+  }
+  if (cuenta !== trabajo.ultimaCuenta) {
+    if (preparacion > 0) sonarCuentaReanudar();
+    else if (falta > 0 && falta <= segundosAvisoFinal && falta < trabajo.segundos) sonarCuentaDescanso();
+  }
+  trabajo.ultimaCuenta = cuenta;
+  if (preparacion <= 0 && falta <= 0) {
+    sonarFinDescanso();
+    navigator.vibrate?.([200, 100, 200]);
+    registrarSerieSesion({ segundos: trabajo.segundos, peso_kg: trabajo.peso });
+  }
+}
+
+botonPausarTrabajo.addEventListener("click", () => {
+  const { trabajo } = sesionGuiada;
+  prepararSonidoDescanso();
+  if (trabajo.empieza === null) {
+    trabajo.empieza = Date.now() + 3000;
+  } else if (!trabajo.comenzado) {
+    // Cancelar la preparación vuelve a la serie sin registrar nada.
+    sesionGuiada.trabajo = null;
+    pintarSesionGuiada();
+    return;
+  } else {
+    trabajo.restante = restanteTrabajo(trabajo);
+    trabajo.empieza = null;
+  }
+  trabajo.corriendo = false;
+  trabajo.ultimaCuenta = undefined;
+  actualizarTrabajoSesion();
+});
+
+// Al terminar antes se registra solo el tiempo que alcanzó a hacer.
+botonTerminarTrabajo.addEventListener("click", () => {
+  const { trabajo } = sesionGuiada;
+  prepararSonidoDescanso();
+  const hechos = Math.min(trabajo.segundos, Math.floor(trabajo.segundos - restanteTrabajo(trabajo) / 1000));
+  if (hechos >= 1) {
+    registrarSerieSesion({ segundos: hechos, peso_kg: trabajo.peso });
+    return;
+  }
+  sesionGuiada.trabajo = null;
+  pintarSesionGuiada();
+});
 
 // Cuenta 3, 2, 1 antes de reanudar. Devuelve true mientras la cuenta sigue.
 function contarParaReanudar(datos) {
@@ -354,6 +445,10 @@ function actualizarRelojSesion() {
   if (!sesionGuiada) return;
   const { datos } = sesionGuiada;
   if (!datos.cierre) relojSesion.textContent = minutosYSegundos((Date.now() - datos.inicio) / 1000);
+  if (sesionGuiada.trabajo) {
+    actualizarTrabajoSesion();
+    return;
+  }
   if (!datos.descanso) return;
   if (datos.descanso.reanuda && contarParaReanudar(datos)) return;
   const { hasta, desde, pausa } = datos.descanso;
@@ -375,7 +470,7 @@ function actualizarRelojSesion() {
   const texto = pausa ? "Descanso en pausa" : falta > 0 ? "Descanso" : "¡Listo! Vamos con la siguiente";
   if (mensaje.textContent !== texto) mensaje.textContent = texto;
   if (pausa) return;
-  if (falta !== ultimaCuentaDescanso && falta > 0 && falta <= 3) sonarCuentaDescanso();
+  if (falta !== ultimaCuentaDescanso && falta > 0 && falta <= segundosAvisoFinal) sonarCuentaDescanso();
   ultimaCuentaDescanso = falta;
   if (falta <= 0 && !datos.descanso.avisado) {
     datos.descanso.avisado = true;
@@ -389,13 +484,20 @@ formularioSerieSesion.addEventListener("submit", (evento) => {
   evento.preventDefault();
   if (!formularioSerieSesion.reportValidity()) return;
   prepararSonidoDescanso();
+  const { repeticiones, peso } = formularioSerieSesion.elements;
+  const tiempo = segundosPorSerie(sesionGuiada.ejercicios[sesionGuiada.datos.actual]);
+  if (tiempo) comenzarTrabajo(tiempo, peso.valueAsNumber);
+  else registrarSerieSesion({ repeticiones: repeticiones.valueAsNumber, peso_kg: peso.valueAsNumber });
+});
+
+function registrarSerieSesion(medidas) {
   const { datos, ejercicios, claves } = sesionGuiada;
   const ejercicio = ejercicios[datos.actual];
   const clave = claves[datos.actual];
-  const { repeticiones, peso } = formularioSerieSesion.elements;
+  sesionGuiada.trabajo = null;
   datos.series[clave].push({
     numero_serie: (seriesHechasSesion(datos.actual).at(-1)?.numero_serie ?? 0) + 1,
-    repeticiones: repeticiones.valueAsNumber, peso_kg: peso.valueAsNumber,
+    ...medidas,
     carga_indicada: nivelesCargaRutina.includes(ejercicio.peso) ? ejercicio.peso : null, enviada: false, hora: Math.round(Date.now() / 1000),
   });
   const siguiente = ejercicioCompleto(datos.actual) ? siguienteEjercicioSesion() : datos.actual;
@@ -410,7 +512,7 @@ formularioSerieSesion.addEventListener("submit", (evento) => {
   }
   pintarSesionGuiada();
   document.querySelector("#seguir-sesion").focus();
-});
+}
 
 document.querySelector("#seguir-sesion").addEventListener("click", () => irAEjercicioSesion(sesionGuiada.datos.descanso.siguiente));
 botonPausarDescanso.addEventListener("click", () => {
@@ -456,6 +558,7 @@ function abrirCierreSesion(mensaje) {
     estadoSesion.textContent = "Registra al menos una serie antes de terminar.";
     return;
   }
+  sesionGuiada.trabajo = null;
   document.querySelector("#mensaje-cierre-sesion").textContent = mensaje;
   formularioCierreSesion.elements.duracion.value = Math.min(600, Math.max(1, Math.round((Date.now() - datos.inicio) / 60_000)));
   mostrarPasoSesion("cierre");

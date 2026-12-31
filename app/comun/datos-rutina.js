@@ -82,6 +82,16 @@ function repeticionesDeSerie(ejercicio, indice) {
   return lista[Math.min(indice, lista.length - 1)];
 }
 
+// Un ejercicio por tiempo guarda la duración de cada serie en vez de las repeticiones.
+function segundosPorSerie(ejercicio) {
+  return (Number(ejercicio.tiempoMinutos) || 0) * 60 + (Number(ejercicio.tiempoSegundos) || 0);
+}
+
+function textoSegundos(total) {
+  const minutos = Math.floor(total / 60);
+  return [minutos && `${minutos} min`, (total % 60 || !minutos) && `${total % 60} s`].filter(Boolean).join(" ");
+}
+
 const nivelesCargaRutina = ["Liviano", "Cómodo", "Cómodo pesado", "Pesado"];
 
 function clavesEjerciciosRutina(dia, ejercicios) {

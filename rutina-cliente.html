@@ -7,16 +7,16 @@
   <title>Tu rutina semanal | Marianitas Fitness</title>
   <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg?v=logo-1">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700&amp;family=Oswald:wght@400;500;600;700&amp;display=swap">
-  <link rel="stylesheet" href="assets/css/estilos.css?v=descanso-1">
+  <link rel="stylesheet" href="assets/css/estilos.css?v=series-tiempo-1">
   <script src="app/comun/registro-clientes.js?v=respaldo-1" defer></script>
-  <script src="app/comun/datos-rutina.js?v=repeticiones-serie-1" defer></script>
+  <script src="app/comun/datos-rutina.js?v=series-tiempo-1" defer></script>
   <script src="app/comun/archivos-ejercicios.js?v=respaldo-1" defer></script>
   <script src="app/comun/enlace-material.js" defer></script>
   <script src="app/integraciones/supabase.js?v=google-1" defer></script>
-  <script src="app/cliente/registro-entrenamiento.js?v=curva-1" defer></script>
-  <script src="app/cliente/sonido-descanso.js?v=descanso-1" defer></script>
-  <script src="app/cliente/sesion-guiada.js?v=descanso-1" defer></script>
-  <script src="app/cliente/vista-rutina.js?v=repeticiones-serie-1" defer></script>
+  <script src="app/cliente/registro-entrenamiento.js?v=series-tiempo-1" defer></script>
+  <script src="app/cliente/sonido-descanso.js?v=series-tiempo-1" defer></script>
+  <script src="app/cliente/sesion-guiada.js?v=series-tiempo-1" defer></script>
+  <script src="app/cliente/vista-rutina.js?v=series-tiempo-1" defer></script>
 </head>
 <body class="pagina-cliente">
   <header class="barra contenedor">
@@ -70,7 +70,16 @@
         <h2 id="titulo-sesion-guiada"></h2>
         <p>Tiempo <span id="reloj-sesion">0:00</span></p>
       </div>
-      <button id="salir-sesion" class="sesion" type="button">Salir</button>
+      <div class="acciones-sesion">
+        <button id="sonido-descanso" class="sesion boton-sonido" type="button" aria-label="Apagar sonido">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 9.5v5h3.5L12 18.5V5.5L7.5 9.5z" fill="currentColor"/>
+            <path class="ondas-sonido" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>
+            <path class="cruz-sonido" d="M16 9.5l5 5M21 9.5l-5 5"/>
+          </svg>
+        </button>
+        <button id="salir-sesion" class="sesion" type="button">Salir</button>
+      </div>
     </header>
     <div class="avance-sesion">
       <progress id="avance-sesion" aria-labelledby="texto-avance-sesion"></progress>
@@ -106,6 +115,16 @@
       </form>
       <ol id="series-hechas-sesion" class="series-hechas-sesion" aria-label="Series hechas"></ol>
     </section>
+    <section id="paso-trabajo-sesion" class="descanso-sesion" aria-labelledby="nombre-trabajo-sesion" hidden>
+      <h3 id="nombre-trabajo-sesion"></h3>
+      <p id="serie-trabajo-sesion" class="serie-sesion"></p>
+      <p id="mensaje-trabajo" class="mensaje-reloj" role="status"></p>
+      <p id="reloj-trabajo" class="reloj-descanso"></p>
+      <div class="controles-descanso">
+        <button id="pausar-trabajo" class="sesion" type="button">Pausar</button>
+        <button id="terminar-trabajo" class="sesion" type="button">Terminar antes</button>
+      </div>
+    </section>
     <section id="paso-descanso-sesion" class="descanso-sesion" hidden>
       <p id="mensaje-descanso" role="status"></p>
       <p id="reloj-descanso" class="reloj-descanso"></p>
@@ -114,7 +133,6 @@
       <div class="controles-descanso">
         <button id="pausar-descanso" class="sesion" type="button">Pausar</button>
         <button id="sumar-descanso" class="sesion" type="button" aria-label="Sumar 15 segundos más">15 s más</button>
-        <button id="sonido-descanso" class="sesion" type="button">Sonido activado</button>
       </div>
     </section>
     <form id="formulario-cierre-sesion" class="cierre-sesion" hidden>

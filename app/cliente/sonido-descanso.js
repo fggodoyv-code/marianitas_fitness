@@ -1,5 +1,6 @@
 const claveSonidoDescanso = "marianitas_fitness.sonido-descanso";
 const botonSonidoDescanso = document.querySelector("#sonido-descanso");
+const segundosAvisoFinal = 5;
 let audioDescanso;
 let sonidoDescansoActivo = true;
 try {
@@ -56,8 +57,9 @@ function sonarReanudar() {
 }
 
 function pintarSonidoDescanso() {
-  botonSonidoDescanso.textContent = sonidoDescansoActivo ? "Sonido activado" : "Sonido apagado";
-  botonSonidoDescanso.setAttribute("aria-label", sonidoDescansoActivo ? "Apagar el sonido del descanso" : "Activar el sonido del descanso");
+  botonSonidoDescanso.title = sonidoDescansoActivo ? "Apagar sonido" : "Activar sonido";
+  botonSonidoDescanso.setAttribute("aria-label", botonSonidoDescanso.title);
+  botonSonidoDescanso.classList.toggle("sonido-apagado", !sonidoDescansoActivo);
 }
 
 botonSonidoDescanso.addEventListener("click", () => {

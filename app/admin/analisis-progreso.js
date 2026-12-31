@@ -130,7 +130,7 @@ function estadoAnalisis({ vigente, diasSinEntrenar, cumplimiento, planificadas }
 
 // Fórmula de Epley. Con más de 12 repeticiones la estimación deja de ser útil.
 function fuerzaEstimada(peso, repeticiones) {
-  if (!(peso > 0) || repeticiones > 12) return null;
+  if (!(peso > 0) || !repeticiones || repeticiones > 12) return null;
   return repeticiones === 1 ? peso : peso * (1 + repeticiones / 30);
 }
 
@@ -138,6 +138,7 @@ const medidasEjercicio = {
   fuerza: { nombre: "Fuerza estimada", unidad: "kg" },
   peso: { nombre: "Mayor peso", unidad: "kg" },
   repeticiones: { nombre: "Más repeticiones en una serie", unidad: "rep" },
+  segundos: { nombre: "Más tiempo en una serie", unidad: "s" },
 };
 
 function analizarEjercicios(registros) {
@@ -151,14 +152,15 @@ function analizarEjercicios(registros) {
   return [...grupos].map(([nombre, dias]) => {
     const sesiones = [...dias].sort(([a], [b]) => a.localeCompare(b)).map(([fecha, filas]) => {
       const estimadas = filas.map(({ peso_kg, repeticiones }) => fuerzaEstimada(Number(peso_kg), repeticiones)).filter(Boolean);
-      const mejor = [...filas].sort((a, b) => b.peso_kg - a.peso_kg || b.repeticiones - a.repeticiones)[0];
+      const mejor = [...filas].sort((a, b) => b.peso_kg - a.peso_kg || b.repeticiones - a.repeticiones || b.segundos - a.segundos)[0];
       return {
         fecha, mejor, series: filas.reduce((suma, { series }) => suma + series, 0),
         fuerza: estimadas.length ? Math.max(...estimadas) : null,
         peso: Number(mejor.peso_kg), repeticiones: Math.max(...filas.map(({ repeticiones }) => repeticiones)),
+        segundos: Math.max(...filas.map(({ segundos }) => segundos ?? 0)),
       };
     });
-    const medida = sesiones.every(({ fuerza }) => fuerza) ? "fuerza" : sesiones.some(({ peso }) => peso > 0) ? "peso" : "repeticiones";
+    const medida = sesiones.every(({ segundos }) => segundos) ? "segundos" : sesiones.every(({ fuerza }) => fuerza) ? "fuerza" : sesiones.some(({ peso }) => peso > 0) ? "peso" : "repeticiones";
     const valores = sesiones.map((sesion) => sesion[medida]);
     // Se promedian dos sesiones en cada extremo para que un día aislado no decida la tendencia.
     let cambio = null;

@@ -127,9 +127,11 @@ function detalleEjercicioDia(ejercicio) {
     ejercicio.descansoMinutos && `${ejercicio.descansoMinutos} min`,
     ejercicio.descansoSegundos && `${ejercicio.descansoSegundos} s`,
   ].filter(Boolean).join(" ");
-  const trabajo = ejercicio.series && ejercicio.repeticiones
-    ? `${ejercicio.series} × ${ejercicio.repeticiones}`
-    : ejercicio.series ? `${ejercicio.series} series` : ejercicio.repeticiones && `${ejercicio.repeticiones} repeticiones`;
+  const tiempo = segundosPorSerie(ejercicio);
+  const medida = tiempo ? textoSegundos(tiempo) : ejercicio.repeticiones;
+  const trabajo = ejercicio.series && medida
+    ? `${ejercicio.series} × ${medida}`
+    : ejercicio.series ? `${ejercicio.series} series` : tiempo ? medida : medida && `${medida} repeticiones`;
   return [trabajo, ejercicio.peso, descanso && `descanso ${descanso}`, ejercicio.equipo].filter(Boolean).join(", ") || "Sin series ni repeticiones";
 }
 
@@ -168,14 +170,18 @@ function camposRepeticiones(entradaSeries, entradaUnica, alCambiar) {
   aviso.setAttribute("role", "status");
   grupo.append(opcion, aviso, casillas);
   let valores = [];
+  let activo = true;
 
   const totalSeries = () => Math.min(maximoSeriesDistintas, Math.max(0, Math.floor(Number(entradaSeries.value)) || 0));
 
   function pintar() {
     const total = totalSeries();
-    etiquetaUnica.hidden = distintas.checked;
+    grupo.hidden = !activo;
+    etiquetaUnica.hidden = !activo || distintas.checked;
+    // Un campo oculto no debe impedir que se guarde el formulario.
+    entradaUnica.disabled = etiquetaUnica.hidden;
     aviso.textContent = distintas.checked && total < 2 ? "Indica 2 series o más para elegir las repeticiones de cada una." : "";
-    if (!distintas.checked || total < 2) {
+    if (!activo || !distintas.checked || total < 2) {
       casillas.replaceChildren();
       return;
     }
@@ -207,6 +213,11 @@ function camposRepeticiones(entradaSeries, entradaUnica, alCambiar) {
     return completas.every((valor) => valor === completas[0]) ? completas[0] : completas.join("-");
   }
 
+  function activar(valor) {
+    activo = valor;
+    pintar();
+  }
+
   function fijar(repeticiones) {
     const lista = String(repeticiones ?? "").split("-");
     distintas.checked = lista.length > 1;
@@ -227,12 +238,92 @@ function camposRepeticiones(entradaSeries, entradaUnica, alCambiar) {
     alCambiar?.(leer());
   });
   etiquetaUnica.after(grupo);
+  return { leer, fijar, activar };
+}
+
+// Cada ejercicio se mide por repeticiones o por tiempo.
+function camposTrabajo(entradaSeries, entradaRepeticiones, nombre, alCambiar) {
+  const avisar = () => alCambiar?.(leer());
+  const repeticiones = camposRepeticiones(entradaSeries, entradaRepeticiones, avisar);
+  const selector = document.createElement("fieldset");
+  selector.className = "medida-ejercicio campo-ancho";
+  const leyenda = document.createElement("legend");
+  leyenda.textContent = "Cómo se mide";
+  selector.append(leyenda);
+  const [porRepeticiones, porTiempo] = ["Series y repeticiones", "Series y tiempo"].map((texto) => {
+    const etiqueta = document.createElement("label");
+    const opcion = document.createElement("input");
+    opcion.type = "radio";
+    opcion.name = nombre;
+    const rotulo = document.createElement("span");
+    rotulo.textContent = texto;
+    etiqueta.append(opcion, rotulo);
+    selector.append(etiqueta);
+    return opcion;
+  });
+  const [minutos, segundos] = ["Tiempo por serie (min)", "Tiempo por serie (s)"].map((texto) => {
+    const etiqueta = document.createElement("label");
+    const entrada = document.createElement("input");
+    entrada.type = "number";
+    entrada.min = 0;
+    entrada.step = 1;
+    etiqueta.append(texto, entrada);
+    entrada.addEventListener("input", () => {
+      validar();
+      avisar();
+    });
+    return entrada;
+  });
+  minutos.max = 180;
+  segundos.max = 3600;
+  entradaSeries.closest("label").before(selector);
+  entradaRepeticiones.closest("label").before(minutos.closest("label"), segundos.closest("label"));
+
+  const tiempo = () => ({ tiempoMinutos: minutos.value, tiempoSegundos: segundos.value });
+
+  function validar() {
+    segundos.setCustomValidity(porTiempo.checked && !segundosPorSerie(tiempo()) ? "Indica cuánto dura cada serie." : "");
+  }
+
+  function pintar() {
+    repeticiones.activar(porRepeticiones.checked);
+    for (const entrada of [minutos, segundos]) {
+      entrada.closest("label").hidden = entrada.disabled = !porTiempo.checked;
+    }
+    validar();
+  }
+
+  function leer() {
+    return porTiempo.checked
+      ? { repeticiones: "", ...tiempo() }
+      : { repeticiones: repeticiones.leer(), tiempoMinutos: undefined, tiempoSegundos: undefined };
+  }
+
+  function fijar(ejercicio) {
+    porTiempo.checked = segundosPorSerie(ejercicio) > 0;
+    porRepeticiones.checked = !porTiempo.checked;
+    minutos.value = ejercicio.tiempoMinutos ?? "";
+    segundos.value = ejercicio.tiempoSegundos ?? "";
+    repeticiones.fijar(ejercicio.repeticiones);
+    pintar();
+  }
+
+  for (const opcion of [porRepeticiones, porTiempo]) {
+    opcion.addEventListener("change", () => {
+      // Se propone un tiempo inicial que la entrenadora puede cambiar.
+      if (porTiempo.checked && !segundosPorSerie(tiempo())) segundos.value = 30;
+      pintar();
+      avisar();
+    });
+  }
   return { leer, fijar };
 }
 
 const { series: seriesPlanificacion, repeticiones: repeticionesPlanificacion } = formularioPlanificacion.elements;
-const repeticionesPorAgregar = camposRepeticiones(seriesPlanificacion, repeticionesPlanificacion);
-formularioPlanificacion.addEventListener("reset", () => repeticionesPorAgregar.fijar(""));
+const trabajoPorAgregar = camposTrabajo(seriesPlanificacion, repeticionesPlanificacion, "medida");
+// Se espera a que el navegador termine de vaciar el formulario.
+formularioPlanificacion.addEventListener("reset", () => queueMicrotask(() => trabajoPorAgregar.fijar({})));
+trabajoPorAgregar.fijar({});
 
 // Los cambios se aplican al escribir y se guardan junto con la rutina.
 function ajustesEjercicioDia(ejercicio, detalle, nota) {
@@ -268,10 +359,10 @@ function ajustesEjercicioDia(ejercicio, detalle, nota) {
   const repeticiones = numero(1);
   agregar("Series", "series", series);
   agregar("Repeticiones", "repeticiones", repeticiones);
-  camposRepeticiones(series, repeticiones, (valor) => {
-    ejercicio.repeticiones = valor;
+  camposTrabajo(series, repeticiones, "medida-ajuste", (valores) => {
+    Object.assign(ejercicio, valores);
     actualizar();
-  }).fijar(ejercicio.repeticiones);
+  }).fijar(ejercicio);
   const carga = document.createElement("select");
   carga.append(new Option("Sin definir", ""), ...["Liviano", "Cómodo", "Cómodo pesado", "Pesado"].map((nivel) => new Option(nivel)));
   agregar("Carga", "peso", carga);
@@ -321,7 +412,7 @@ function mostrarDiaRutina() {
       ejercicioEnAjuste = abierto ? null : ejercicio;
       mostrarDiaRutina();
       const fila = listaEjerciciosDia.children[indice];
-      (abierto ? fila.querySelector(".ajustar-ejercicio") : fila.querySelector(".ajustes-ejercicio input")).focus();
+      (abierto ? fila.querySelector(".ajustar-ejercicio") : fila.querySelector(".ajustes-ejercicio input:checked")).focus();
     });
     ajustar.setAttribute("aria-expanded", String(abierto));
     acciones.append(ajustar);
@@ -554,14 +645,14 @@ formularioPlanificacion.addEventListener("submit", (evento) => {
     return;
   }
   const series = datos.get("series");
-  const repeticiones = repeticionesPorAgregar.leer();
+  const trabajo = trabajoPorAgregar.leer();
   const peso = datos.get("peso");
   const descansoMinutos = datos.get("descansoMinutos");
   const descansoSegundos = datos.get("descansoSegundos");
   const indicacion = datos.get("indicacion").trim();
   for (const dia of dias) {
     agendaRutina[dia].push({
-      ...ejercicio, idSeguimiento: crypto.randomUUID(), series, repeticiones, peso, descansoMinutos, descansoSegundos, indicacion,
+      ...ejercicio, idSeguimiento: crypto.randomUUID(), series, ...trabajo, peso, descansoMinutos, descansoSegundos, indicacion,
     });
   }
   if (!dias.includes(diaElegidoRutina().value)) diasRutina.find(({ value }) => value === dias[0]).checked = true;

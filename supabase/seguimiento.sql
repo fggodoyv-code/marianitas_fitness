@@ -24,6 +24,12 @@ alter table public.registros_entrenamiento enable row level security;
 alter table public.registros_entrenamiento
   add column if not exists carga_indicada text
   check (carga_indicada in ('Liviano', 'Cómodo', 'Cómodo pesado', 'Pesado'));
+-- Cada serie se mide en repeticiones o en segundos, nunca en ambas.
+alter table public.registros_entrenamiento
+  add column if not exists segundos integer check (segundos between 1 and 86400),
+  alter column repeticiones drop not null,
+  drop constraint if exists registros_entrenamiento_medida_check,
+  add constraint registros_entrenamiento_medida_check check (num_nonnulls(repeticiones, segundos) = 1);
 revoke all on public.registros_entrenamiento from anon, authenticated;
 grant select, insert, update, delete on public.registros_entrenamiento to authenticated;
 
