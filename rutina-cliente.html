@@ -7,15 +7,15 @@
   <title>Tu rutina semanal | Marianitas Fitness</title>
   <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg?v=logo-1">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700&amp;family=Oswald:wght@400;500;600;700&amp;display=swap">
-  <link rel="stylesheet" href="assets/css/estilos.css?v=series-tiempo-1">
+  <link rel="stylesheet" href="assets/css/estilos.css?v=iconos-pausa-1">
   <script src="app/comun/registro-clientes.js?v=respaldo-1" defer></script>
   <script src="app/comun/datos-rutina.js?v=series-tiempo-1" defer></script>
   <script src="app/comun/archivos-ejercicios.js?v=respaldo-1" defer></script>
   <script src="app/comun/enlace-material.js" defer></script>
   <script src="app/integraciones/supabase.js?v=google-1" defer></script>
   <script src="app/cliente/registro-entrenamiento.js?v=series-tiempo-1" defer></script>
-  <script src="app/cliente/sonido-descanso.js?v=series-tiempo-1" defer></script>
-  <script src="app/cliente/sesion-guiada.js?v=series-tiempo-1" defer></script>
+  <script src="app/cliente/sonido-descanso.js?v=iconos-pausa-1" defer></script>
+  <script src="app/cliente/sesion-guiada.js?v=iconos-pausa-1" defer></script>
   <script src="app/cliente/vista-rutina.js?v=series-tiempo-1" defer></script>
 </head>
 <body class="pagina-cliente">
@@ -121,7 +121,11 @@
       <p id="mensaje-trabajo" class="mensaje-reloj" role="status"></p>
       <p id="reloj-trabajo" class="reloj-descanso"></p>
       <div class="controles-descanso">
-        <button id="pausar-trabajo" class="sesion" type="button">Pausar</button>
+        <button id="pausar-trabajo" class="sesion boton-pausa" type="button" data-estado="pausar" aria-label="Pausar">
+          <svg class="icono-pausar" viewBox="0 0 24 24" width="30" height="30" fill="currentColor" aria-hidden="true"><rect x="5.5" y="4" width="4.5" height="16" rx="1.2"/><rect x="14" y="4" width="4.5" height="16" rx="1.2"/></svg>
+          <svg class="icono-reanudar" viewBox="0 0 24 24" width="30" height="30" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 5v14l11-7z"/></svg>
+          <span>Cancelar</span>
+        </button>
         <button id="terminar-trabajo" class="sesion" type="button">Terminar antes</button>
       </div>
     </section>
@@ -131,7 +135,11 @@
       <p id="sigue-sesion"></p>
       <button id="seguir-sesion" class="accion boton-sesion" type="button">Siguiente serie</button>
       <div class="controles-descanso">
-        <button id="pausar-descanso" class="sesion" type="button">Pausar</button>
+        <button id="pausar-descanso" class="sesion boton-pausa" type="button" data-estado="pausar" aria-label="Pausar">
+          <svg class="icono-pausar" viewBox="0 0 24 24" width="30" height="30" fill="currentColor" aria-hidden="true"><rect x="5.5" y="4" width="4.5" height="16" rx="1.2"/><rect x="14" y="4" width="4.5" height="16" rx="1.2"/></svg>
+          <svg class="icono-reanudar" viewBox="0 0 24 24" width="30" height="30" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 5v14l11-7z"/></svg>
+          <span>Cancelar</span>
+        </button>
         <button id="sumar-descanso" class="sesion" type="button" aria-label="Sumar 15 segundos más">15 s más</button>
       </div>
     </section>

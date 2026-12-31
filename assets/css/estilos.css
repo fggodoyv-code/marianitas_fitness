@@ -1134,6 +1134,10 @@ dialog::backdrop { background: #30122188; }
 .controles-descanso { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; width: 100%; }
 .controles-descanso .sesion { flex: 1 1 8rem; }
 .controles-descanso .sesion:disabled { opacity: .5; }
+.controles-descanso .boton-pausa { min-height: 56px; border-color: var(--rosa); background: var(--rosa); color: #fff; }
+.controles-descanso .boton-pausa:hover { background: #7a123f; }
+.boton-pausa:not([data-estado="pausar"]) .icono-pausar, .boton-pausa:not([data-estado="reanudar"]) .icono-reanudar,
+.boton-pausa:not([data-estado="cancelar"]) span { display: none; }
 .acciones-sesion { display: flex; flex: none; gap: .5rem; }
 .boton-sonido { width: 44px; padding: 0; }
 .boton-sonido:not(.sonido-apagado) .cruz-sonido, .sonido-apagado .ondas-sonido { display: none; }

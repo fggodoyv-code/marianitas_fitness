@@ -242,6 +242,15 @@ function descansoPlanificado(ejercicio) {
   return (Number(ejercicio.descansoMinutos) || 0) * 60 + (Number(ejercicio.descansoSegundos) || 0);
 }
 
+const etiquetasPausa = { pausar: "Pausar", reanudar: "Reanudar", cancelar: "Cancelar" };
+
+// El reloj se actualiza varias veces por segundo: solo se toca el botón cuando cambia.
+function pintarBotonPausa(boton, estado) {
+  if (boton.dataset.estado === estado) return;
+  boton.dataset.estado = estado;
+  boton.setAttribute("aria-label", etiquetasPausa[estado]);
+}
+
 function mostrarPasoSesion(paso) {
   pasoSerieSesion.hidden = paso !== "serie";
   pasoTrabajoSesion.hidden = paso !== "trabajo";
@@ -363,7 +372,8 @@ function actualizarTrabajoSesion() {
   const texto = preparacion > 0 ? trabajo.comenzado ? "Reanudando en" : "Prepárate" : trabajo.empieza === null ? "Serie en pausa" : "¡Vamos!";
   if (mensaje.textContent !== texto) mensaje.textContent = texto;
   document.querySelector("#reloj-trabajo").textContent = preparacion > 0 ? preparacion : minutosYSegundos(falta);
-  botonPausarTrabajo.textContent = preparacion > 0 ? "Cancelar" : trabajo.empieza === null ? "Reanudar" : "Pausar";
+  // Antes de comenzar se puede cancelar; después, el botón solo pausa o reanuda.
+  pintarBotonPausa(botonPausarTrabajo, !trabajo.comenzado && preparacion > 0 ? "cancelar" : trabajo.empieza === null ? "reanudar" : "pausar");
   botonTerminarTrabajo.disabled = !trabajo.comenzado || preparacion > 0;
   if (trabajo.empieza === null) return;
   if (preparacion <= 0 && !trabajo.corriendo) {
@@ -425,7 +435,7 @@ function contarParaReanudar(datos) {
     const mensaje = document.querySelector("#mensaje-descanso");
     if (mensaje.textContent !== "Reanudando en") mensaje.textContent = "Reanudando en";
     botonPausarDescanso.hidden = false;
-    botonPausarDescanso.textContent = "Cancelar";
+    pintarBotonPausa(botonPausarDescanso, "pausar");
     botonSumarDescanso.disabled = true;
     if (falta !== ultimaCuentaReanudar) sonarCuentaReanudar();
     ultimaCuentaReanudar = falta;
@@ -454,7 +464,7 @@ function actualizarRelojSesion() {
   const { hasta, desde, pausa } = datos.descanso;
   // En pausa, el reloj queda detenido en el momento en que se pulsó el botón.
   const ahora = pausa ?? Date.now();
-  botonPausarDescanso.textContent = pausa ? "Reanudar" : "Pausar";
+  pintarBotonPausa(botonPausarDescanso, pausa ? "reanudar" : "pausar");
   botonSumarDescanso.disabled = false;
   botonPausarDescanso.hidden = !pausa && Boolean(hasta) && hasta <= ahora;
   const reloj = document.querySelector("#reloj-descanso");
@@ -514,6 +524,8 @@ function registrarSerieSesion(medidas) {
   document.querySelector("#seguir-sesion").focus();
 }
 
+// Cualquier toque durante el entrenamiento recupera el audio si el teléfono lo cortó.
+dialogoSesion.addEventListener("click", prepararSonidoDescanso);
 document.querySelector("#seguir-sesion").addEventListener("click", () => irAEjercicioSesion(sesionGuiada.datos.descanso.siguiente));
 botonPausarDescanso.addEventListener("click", () => {
   const { datos } = sesionGuiada;
@@ -602,6 +614,7 @@ formularioCierreSesion.addEventListener("submit", async (evento) => {
 document.querySelector("#salir-sesion").addEventListener("click", () => dialogoSesion.close());
 dialogoSesion.addEventListener("close", () => {
   clearInterval(intervaloSesion);
+  detenerSonidoDescanso();
   bloqueoPantallaSesion?.release().catch(() => {});
   bloqueoPantallaSesion = undefined;
   if (!sesionGuiada) return;
